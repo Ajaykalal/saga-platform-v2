@@ -255,7 +255,7 @@ export default function CartDrawer() {
             <div className="w-full bg-slate-50 rounded-xl p-2.5 border border-slate-200 mb-5 text-left text-[11px] text-slate-600 flex items-center justify-between">
               <span className="flex items-center gap-1.5 font-medium">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>Kitchen Preparing Fresh • Non-Cancellable</span>
+                <span>Fresh Cooking in Progress • Cannot be cancelled</span>
               </span>
               <span className="font-mono font-bold text-[10px] text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
                 {createdOrder.payment_method === 'cod' ? 'PAY ON DELIVERY' : 'PAID VIA UPI'}
@@ -269,7 +269,7 @@ export default function CartDrawer() {
                 className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Navigation className="w-4 h-4" />
-                <span>Track Live Order & Rider ETA</span>
+                <span>Track Live Order &amp; Rider</span>
               </button>
 
               <button
@@ -288,7 +288,7 @@ export default function CartDrawer() {
             </div>
             <h3 className="text-xl font-bold text-gray-900 mb-2">Your cart is empty</h3>
             <p className="text-sm text-gray-500 max-w-xs mb-6">
-              Explore our freshly baked artisan pizzas, gourmet smash burgers, and single-origin cold brews.
+              Add tasty pizzas, burgers, cold coffee, or snacks from your favorite cafes in Sagwara!
             </p>
             <button
               onClick={closeCart}
@@ -381,7 +381,7 @@ export default function CartDrawer() {
                     </span>
                   </div>
                   <p className="text-[11px] text-amber-800 mt-1">
-                    Your cart total is ₹{subtotal.toFixed(0)}. Please add ₹{amountNeededForMinimum.toFixed(0)} more of artisan dishes to place this order.
+                    Your cart total is ₹{subtotal.toFixed(0)}. Please add items worth ₹{amountNeededForMinimum.toFixed(0)} more to place this order.
                   </p>
                 </div>
               </div>
@@ -396,7 +396,7 @@ export default function CartDrawer() {
                     Location Beyond 10 km ({deliveryInfo.distanceKm} km)
                   </span>
                   <p className="text-[11px] text-red-800 mt-1">
-                    We currently deliver within a 10 km radius to guarantee kitchen freshness. Please tap <strong>Change</strong> above to pick a delivery address within 10 km.
+                    We deliver within 10 km to keep your food hot and fresh. Please tap <strong>Change</strong> above to pick a delivery address within 10 km.
                   </p>
                 </div>
               </div>
@@ -487,13 +487,13 @@ export default function CartDrawer() {
             <div className="bg-gray-50 rounded-xl p-3 border border-gray-100">
               <div className="flex items-center gap-2 mb-1.5">
                 <Edit3 className="w-3.5 h-3.5 text-gray-500" />
-                <label className="text-xs font-semibold text-gray-700">Special Cooking Notes</label>
+                <label className="text-xs font-semibold text-gray-700">Cooking Instructions</label>
               </div>
               <input
                 type="text"
                 value={specialInstructions}
                 onChange={(e) => setSpecialInstructions(e.target.value)}
-                placeholder="e.g. Less spicy, keep cold brew extra cold..."
+                placeholder="e.g. Less spicy, extra onions, no mayo..."
                 className="w-full text-xs bg-white border border-gray-200 rounded-lg px-3 py-2 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
             </div>
@@ -847,9 +847,9 @@ export default function CartDrawer() {
             <div className="bg-amber-50 border border-amber-200/80 rounded-xl p-3 flex items-start gap-2.5 text-xs text-amber-900">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold block text-amber-950">Strict No-Cancellation Policy:</span>
+                <span className="font-bold block text-amber-950">Fresh Cooking Notice:</span>
                 <p className="text-[11px] text-amber-800 mt-0.5">
-                  Artisan kitchens begin fresh cooking immediately upon order placement. Orders cannot be cancelled or modified once confirmed.
+                  The cafe starts preparing your food fresh as soon as your order is placed. Orders cannot be cancelled once cooking starts.
                 </p>
               </div>
             </div>
@@ -860,9 +860,9 @@ export default function CartDrawer() {
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="text-xs">
-                <p className="font-bold text-emerald-900">Safe & Clean Delivery</p>
+                <p className="font-bold text-emerald-900">Safe &amp; Clean Delivery</p>
                 <p className="text-gray-500 text-[11px]">
-                  All cafe partners & student couriers adhere to strict hygiene protocols.
+                  Fresh food prepared cleanly &amp; delivered safely to your door.
                 </p>
               </div>
             </div>

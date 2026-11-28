@@ -625,7 +625,7 @@ export default function AdminPage() {
               }`}
             >
               <Bike className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>🛵 Campus Fleet</span>
+              <span>🛵 Delivery Riders</span>
               <span className="text-[9px] sm:text-[10px] bg-emerald-900/60 text-emerald-300 px-1.5 py-0.2 rounded-full font-bold">
                 {riders.filter((r) => r.status !== 'offline').length} online
               </span>
@@ -655,7 +655,7 @@ export default function AdminPage() {
               }`}
             >
               <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>🏦 Escrow Payouts</span>
+              <span>🏦 Cafe Payouts &amp; Settlement</span>
             </button>
 
             <button
@@ -736,7 +736,7 @@ export default function AdminPage() {
               12 Online
             </div>
             <span className="text-[10px] sm:text-[11px] text-slate-500 mt-1 block truncate">
-              Campus courier pool
+              Active delivery riders
             </span>
           </div>
         </div>
@@ -1301,7 +1301,7 @@ export default function AdminPage() {
                   </span>
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Track customer orders, real-time kitchen status, cafe net payouts, and student courier dispatches.
+                  Track customer orders, real-time kitchen status, cafe net payouts, and delivery rider dispatches.
                 </p>
               </div>
 
@@ -1523,9 +1523,9 @@ export default function AdminPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                  <span>Student Campus Couriers &amp; Fleet Monitor</span>
+                  <span>Delivery Riders &amp; Fleet Monitor</span>
                   <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">
-                    {riders.length} student couriers
+                    {riders.length} delivery riders
                   </span>
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -1597,7 +1597,7 @@ export default function AdminPage() {
                   ₹{riders.reduce((s, r) => s + r.cashInHandInr, 0)}
                 </div>
                 <span className="text-[11px] text-slate-400 mt-1 block">
-                  Limit: ₹{dynamicConfig.riderCashLimitInr || 1500}/courier
+                  Limit: ₹{dynamicConfig.riderCashLimitInr || 1500}/rider
                 </span>
               </div>
             </div>
@@ -1875,7 +1875,7 @@ export default function AdminPage() {
                         className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                       />
                     </div>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Credited to student courier wallet on OTP verification (Default: ₹55)</span>
+                    <span className="text-[10px] text-slate-400 mt-1 block">Credited to rider wallet on OTP verification (Default: ₹55)</span>
                   </div>
 
                   <div>
@@ -1894,7 +1894,7 @@ export default function AdminPage() {
                         className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                       />
                     </div>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Triggers cash remittance alert to prevent courier holding excess physical cash (Default: ₹1,500)</span>
+                    <span className="text-[10px] text-slate-400 mt-1 block">Triggers cash deposit alert to prevent rider holding excess physical cash (Default: ₹1,500)</span>
                   </div>
                 </div>
               </div>
@@ -3162,7 +3162,7 @@ export default function AdminPage() {
 
               {/* Courier & Verification Card */}
               <div className="bg-white rounded-2xl p-4 border border-slate-200 space-y-2">
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Courier Dispatch &amp; Proof</span>
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Rider Dispatch &amp; Delivery Proof</span>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center font-bold">
@@ -3170,7 +3170,7 @@ export default function AdminPage() {
                     </div>
                     <div>
                       <span className="font-extrabold text-slate-900 block">
-                        {selectedOrder.rider_id ? 'Vikram Singh (Campus Courier)' : 'Broadcast Pool (Looking for courier)'}
+                        {selectedOrder.rider_id ? 'Vikram Singh (Delivery Rider)' : 'Looking for available rider'}
                       </span>
                       <span className="text-[11px] text-slate-500">RV College of Engineering • Electric Bicycle</span>
                     </div>
@@ -3390,7 +3390,7 @@ export default function AdminPage() {
                   type="text"
                   value={newCouponDesc}
                   onChange={(e) => setNewCouponDesc(e.target.value)}
-                  placeholder="e.g. Flat ₹50 OFF on sourdough pizzas & brews above ₹250"
+                  placeholder="e.g. Flat ₹50 OFF on orders above ₹250"
                   className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
               </div>

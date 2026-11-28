@@ -164,7 +164,7 @@ export default function Home() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search dishes, sourdough pizzas, cold brews, or cafes..."
+              placeholder="Search pizza, cold coffee, burger, thali, or cafes..."
               className="w-full h-13 pl-12 pr-4 bg-white border border-gray-200/90 rounded-2xl text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-xs transition-all"
             />
             {searchQuery && (
@@ -207,14 +207,14 @@ export default function Home() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg sm:text-xl font-bold text-gray-900">
-                Artisan Cafe Storefronts
+                Top Cafes &amp; Restaurants
               </h2>
               <p className="text-xs text-gray-500">
-                Choose a dedicated cafe kitchen to browse full custom menus
+                Order fresh food from your favorite spots in Sagwara
               </p>
             </div>
             <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-              {filteredCafes.length} Locations
+              {filteredCafes.length} Cafes &amp; Restaurants
             </span>
           </div>
 
@@ -407,8 +407,8 @@ export default function Home() {
           <div className="flex items-center justify-between">
             <h2 className="text-lg sm:text-xl font-bold text-gray-900">
               {selectedCategory === 'All'
-                ? 'All Dishes & Beverages'
-                : `${selectedCategory} Selection`}
+                ? 'Popular Food & Drinks'
+                : selectedCategory}
             </h2>
             <span className="text-xs text-gray-500">
               {filteredMenuItems.length} items

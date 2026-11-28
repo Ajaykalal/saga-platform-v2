@@ -57,7 +57,7 @@ export default function ActiveOrderBottomPill() {
         return {
           icon: Package,
           statusBadge: 'Food Packed',
-          subText: '📦 Ready & waiting for courier',
+          subText: '📦 Ready & waiting for rider',
         }
       case 'preparing':
         return {

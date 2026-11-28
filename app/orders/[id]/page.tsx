@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   return {
     title: `Order ${orderNum} - Live Tracking | FoodLo Delivery`,
-    description: `Track your live food order ${orderNum} with real-time kitchen and student courier arrival updates.`,
+    description: `Track your live food order ${orderNum} with real-time kitchen and delivery rider updates.`,
   }
 }
 

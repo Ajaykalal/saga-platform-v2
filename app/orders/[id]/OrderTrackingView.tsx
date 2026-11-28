@@ -157,8 +157,8 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
         <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4 animate-pulse">
           <Clock className="w-6 h-6" />
         </div>
-        <h3 className="text-base font-extrabold text-slate-900 mb-1">Connecting to Kitchen Dispatch...</h3>
-        <p className="text-xs text-slate-500 max-w-xs">Fetching live ETA, student courier location & delivery OTP.</p>
+        <h3 className="text-base font-extrabold text-slate-900 mb-1">Connecting to Kitchen...</h3>
+        <p className="text-xs text-slate-500 max-w-xs">Getting live status, delivery rider location &amp; OTP.</p>
       </div>
     )
   }
@@ -324,10 +324,10 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
               <Utensils className="w-4 h-4 text-emerald-400" />
               <span>
                 {order.status === 'delivered'
-                  ? 'Delivered with safe hygiene protocols'
+                  ? 'Delivered successfully! Enjoy your meal!'
                   : order.status === 'out_for_delivery'
                   ? 'Rider is on the way to your door'
-                  : 'Artisan kitchen is crafting your meal'}
+                  : 'Kitchen is cooking your food fresh'}
               </span>
             </div>
           </div>
@@ -377,7 +377,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                 </div>
 
                 <div className="bg-white/80 rounded-xl p-3 border border-emerald-100">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase block">Student Courier Experience</span>
+                  <span className="text-[10px] font-bold text-slate-500 uppercase block">Delivery Rider Experience</span>
                   <div className="flex items-center gap-1 mt-1">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <Star
@@ -400,7 +400,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                 <div className="bg-emerald-100/70 border border-emerald-300 rounded-xl p-2.5 flex items-center justify-between text-xs text-emerald-900">
                   <span className="flex items-center gap-1.5 font-bold">
                     <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
-                    <span>₹{ratingData.riderTipInr} Courier Gratuity Sent</span>
+                    <span>₹{ratingData.riderTipInr} Tip Sent to Rider</span>
                   </span>
                   <span className="text-[10px] font-bold bg-white px-2 py-0.5 rounded text-emerald-800">
                     Credited to Vikram Singh
@@ -470,7 +470,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
               <div className="bg-slate-50 rounded-2xl p-3.5 space-y-2 border border-slate-200">
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-extrabold text-slate-800">
-                    2. Student Courier Service (Vikram Singh)
+                    2. Delivery Partner Service (Vikram Singh)
                   </span>
                   <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
                     {riderRating === 5 ? 'Swift & Polite ⚡' : riderRating >= 4 ? 'Great Delivery 🛵' : 'Good Service'}
@@ -500,7 +500,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                   <div className="flex justify-between items-center">
                     <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
                       <Heart className="w-3 h-3 text-rose-500" />
-                      <span>Add Courier Tip (100% goes to Vikram)</span>
+                      <span>Add Rider Tip (100% goes to Vikram)</span>
                     </span>
                     <span className="text-[10px] font-extrabold text-emerald-800">
                       {isCustomTip
@@ -610,7 +610,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                 Handover Verification OTP
               </span>
               <p className="text-xs text-emerald-700 mt-0.5">
-                Share this 4-digit code with the courier upon arrival:
+                Share this 4-digit code with the delivery rider upon arrival:
               </p>
             </div>
             <div className="font-mono font-black text-xl bg-white px-3.5 py-1.5 rounded-xl border border-emerald-300 text-emerald-900 tracking-wider shadow-xs">

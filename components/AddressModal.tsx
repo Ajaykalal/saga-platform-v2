@@ -222,7 +222,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
               </h3>
               <p className="text-xs text-gray-500">
                 {isFormOpen
-                  ? 'Sagwara 0–10 km courier radius'
+                  ? 'Sagwara 0–10 km delivery area'
                   : 'Delivering from Sagwara local cafes & street spots'}
               </p>
             </div>

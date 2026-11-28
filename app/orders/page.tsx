@@ -134,7 +134,7 @@ export default function OrdersPage() {
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">Your Orders</h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Track live kitchen prep, student courier arrival, and past cafe orders.
+            Track live cooking, delivery rider arrival, and past orders.
           </p>
         </div>
 
@@ -252,7 +252,7 @@ export default function OrdersPage() {
                 No orders found
               </h3>
               <p className="text-slate-500 text-xs max-w-xs mx-auto mb-5">
-                Craving artisanal wood-fired pizza or single-origin cold brew? Place your first order now!
+                Craving hot pizza, burgers, or fresh meals? Place your first order now!
               </p>
               <Link
                 href="/"
