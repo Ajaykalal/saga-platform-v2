@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import {
   X,
   MapPin,
@@ -44,14 +45,15 @@ const LOCALITY_PRESETS = [
 
 export default function AddressModal({ isOpen, onClose, onSelectAddress }: AddressModalProps) {
   const { user } = useAuth()
-  const [addresses, setAddresses] = useState<UserAddress[]>(() => getStoredAddresses())
-  const [activeAddressId, setActiveAddressId] = useState<string>(() => getActiveAddress()?.id || '')
+  const [addresses, setAddresses] = useState<UserAddress[]>([])
+  const [activeAddressId, setActiveAddressId] = useState<string>('')
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [mounted, setMounted] = useState(false)
 
   // Form state
   const [label, setLabel] = useState<'Home' | 'Work' | 'Hostel' | 'Other'>('Home')
-  const [recipientName, setRecipientName] = useState(user?.full_name || 'Arjun Nair')
+  const [recipientName, setRecipientName] = useState(user?.full_name || 'Ajay Kalal')
   const [phone, setPhone] = useState(user?.phone || '+91 99000 12345')
   const [flatHouseNo, setFlatHouseNo] = useState('')
   const [buildingName, setBuildingName] = useState('')
@@ -63,12 +65,14 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
   const [isDefault, setIsDefault] = useState(false)
   const [formError, setFormError] = useState('')
 
-  // Sync addresses on storage and custom SAGA events
+  // Sync addresses on mount, storage, and custom SAGA events
   useEffect(() => {
+    setMounted(true)
     const handleSync = () => {
       setAddresses(getStoredAddresses())
       setActiveAddressId(getActiveAddress()?.id || '')
     }
+    handleSync()
     window.addEventListener(SAGA_ADDRESS_EVENT, handleSync)
     window.addEventListener('storage', handleSync)
     return () => {
@@ -77,7 +81,22 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
     }
   }, [])
 
-  if (!isOpen) return null
+  // Lock body scroll & close on Escape when modal is open
+  useEffect(() => {
+    if (!isOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isOpen, onClose])
+
+  if (!isOpen || !mounted) return null
 
   const handleSelect = (addr: UserAddress) => {
     persistActiveAddress(addr.id)
@@ -106,7 +125,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
   const handleOpenAdd = () => {
     setEditingId(null)
     setLabel('Home')
-    setRecipientName(user?.full_name || 'Arjun Nair')
+    setRecipientName(user?.full_name || 'Ajay Kalal')
     setPhone(user?.phone || '+91 99000 12345')
     setFlatHouseNo('')
     setBuildingName('')
@@ -196,31 +215,41 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={isFormOpen ? (editingId ? 'Edit Delivery Address' : 'Add New Address') : 'Select Delivery Location'}
+    >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/50 backdrop-blur-xs transition-opacity animate-fadeIn"
+        className="fixed inset-0 bg-black/55 backdrop-blur-xs transition-opacity animate-fadeIn"
         onClick={onClose}
       />
 
-      {/* Modal Dialog */}
-      <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl flex flex-col z-10 max-h-[90vh] overflow-hidden animate-scaleIn">
+      {/* Mobile Bottom Sheet / Desktop Modal Dialog */}
+      <div className="relative w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col z-10 max-h-[88dvh] sm:max-h-[90vh] overflow-hidden animate-slideUp sm:animate-scaleIn">
+        {/* Mobile drag indicator pill */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-white shrink-0">
+          <div className="w-10 h-1 rounded-full bg-gray-300" />
+        </div>
+
         {/* Header */}
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-20">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+        <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-20 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
               <MapPin className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="text-base font-bold text-gray-900 leading-tight">
+            <div className="min-w-0">
+              <h3 className="text-base font-bold text-gray-900 leading-tight truncate">
                 {isFormOpen
                   ? editingId
                     ? 'Edit Delivery Address'
                     : 'Add New Address'
                   : 'Select Delivery Location'}
               </h3>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-gray-500 truncate">
                 {isFormOpen
                   ? 'Sagwara 0–10 km delivery area'
                   : 'Delivering from Sagwara local cafes & street spots'}
@@ -229,24 +258,25 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors tap-feedback cursor-pointer"
+            className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors tap-feedback cursor-pointer shrink-0"
             aria-label="Close address modal"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Body Content */}
-        <div className="p-6 overflow-y-auto space-y-4">
+        <div className="p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto space-y-4">
           {/* Rate Notice Alert */}
           <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-emerald-900">
             <Sparkles className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold block text-emerald-950">Transparent Distance Pricing:</span>
-              <p className="text-[11px] text-emerald-800 mt-0.5">
-                • <strong>Under 5 km</strong>: Fixed ₹25 delivery charge (₹5/km flat rate)
-                <br />• <strong>5 km to 10 km</strong>: ₹25 for first 5 km + ₹6/km for additional distance
+              <span className="font-bold block text-emerald-950">Delivery Charges:</span>
+              <p className="text-xs text-emerald-800 mt-0.5 leading-relaxed">
+                • <strong>Under 5 km</strong>: Flat ₹25 delivery fee
+                <br />• <strong>5 km to 10 km</strong>: ₹25 + ₹6/km extra
               </p>
             </div>
           </div>
@@ -254,14 +284,14 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
           {!isFormOpen ? (
             /* ADDRESS LIST VIEW */
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
                   Saved Addresses ({addresses.length})
                 </span>
                 <button
                   type="button"
                   onClick={handleOpenAdd}
-                  className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 transition-colors tap-feedback cursor-pointer"
+                  className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 px-3.5 py-2 min-h-[40px] rounded-full border border-emerald-200 transition-colors tap-feedback cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add New Address</span>
@@ -283,67 +313,69 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                           : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50/50'
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-start gap-3">
-                          <div className="w-8 h-8 rounded-xl bg-gray-100 flex items-center justify-center shrink-0 mt-0.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <div className="w-9 h-9 rounded-xl bg-gray-100 flex items-center justify-center shrink-0 mt-0.5">
                             {getLabelIcon(addr.label)}
                           </div>
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-extrabold text-gray-900">
+                          <div className="space-y-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-sm font-extrabold text-gray-900">
                                 {addr.label}
                               </span>
                               {addr.is_default && (
-                                <span className="text-[10px] font-bold bg-gray-100 text-gray-600 px-1.5 py-0.2 rounded">
+                                <span className="text-[11px] font-bold bg-gray-100 text-gray-700 px-2 py-0.5 rounded">
                                   Default
                                 </span>
                               )}
                               {calc.isDeliverable ? (
-                                <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.2 rounded-full flex items-center gap-1">
+                                <span className="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
                                   <Navigation className="w-2.5 h-2.5" />
                                   {addr.distance_km} km • ₹{calc.fee} fee
                                 </span>
                               ) : (
-                                <span className="text-[10px] font-bold bg-red-100 text-red-700 px-2 py-0.2 rounded-full">
+                                <span className="text-[11px] font-bold bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
                                   {addr.distance_km} km • Beyond 10 km
                                 </span>
                               )}
                             </div>
 
-                            <p className="text-xs text-gray-900 font-medium">
+                            <p className="text-xs text-gray-900 font-semibold">
                               {addr.recipient_name} • {addr.phone}
                             </p>
 
-                            <p className="text-xs text-gray-500 leading-relaxed">
+                            <p className="text-xs text-gray-600 leading-relaxed">
                               {addr.flat_house_no}, {addr.building_name}, {addr.area_street}
                               {addr.landmark ? `, Landmark: ${addr.landmark}` : ''}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="flex items-center gap-0.5 shrink-0">
                           <button
                             type="button"
                             onClick={(e) => handleOpenEdit(e, addr)}
-                            className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+                            className="w-10 h-10 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-xl flex items-center justify-center transition-colors cursor-pointer"
                             title="Edit Address"
+                            aria-label={`Edit ${addr.label} address`}
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            <Edit2 className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={(e) => handleDelete(e, addr.id)}
-                            className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                            className="w-10 h-10 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-xl flex items-center justify-center transition-colors cursor-pointer"
                             title="Delete Address"
+                            aria-label={`Delete ${addr.label} address`}
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </div>
 
                       {/* Select CTA */}
-                      <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between">
-                        <span className="text-[11px] text-gray-400">
+                      <div className="mt-3 pt-2.5 border-t border-gray-100 flex items-center justify-between gap-2">
+                        <span className="text-xs text-gray-500 truncate">
                           {calc.breakdown}
                         </span>
                         <button
@@ -352,7 +384,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                             e.stopPropagation()
                             handleSelect(addr)
                           }}
-                          className={`px-3 py-1 text-xs font-bold rounded-lg transition-colors cursor-pointer flex items-center gap-1 ${
+                          className={`px-3.5 py-2 min-h-[40px] text-xs font-bold rounded-xl transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                             isSelected
                               ? 'bg-emerald-600 text-white'
                               : 'bg-gray-100 hover:bg-emerald-600 hover:text-white text-gray-700'
@@ -380,13 +412,13 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
               {/* Tag / Label selector */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-gray-700">Save Address As</label>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 xs:grid-cols-4 gap-2">
                   {(['Home', 'Work', 'Hostel', 'Other'] as const).map((tag) => (
                     <button
                       key={tag}
                       type="button"
                       onClick={() => setLabel(tag)}
-                      className={`py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      className={`py-2.5 px-2.5 min-h-[42px] rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                         label === tag
                           ? 'border-emerald-600 bg-emerald-50 text-emerald-800 shadow-2xs'
                           : 'border-gray-200 text-gray-600 hover:bg-gray-50'
@@ -400,15 +432,15 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
               </div>
 
               {/* Recipient info */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-gray-700">Recipient Name</label>
                   <input
                     type="text"
                     value={recipientName}
                     onChange={(e) => setRecipientName(e.target.value)}
-                    placeholder="e.g. Arjun Nair"
-                    className="w-full text-xs bg-gray-50 border border-gray-200 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    placeholder="e.g. Ajay Kalal"
+                    className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                     required
                   />
                 </div>
@@ -419,42 +451,42 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="e.g. +91 99000 12345"
-                    className="w-full text-xs bg-gray-50 border border-gray-200 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                     required
                   />
                 </div>
               </div>
 
               {/* Flat & Building */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-700">Flat / Room / House No.</label>
+                  <label className="text-xs font-bold text-gray-700">Flat / House No.</label>
                   <input
                     type="text"
                     value={flatHouseNo}
                     onChange={(e) => setFlatHouseNo(e.target.value)}
-                    placeholder="e.g. Flat 302 or Room 412"
-                    className="w-full text-xs bg-gray-50 border border-gray-200 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    placeholder="e.g. House No. 42"
+                    className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                     required
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-700">Building / Apartment / PG</label>
+                  <label className="text-xs font-bold text-gray-700">Colony / Building</label>
                   <input
                     type="text"
                     value={buildingName}
                     onChange={(e) => setBuildingName(e.target.value)}
-                    placeholder="e.g. Palm Grove Apt"
-                    className="w-full text-xs bg-gray-50 border border-gray-200 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    placeholder="e.g. Punarvas Colony"
+                    className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
               </div>
 
               {/* Quick Area / Locality Presets */}
               <div className="space-y-1.5">
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center gap-2">
                   <label className="text-xs font-bold text-gray-700">Quick Sagwara Localities</label>
-                  <span className="text-[10px] text-gray-400">Tap to auto-fill distance</span>
+                  <span className="text-[11px] text-gray-500">Tap to auto-fill</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {LOCALITY_PRESETS.map((item) => (
@@ -466,7 +498,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                         setDistanceKm(item.distance)
                         if (item.landmark && !landmark) setLandmark(item.landmark)
                       }}
-                      className="px-2.5 py-1 bg-gray-100 hover:bg-emerald-50 hover:text-emerald-800 text-[11px] font-medium text-gray-700 rounded-lg border border-gray-200 transition-colors cursor-pointer"
+                      className="px-3 py-2 min-h-[36px] bg-gray-100 hover:bg-emerald-50 hover:text-emerald-800 text-xs font-medium text-gray-700 rounded-xl border border-gray-200 transition-colors cursor-pointer"
                     >
                       {item.area.split(',')[0]} ({item.distance} km)
                     </button>
@@ -481,22 +513,22 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                   type="text"
                   value={areaStreet}
                   onChange={(e) => setAreaStreet(e.target.value)}
-                  placeholder="e.g. 12th Cross, 5th Block, Koramangala"
-                  className="w-full text-xs bg-gray-50 border border-gray-200 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  placeholder="e.g. Near Keval Kirana, Dungarpur Road"
+                  className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   required
                 />
               </div>
 
               {/* Landmark & Pincode */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-gray-700">Landmark (Optional)</label>
                   <input
                     type="text"
                     value={landmark}
                     onChange={(e) => setLandmark(e.target.value)}
-                    placeholder="e.g. Near Sony World Signal"
-                    className="w-full text-xs bg-gray-50 border border-gray-200 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    placeholder="e.g. Near Reliance Smart Mall"
+                    className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
                 <div className="space-y-1">
@@ -505,8 +537,8 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                     type="text"
                     value={postalCode}
                     onChange={(e) => setPostalCode(e.target.value)}
-                    placeholder="560095"
-                    className="w-full text-xs bg-gray-50 border border-gray-200 rounded-xl p-2.5 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    placeholder="314025"
+                    className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
               </div>
@@ -515,9 +547,9 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
                 <div className="flex justify-between items-center">
                   <span className="text-xs font-bold text-slate-800">
-                    Distance from Cafe Kitchen:
+                    Distance from Cafe:
                   </span>
-                  <span className="text-xs font-black text-emerald-700 font-mono bg-white px-2.5 py-0.5 rounded-md border border-slate-200">
+                  <span className="text-xs font-black text-emerald-700 font-mono bg-white px-2.5 py-1 rounded-md border border-slate-200">
                     {distanceKm.toFixed(1)} km
                   </span>
                 </div>
@@ -529,34 +561,34 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                   step="0.1"
                   value={distanceKm}
                   onChange={(e) => setDistanceKm(parseFloat(e.target.value))}
-                  className="w-full accent-emerald-600 cursor-pointer"
+                  className="w-full accent-emerald-600 cursor-pointer h-6"
                 />
 
-                <div className="flex justify-between text-[10px] text-gray-400">
+                <div className="flex justify-between text-[11px] text-gray-500">
                   <span>0.5 km</span>
                   <span>5 km (Flat ₹25)</span>
-                  <span>10 km (Max Radius)</span>
+                  <span>10 km (Max)</span>
                 </div>
 
                 {/* Calculation breakdown */}
-                <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs">
+                <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs gap-2">
                   <span className="text-slate-600">{deliveryCalc.breakdown}</span>
-                  <span className="font-extrabold text-emerald-700">
+                  <span className="font-extrabold text-emerald-700 shrink-0">
                     {deliveryCalc.isDeliverable ? `₹${deliveryCalc.fee}` : 'Unavailable'}
                   </span>
                 </div>
               </div>
 
               {/* Default checkbox */}
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5 py-1">
                 <input
                   type="checkbox"
                   id="defaultAddrCheck"
                   checked={isDefault}
                   onChange={(e) => setIsDefault(e.target.checked)}
-                  className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500"
+                  className="w-5 h-5 rounded text-emerald-600 focus:ring-emerald-500"
                 />
-                <label htmlFor="defaultAddrCheck" className="text-xs text-gray-700 cursor-pointer">
+                <label htmlFor="defaultAddrCheck" className="text-xs font-medium text-gray-700 cursor-pointer">
                   Set as default delivery address
                 </label>
               </div>
@@ -566,15 +598,15 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                 <button
                   type="button"
                   onClick={() => setIsFormOpen(false)}
-                  className="w-1/3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                  className="w-1/3 h-11 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm rounded-xl transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="w-2/3 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-md transition-colors tap-feedback cursor-pointer flex items-center justify-center gap-1.5"
+                  className="w-2/3 h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl shadow-md transition-colors tap-feedback cursor-pointer flex items-center justify-center gap-1.5"
                 >
-                  <Check className="w-3.5 h-3.5" />
+                  <Check className="w-4 h-4" />
                   <span>{editingId ? 'Save Changes' : 'Save & Deliver Here'}</span>
                 </button>
               </div>
@@ -582,6 +614,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

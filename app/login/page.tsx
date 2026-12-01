@@ -217,7 +217,7 @@ export default function LoginPage() {
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="e.g. Ajay Kalal"
-                        className="w-full h-12 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                        className="w-full h-12 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
                         required={isRegisterMode}
                       />
                     </div>
@@ -248,7 +248,7 @@ export default function LoginPage() {
                         value={phoneNumber}
                         onChange={(e) => setPhoneNumber(e.target.value)}
                         placeholder="98294 35386"
-                        className="w-full h-12 pl-9 pr-4 bg-gray-50 border border-gray-200 rounded-r-xl text-sm font-bold tracking-wide focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-mono"
+                        className="w-full h-12 pl-9 pr-4 bg-gray-50 border border-gray-200 rounded-r-xl text-base sm:text-sm font-bold tracking-wide focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-mono"
                         required
                       />
                     </div>
@@ -340,7 +340,7 @@ export default function LoginPage() {
                     <h4 className="text-xs font-bold text-gray-900 group-hover:text-emerald-700 transition-colors">
                       Customer Storefront (/)
                     </h4>
-                    <p className="text-[11px] text-gray-500">Arjun Nair • Sagwara Local Food Delivery</p>
+                    <p className="text-xs text-gray-500">Ajay Kalal • Sagwara Local Food Delivery</p>
                   </div>
                 </div>
                 <ArrowRight className="w-4 h-4 text-gray-400 group-hover:text-emerald-600" />

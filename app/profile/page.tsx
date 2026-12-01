@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import {
   User,
@@ -77,6 +78,28 @@ export default function ProfilePage() {
   const [addrIsDefault, setAddrIsDefault] = useState(false)
   const [addrError, setAddrError] = useState('')
   const [addrSuccess, setAddrSuccess] = useState('')
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  useEffect(() => {
+    if (!isEditingAddress) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsEditingAddress(false)
+        setEditingAddressId(null)
+      }
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', handleKey)
+    }
+  }, [isEditingAddress])
 
   // Load orders and addresses
   const loadData = () => {
@@ -233,7 +256,7 @@ export default function ProfilePage() {
   const paymentConfig = getPaymentConfig()
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] pb-28">
+    <div className="min-h-screen bg-[#F9FAFB] pb-52 sm:pb-44">
       {/* Top Navbar */}
       <Navbar />
 
@@ -284,7 +307,7 @@ export default function ProfilePage() {
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="e.g. Rahul Sharma"
-                      className="w-full h-12 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                      className="w-full h-12 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-2xl text-base sm:text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
                       required
                     />
                   </div>
@@ -307,7 +330,7 @@ export default function ProfilePage() {
                     onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder="98765 43210"
                     maxLength={10}
-                    className="w-full h-12 pl-18 pr-4 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-bold tracking-wider focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                    className="w-full h-12 pl-18 pr-4 bg-gray-50 border border-gray-200 rounded-2xl text-base sm:text-sm font-bold tracking-wider focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
                     required
                   />
                 </div>
@@ -415,7 +438,7 @@ export default function ProfilePage() {
                     <h2 className="text-base sm:text-lg font-black text-gray-900 truncate">
                       {user.full_name || 'Customer'}
                     </h2>
-                    <span className="text-[10px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full shrink-0">
+                    <span className="text-[11px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full shrink-0">
                       FoodLo Diner
                     </span>
                   </div>
@@ -441,52 +464,52 @@ export default function ProfilePage() {
             </div>
 
             {/* Profile Navigation Tabs */}
-            <div className="flex items-center gap-2 p-1.5 bg-gray-100 rounded-2xl overflow-x-auto">
+            <div className="flex items-center gap-1.5 p-1.5 bg-gray-100 rounded-2xl overflow-x-auto hide-scrollbar">
               <button
                 onClick={() => setActiveTab('orders')}
-                className={`flex-1 min-w-[100px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`flex-1 min-w-fit min-h-[40px] py-2 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   activeTab === 'orders'
                     ? 'bg-white text-emerald-800 shadow-xs'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                <ShoppingBag className="w-3.5 h-3.5" />
+                <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
                 <span>Orders ({orders.length})</span>
               </button>
 
               <button
                 onClick={() => setActiveTab('payments')}
-                className={`flex-1 min-w-[100px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`flex-1 min-w-fit min-h-[40px] py-2 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   activeTab === 'payments'
                     ? 'bg-white text-emerald-800 shadow-xs'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                <CreditCard className="w-3.5 h-3.5" />
+                <CreditCard className="w-3.5 h-3.5 shrink-0" />
                 <span>Payments</span>
               </button>
 
               <button
                 onClick={() => setActiveTab('addresses')}
-                className={`flex-1 min-w-[100px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`flex-1 min-w-fit min-h-[40px] py-2 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   activeTab === 'addresses'
                     ? 'bg-white text-emerald-800 shadow-xs'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                <MapPin className="w-3.5 h-3.5" />
+                <MapPin className="w-3.5 h-3.5 shrink-0" />
                 <span>Addresses ({addresses.length})</span>
               </button>
 
               <button
                 onClick={() => setActiveTab('support')}
-                className={`flex-1 min-w-[100px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                className={`flex-1 min-w-fit min-h-[40px] py-2 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                   activeTab === 'support'
                     ? 'bg-white text-emerald-800 shadow-xs'
                     : 'text-gray-600 hover:text-gray-900'
                 }`}
               >
-                <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
+                <MessageCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>Support</span>
               </button>
             </div>
@@ -627,193 +650,212 @@ export default function ProfilePage() {
             {/* TAB CONTENT 3: ADDRESSES */}
             {activeTab === 'addresses' && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
                     <h3 className="text-sm font-black text-gray-900">Saved Delivery Addresses</h3>
-                    <p className="text-[11px] text-gray-500">
+                    <p className="text-xs text-gray-500">
                       Manage your home, hostel, work, and family addresses in Sagwara
                     </p>
                   </div>
-                  {!isEditingAddress && (
-                    <button
-                      onClick={handleStartAdd}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-3.5 py-1.5 rounded-xl shadow-xs flex items-center gap-1.5 transition-all tap-feedback cursor-pointer"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      <span>Add New</span>
-                    </button>
-                  )}
+                  <button
+                    onClick={handleStartAdd}
+                    className="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs px-4 py-2 min-h-[40px] rounded-xl shadow-xs flex items-center gap-1.5 transition-all tap-feedback cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add New</span>
+                  </button>
                 </div>
 
-                {/* Inline Add / Edit Address Form */}
-                {isEditingAddress && (
-                  <form
-                    onSubmit={handleSaveAddress}
-                    className="bg-emerald-50/50 border border-emerald-200 rounded-3xl p-5 space-y-4 animate-fadeIn"
+                {/* Mobile Bottom Sheet / Modal Add & Edit Address Form */}
+                {isEditingAddress && mounted && createPortal(
+                  <div
+                    className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={editingAddressId ? 'Edit Address' : 'Add New Address'}
                   >
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-black uppercase tracking-wider text-emerald-900">
-                        {editingAddressId ? 'Edit Address' : 'Add New Address'}
-                      </h4>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsEditingAddress(false)
-                          setEditingAddressId(null)
-                        }}
-                        className="text-xs font-bold text-gray-500 hover:text-gray-800"
-                      >
-                        Cancel
-                      </button>
-                    </div>
+                    <div
+                      className="fixed inset-0 bg-black/55 backdrop-blur-xs animate-fadeIn"
+                      onClick={() => {
+                        setIsEditingAddress(false)
+                        setEditingAddressId(null)
+                      }}
+                    />
+                    <form
+                      onSubmit={handleSaveAddress}
+                      className="relative z-10 w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[88dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slideUp sm:animate-scaleIn"
+                    >
+                      <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
+                        <div className="w-10 h-1 rounded-full bg-gray-300" />
+                      </div>
+                      <div className="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between shrink-0">
+                        <h4 className="text-base font-black text-gray-900">
+                          {editingAddressId ? 'Edit Address' : 'Add New Address'}
+                        </h4>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsEditingAddress(false)
+                            setEditingAddressId(null)
+                          }}
+                          className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center cursor-pointer"
+                          aria-label="Close address form"
+                        >
+                          <Plus className="w-5 h-5 rotate-45" />
+                        </button>
+                      </div>
 
-                    {addrError && (
-                      <p className="text-xs text-rose-700 bg-rose-50 p-2 rounded-xl border border-rose-200">
-                        {addrError}
-                      </p>
-                    )}
-                    {addrSuccess && (
-                      <p className="text-xs text-emerald-800 bg-emerald-100 p-2 rounded-xl">
-                        {addrSuccess}
-                      </p>
-                    )}
+                      <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto space-y-4">
+                        {addrError && (
+                          <p className="text-xs text-rose-700 bg-rose-50 p-3 rounded-xl border border-rose-200 font-medium">
+                            {addrError}
+                          </p>
+                        )}
+                        {addrSuccess && (
+                          <p className="text-xs text-emerald-800 bg-emerald-100 p-3 rounded-xl font-bold">
+                            {addrSuccess}
+                          </p>
+                        )}
 
-                    {/* Label Chips */}
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-                        Address Label
-                      </label>
-                      <div className="flex gap-2">
-                        {(['Home', 'Work', 'Hostel', 'Other'] as const).map((lbl) => (
+                        {/* Label Chips */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-bold text-gray-700">
+                            Address Label
+                          </label>
+                          <div className="grid grid-cols-2 xs:grid-cols-4 gap-2">
+                            {(['Home', 'Work', 'Hostel', 'Other'] as const).map((lbl) => (
+                              <button
+                                key={lbl}
+                                type="button"
+                                onClick={() => setAddrLabel(lbl)}
+                                className={`min-h-[42px] px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                                  addrLabel === lbl
+                                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                                    : 'bg-white text-gray-700 border-gray-200 hover:border-emerald-300'
+                                }`}
+                              >
+                                {lbl}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-700">
+                              Recipient Name *
+                            </label>
+                            <input
+                              type="text"
+                              value={addrRecipient}
+                              onChange={(e) => setAddrRecipient(e.target.value)}
+                              placeholder="Recipient Name"
+                              className="w-full h-11 px-3 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-xs font-semibold focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                              required
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-700">
+                              Phone Number *
+                            </label>
+                            <input
+                              type="tel"
+                              value={addrPhone}
+                              onChange={(e) => setAddrPhone(e.target.value)}
+                              placeholder="+91 99000 12345"
+                              className="w-full h-11 px-3 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-xs font-semibold focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                              required
+                            />
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-700">
+                              House / Flat No *
+                            </label>
+                            <input
+                              type="text"
+                              value={addrFlat}
+                              onChange={(e) => setAddrFlat(e.target.value)}
+                              placeholder="e.g. House No. 42"
+                              className="w-full h-11 px-3 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-xs font-semibold focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                              required
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-700">
+                              Building / Society
+                            </label>
+                            <input
+                              type="text"
+                              value={addrBuilding}
+                              onChange={(e) => setAddrBuilding(e.target.value)}
+                              placeholder="e.g. Punarvas Colony"
+                              className="w-full h-11 px-3 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-xs font-semibold focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-xs font-bold text-gray-700">
+                            Street / Area in Sagwara *
+                          </label>
+                          <input
+                            type="text"
+                            value={addrStreet}
+                            onChange={(e) => setAddrStreet(e.target.value)}
+                            placeholder="e.g. Near Keval Kirana, Dungarpur Road"
+                            className="w-full h-11 px-3 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-xs font-semibold focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            required
+                          />
+                        </div>
+
+                        <div className="space-y-1">
+                          <label className="text-xs font-bold text-gray-700">
+                            Nearby Landmark (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={addrLandmark}
+                            onChange={(e) => setAddrLandmark(e.target.value)}
+                            placeholder="e.g. Near Reliance Smart Mall"
+                            className="w-full h-11 px-3 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-xs font-semibold focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                          />
+                        </div>
+
+                        <label className="flex items-center gap-2.5 py-1 cursor-pointer text-xs font-semibold text-gray-700">
+                          <input
+                            type="checkbox"
+                            checked={addrIsDefault}
+                            onChange={(e) => setAddrIsDefault(e.target.checked)}
+                            className="rounded text-emerald-600 focus:ring-emerald-500 w-5 h-5"
+                          />
+                          <span>Set as Default Delivery Address</span>
+                        </label>
+
+                        <div className="pt-2 flex gap-2.5">
                           <button
-                            key={lbl}
                             type="button"
-                            onClick={() => setAddrLabel(lbl)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                              addrLabel === lbl
-                                ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                                : 'bg-white text-gray-700 border-gray-200 hover:border-emerald-300'
-                            }`}
+                            onClick={() => {
+                              setIsEditingAddress(false)
+                              setEditingAddressId(null)
+                            }}
+                            className="w-1/3 h-11 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm rounded-xl transition-colors cursor-pointer"
                           >
-                            {lbl}
+                            Cancel
                           </button>
-                        ))}
+                          <button
+                            type="submit"
+                            className="w-2/3 h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
+                          >
+                            Save Address
+                          </button>
+                        </div>
                       </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-                          Recipient Name *
-                        </label>
-                        <input
-                          type="text"
-                          value={addrRecipient}
-                          onChange={(e) => setAddrRecipient(e.target.value)}
-                          placeholder="Recipient Name"
-                          className="w-full h-10 px-3 bg-white border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-                          Phone Number *
-                        </label>
-                        <input
-                          type="tel"
-                          value={addrPhone}
-                          onChange={(e) => setAddrPhone(e.target.value)}
-                          placeholder="+91 99000 12345"
-                          className="w-full h-10 px-3 bg-white border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-                          House / Flat No *
-                        </label>
-                        <input
-                          type="text"
-                          value={addrFlat}
-                          onChange={(e) => setAddrFlat(e.target.value)}
-                          placeholder="e.g. House No. 42"
-                          className="w-full h-10 px-3 bg-white border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                          required
-                        />
-                      </div>
-                      <div>
-                        <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-                          Building / Society
-                        </label>
-                        <input
-                          type="text"
-                          value={addrBuilding}
-                          onChange={(e) => setAddrBuilding(e.target.value)}
-                          placeholder="e.g. Punarvas Colony"
-                          className="w-full h-10 px-3 bg-white border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-                        Street / Area in Sagwara *
-                      </label>
-                      <input
-                        type="text"
-                        value={addrStreet}
-                        onChange={(e) => setAddrStreet(e.target.value)}
-                        placeholder="e.g. Near Keval Kirana, Dungarpur Road"
-                        className="w-full h-10 px-3 bg-white border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                        required
-                      />
-                    </div>
-
-                    <div>
-                      <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
-                        Nearby Landmark (Optional)
-                      </label>
-                      <input
-                        type="text"
-                        value={addrLandmark}
-                        onChange={(e) => setAddrLandmark(e.target.value)}
-                        placeholder="e.g. Near Reliance Smart Mall"
-                        className="w-full h-10 px-3 bg-white border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                      />
-                    </div>
-
-                    <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-gray-700">
-                      <input
-                        type="checkbox"
-                        checked={addrIsDefault}
-                        onChange={(e) => setAddrIsDefault(e.target.checked)}
-                        className="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4"
-                      />
-                      <span>Set as Default Delivery Address</span>
-                    </label>
-
-                    <div className="pt-2 flex gap-2">
-                      <button
-                        type="submit"
-                        className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs py-2.5 rounded-xl shadow-xs transition-colors cursor-pointer"
-                      >
-                        Save Address
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsEditingAddress(false)
-                          setEditingAddressId(null)
-                        }}
-                        className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </form>
+                    </form>
+                  </div>,
+                  document.body
                 )}
 
                 {/* Addresses List */}
@@ -830,38 +872,40 @@ export default function ProfilePage() {
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs">
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0">
                               {addr.label === 'Home' ? '🏠' : addr.label === 'Work' ? '💼' : '📍'}
                             </span>
                             <span className="text-xs font-black text-gray-900">{addr.label}</span>
                             {addr.is_default && (
-                              <span className="text-[9px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                              <span className="text-[11px] font-bold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full whitespace-nowrap">
                                 Default
                               </span>
                             )}
                             {isSelected && (
-                              <span className="text-[9px] font-black uppercase bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full flex items-center gap-0.5">
-                                <Check className="w-2.5 h-2.5" /> Active for Cart
+                              <span className="text-[11px] font-bold uppercase bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full inline-flex items-center gap-0.5 whitespace-nowrap">
+                                <Check className="w-3 h-3" /> Active for Cart
                               </span>
                             )}
                           </div>
 
                           {/* Actions */}
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-0.5 shrink-0">
                             <button
                               onClick={() => handleStartEdit(addr)}
-                              className="p-1.5 text-gray-400 hover:text-emerald-600 rounded-lg hover:bg-gray-50 transition-colors"
+                              className="w-10 h-10 text-gray-400 hover:text-emerald-600 rounded-xl hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
                               title="Edit Address"
+                              aria-label={`Edit ${addr.label} address`}
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-4 h-4" />
                             </button>
                             <button
                               onClick={() => handleDeleteAddress(addr.id)}
-                              className="p-1.5 text-gray-400 hover:text-rose-600 rounded-lg hover:bg-gray-50 transition-colors"
+                              className="w-10 h-10 text-gray-400 hover:text-rose-600 rounded-xl hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
                               title="Delete Address"
+                              aria-label={`Delete ${addr.label} address`}
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
                         </div>

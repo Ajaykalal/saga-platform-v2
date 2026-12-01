@@ -152,18 +152,24 @@ interface UpsertableTable {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
-  const [user, setUser] = useState<DemoUser | null>(() => {
-    if (typeof window === 'undefined') return DEMO_USERS.customer
-    try {
-      const stored = localStorage.getItem(AUTH_STORAGE_KEY)
-      if (stored) return JSON.parse(stored)
-      return DEMO_USERS.customer
-    } catch {
-      return DEMO_USERS.customer
-    }
-  })
+  const [user, setUser] = useState<DemoUser | null>(DEMO_USERS.customer)
+  const [hasHydrated, setHasHydrated] = useState(false)
 
   useEffect(() => {
+    try {
+      const stored = localStorage.getItem(AUTH_STORAGE_KEY)
+      if (stored) {
+        setUser(JSON.parse(stored))
+      }
+    } catch {
+      // keep default demo user on error
+    } finally {
+      setHasHydrated(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!hasHydrated) return
     try {
       if (user) {
         localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user))
@@ -173,7 +179,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore
     }
-  }, [user])
+  }, [user, hasHydrated])
 
   const redirectForRole = (targetRole: UserRole) => {
     switch (targetRole) {

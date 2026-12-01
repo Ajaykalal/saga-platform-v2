@@ -10,7 +10,6 @@ import {
   Search,
   Plus,
   Minus,
-  ArrowLeft,
   Info,
 } from 'lucide-react'
 import { useCart } from '@/lib/context/CartContext'
@@ -28,26 +27,15 @@ interface CafeMenuViewProps {
 }
 
 export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
-  const [liveCafe, setLiveCafe] = useState<Cafe>(() => {
-    if (typeof window !== 'undefined') {
-      return getCafeById(cafe.id) || cafe
-    }
-    return cafe
-  })
-
-  const [liveMenuItems, setLiveMenuItems] = useState<MenuItem[]>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = getStoredMenuItems(cafe.id)
-      if (stored && stored.length > 0) return stored
-    }
-    return menuItems
-  })
+  const [liveCafe, setLiveCafe] = useState<Cafe>(cafe)
+  const [liveMenuItems, setLiveMenuItems] = useState<MenuItem[]>(menuItems)
 
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
+  const [vegOnly, setVegOnly] = useState<boolean>(false)
   const [searchQuery, setSearchQuery] = useState<string>('')
-  const { addItem, updateQuantity, getItemQuantity } = useCart()
+  const { addItem, updateQuantity, getItemQuantity, minOrderValue } = useCart()
 
-  // Real-time sync with merchant & admin updates
+  // Hydrate & real-time sync with merchant & admin updates
   useEffect(() => {
     const handleSync = () => {
       const updatedCafe = getCafeById(cafe.id)
@@ -55,6 +43,7 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
       const updatedItems = getStoredMenuItems(cafe.id)
       if (updatedItems && updatedItems.length > 0) setLiveMenuItems(updatedItems)
     }
+    handleSync()
 
     window.addEventListener(FOODLO_CAFE_EVENT, handleSync)
     window.addEventListener(FOODLO_MENU_EVENT, handleSync)
@@ -74,21 +63,22 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
     return ['All', ...Array.from(set)]
   }, [liveMenuItems])
 
-  // Filter items by category & search
+  // Filter items by category, veg toggle & search
   const filteredItems = useMemo(() => {
     return liveMenuItems.filter((item) => {
       const matchCat =
         selectedCategory === 'All' ||
         item.category.toLowerCase() === selectedCategory.toLowerCase()
+      const matchVeg = !vegOnly || item.is_veg
       const matchSearch =
         item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         item.description?.toLowerCase().includes(searchQuery.toLowerCase())
-      return matchCat && matchSearch
+      return matchCat && matchVeg && matchSearch
     })
-  }, [liveMenuItems, selectedCategory, searchQuery])
+  }, [liveMenuItems, selectedCategory, vegOnly, searchQuery])
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] pb-16">
+    <div className="min-h-screen bg-[#F9FAFB] pb-24">
       {/* Top App Bar */}
       <Navbar
         cafeName={liveCafe.name}
@@ -97,7 +87,7 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
         showBack={true}
       />
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-36 sm:pb-24 space-y-6">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-52 sm:pb-44 space-y-6">
         {/* Closed Store Banner Alert */}
         {!liveCafe.is_open && (
           <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center gap-3 text-rose-900 shadow-xs animate-slideIn">
@@ -126,14 +116,6 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
               }`}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-
-            {/* Back link floating on banner */}
-            <Link
-              href="/"
-              className="absolute top-4 left-4 w-9 h-9 rounded-full bg-white/90 backdrop-blur-md flex items-center justify-center text-gray-800 hover:bg-white transition-all tap-feedback"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Link>
 
             {/* Floating Open Status */}
             <div className="absolute top-4 right-4">
@@ -165,45 +147,63 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
           </div>
 
           {/* Metadata bar */}
-          <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-xs border-t border-gray-100">
-            <div className="flex items-center gap-4 text-gray-600">
+          <div className="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-2.5 text-xs border-t border-gray-100">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 text-gray-600">
               <div className="flex items-center gap-1 text-gray-900 font-bold">
                 <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
                 <span>{liveCafe.rating.toFixed(1)}</span>
                 <span className="text-gray-400 font-normal">
-                  ({liveCafe.rating_count}+ reviews)
+                  ({liveCafe.rating_count}+)
                 </span>
               </div>
               <span className="text-gray-300">•</span>
               <div className="flex items-center gap-1 text-gray-600 font-medium">
                 <Clock className="w-3.5 h-3.5 text-emerald-600" />
-                <span>{liveCafe.delivery_time_min} mins delivery</span>
+                <span>{liveCafe.delivery_time_min} mins</span>
               </div>
-              <span className="text-gray-300 hidden sm:inline">•</span>
-              <div className="text-gray-500 hidden sm:inline">
-                Min Order ₹{liveCafe.min_order_amount_inr || 200}
+              <span className="text-gray-300">•</span>
+              <div className="text-gray-600 font-semibold">
+                Min ₹{minOrderValue}
               </div>
             </div>
 
-            <div className="text-gray-500 flex items-center gap-1 text-[11px] truncate max-w-xs">
+            <div className="text-gray-500 flex items-center gap-1 text-xs truncate max-w-full sm:max-w-xs">
               <MapPin className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" />
               <span className="truncate">{liveCafe.address}</span>
             </div>
           </div>
         </section>
 
-        {/* Search within menu & Category Tabs (Matching Stitch menu_screen line 130) */}
+        {/* Search within menu & Category Tabs */}
         <section className="sticky top-14 sm:top-16 z-30 bg-[#F9FAFB]/95 backdrop-blur-md pt-2 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 space-y-3">
-          {/* Menu Search */}
-          <div className="relative">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search in ${liveCafe.name}...`}
-              className="w-full h-10 pl-10 pr-4 bg-white border border-gray-200 rounded-xl text-xs font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
-            />
+          {/* Menu Search & Pure Veg Toggle */}
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={`Search in ${liveCafe.name}...`}
+                className="w-full h-11 pl-10 pr-4 bg-white border border-gray-200 rounded-xl text-base sm:text-xs font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setVegOnly(!vegOnly)}
+              className={`h-11 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all tap-feedback cursor-pointer whitespace-nowrap shrink-0 ${
+                vegOnly
+                  ? 'bg-emerald-50 border-emerald-500 text-emerald-800 shadow-2xs'
+                  : 'bg-white border-gray-200 text-gray-600 hover:border-emerald-300'
+              }`}
+              aria-pressed={vegOnly}
+            >
+              <span className="w-3.5 h-3.5 rounded-xs border border-emerald-600 flex items-center justify-center">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+              </span>
+              <span>Veg Only</span>
+            </button>
           </div>
 
           {/* Sticky Category Tabs */}
@@ -214,7 +214,7 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer ${
+                  className={`px-4 py-2.5 min-h-[40px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all tap-feedback cursor-pointer ${
                     isActive
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'bg-white border border-gray-200 text-gray-600 hover:border-emerald-400 hover:text-emerald-700'
@@ -283,11 +283,11 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
 
                       {/* Tags */}
                       {item.tags && item.tags.length > 0 && (
-                        <div className="absolute top-3 left-3 flex gap-1 z-10">
+                        <div className="absolute top-3 left-3 flex flex-wrap gap-1 z-10 pr-12">
                           {item.tags.map((tag) => (
                             <span
                               key={tag}
-                              className="px-2 py-0.5 bg-emerald-900/80 backdrop-blur-xs text-emerald-100 text-[10px] font-bold rounded-md"
+                              className="px-2 py-0.5 bg-emerald-900/80 backdrop-blur-xs text-emerald-100 text-[11px] font-bold rounded-md"
                             >
                               {tag}
                             </span>
@@ -324,21 +324,21 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
                           <span className="text-base font-black text-emerald-700">
                             ₹{item.price_inr}
                           </span>
-                          <span className="text-[10px] text-gray-400">
+                          <span className="text-[11px] text-gray-500">
                             Prep: ~{item.preparation_time_min} mins
                           </span>
                         </div>
 
-                        <div className="min-w-[90px]">
+                        <div className="min-w-[100px]">
                           {!isStoreOpen ? (
                             <button
                               disabled
-                              className="w-full bg-gray-100 text-gray-400 py-1.5 px-3 rounded-xl text-xs font-bold cursor-not-allowed border border-gray-200"
+                              className="w-full bg-gray-100 text-gray-500 min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold cursor-not-allowed border border-gray-200"
                             >
                               Store Closed
                             </button>
                           ) : !isItemAvailable ? (
-                            <span className="text-xs font-extrabold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl block text-center">
+                            <span className="text-xs font-extrabold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl block text-center">
                               Out Of Stock
                             </span>
                           ) : qty === 0 ? (
@@ -350,16 +350,16 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
                                   slug: liveCafe.slug,
                                 })
                               }
-                              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-4 rounded-xl text-xs font-bold transition-all shadow-xs tap-feedback flex items-center justify-center gap-1 cursor-pointer"
+                              className="w-full min-h-[40px] bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-4 rounded-xl text-xs font-bold transition-all shadow-xs tap-feedback flex items-center justify-center gap-1 cursor-pointer"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               ADD
                             </button>
                           ) : (
-                            <div className="flex items-center justify-between bg-emerald-600 text-white rounded-xl px-2 py-1 shadow-xs">
+                            <div className="flex items-center justify-between bg-emerald-600 text-white rounded-xl px-1.5 py-0.5 min-h-[40px] shadow-xs">
                               <button
                                 onClick={() => updateQuantity(item.id, -1)}
-                                className="w-7 h-7 flex items-center justify-center font-bold text-sm tap-feedback cursor-pointer"
+                                className="w-9 h-9 flex items-center justify-center font-bold text-sm tap-feedback cursor-pointer rounded-lg hover:bg-emerald-700"
                                 aria-label="Decrease quantity"
                               >
                                 <Minus className="w-3.5 h-3.5" />
@@ -367,7 +367,7 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
                               <span className="px-2 text-xs font-extrabold">{qty}</span>
                               <button
                                 onClick={() => updateQuantity(item.id, 1)}
-                                className="w-7 h-7 flex items-center justify-center font-bold text-sm tap-feedback cursor-pointer"
+                                className="w-9 h-9 flex items-center justify-center font-bold text-sm tap-feedback cursor-pointer rounded-lg hover:bg-emerald-700"
                                 aria-label="Increase quantity"
                               >
                                 <Plus className="w-3.5 h-3.5" />

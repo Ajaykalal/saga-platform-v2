@@ -88,7 +88,7 @@ export const INITIAL_USER_ADDRESSES: UserAddress[] = [
     postal_code: '314025',
     distance_km: 1.8,
     is_default: true,
-    created_at: new Date(Date.now() - 7 * 86400000).toISOString(),
+    created_at: '2026-11-21T10:00:00.000Z',
   },
   {
     id: 'addr-work-2',
@@ -103,7 +103,7 @@ export const INITIAL_USER_ADDRESSES: UserAddress[] = [
     postal_code: '314025',
     distance_km: 2.4,
     is_default: false,
-    created_at: new Date(Date.now() - 3 * 86400000).toISOString(),
+    created_at: '2026-11-25T10:00:00.000Z',
   },
   {
     id: 'addr-college-3',
@@ -118,7 +118,7 @@ export const INITIAL_USER_ADDRESSES: UserAddress[] = [
     postal_code: '314025',
     distance_km: 3.2,
     is_default: false,
-    created_at: new Date(Date.now() - 1 * 86400000).toISOString(),
+    created_at: '2026-11-27T10:00:00.000Z',
   },
 ]
 

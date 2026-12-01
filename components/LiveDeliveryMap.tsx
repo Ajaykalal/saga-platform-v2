@@ -24,11 +24,11 @@ interface LiveDeliveryMapProps {
 
 export default function LiveDeliveryMap({
   cafeName,
-  cafeCoordinates = { lat: 12.934533, lng: 77.626579 }, // Koramangala 4th Block
+  cafeCoordinates = { lat: 23.6806, lng: 74.0242 }, // Sagwara Nursery Mode
   customerAddress,
-  customerCoordinates = { lat: 12.9382, lng: 77.6195 }, // Koramangala 5th Block
+  customerCoordinates = { lat: 23.6821, lng: 74.0215 }, // Sagwara Punarvas Colony
   orderStatus,
-  riderName = 'Vikram Singh (Student Courier)',
+  riderName = 'Vikram Singh',
 }: LiveDeliveryMapProps) {
   // Rider progress along the route (0 to 1)
   const [progress, setProgress] = useState<number>(() => {
@@ -53,18 +53,13 @@ export default function LiveDeliveryMap({
     return () => clearInterval(interval)
   }, [orderStatus])
 
-  // Waypoints connecting Cafe -> Customer
-  // Waypoint 0: Cafe (80ft Road)
-  // Waypoint 1: 100ft Inner Ring Road turn
-  // Waypoint 2: Sony World Signal
-  // Waypoint 3: 5th Block Junction
-  // Waypoint 4: Customer Residence
+  // Waypoints connecting Cafe -> Customer inside Sagwara (x clamped 22..78% so labels stay inside viewport)
   const waypoints = [
-    { x: 15, y: 78, name: cafeName, label: 'Cafe' },
-    { x: 32, y: 62, name: '80 Feet Road' },
-    { x: 48, y: 52, name: 'Sony World Junction' },
-    { x: 68, y: 35, name: 'Koramangala 5th Block' },
-    { x: 86, y: 22, name: customerAddress, label: 'Drop' },
+    { x: 22, y: 76, name: cafeName, label: 'Cafe' },
+    { x: 36, y: 60, name: 'Nursery Mode' },
+    { x: 50, y: 50, name: 'Dungarpur Road' },
+    { x: 66, y: 36, name: 'Punarvas Colony' },
+    { x: 78, y: 24, name: customerAddress, label: 'Drop' },
   ]
 
   // Calculate current rider position along waypoints
@@ -91,18 +86,18 @@ export default function LiveDeliveryMap({
   return (
     <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs relative">
       {/* Top Map Action Bar */}
-      <div className="p-3 bg-white/95 backdrop-blur-md border-b border-slate-100 flex items-center justify-between z-10 relative">
-        <div className="flex items-center gap-2">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-          <span className="text-xs font-black text-slate-800 flex items-center gap-1">
-            <Compass className="w-3.5 h-3.5 text-emerald-600" /> Live GPS Dispatch
+      <div className="p-3 bg-white/95 backdrop-blur-md border-b border-slate-100 flex items-center justify-between gap-2 z-10 relative">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
+          <span className="text-xs font-black text-slate-800 flex items-center gap-1 whitespace-nowrap">
+            <Compass className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> Live GPS
           </span>
-          <span className="text-[10px] bg-emerald-50 text-emerald-800 font-bold px-2 py-0.5 rounded-full">
+          <span className="text-[11px] bg-emerald-50 text-emerald-800 font-bold px-2 py-0.5 rounded-full whitespace-nowrap truncate">
             {orderStatus === 'out_for_delivery'
-              ? 'Rider En Route (~8 mins)'
+              ? 'En Route (~8m)'
               : orderStatus === 'delivered'
               ? 'Delivered'
-              : 'Kitchen Prep'}
+              : 'Preparing'}
           </span>
         </div>
 
@@ -111,11 +106,11 @@ export default function LiveDeliveryMap({
           href={googleMapsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-xl border border-emerald-200 transition-colors flex items-center gap-1.5 shadow-2xs"
+          className="text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 min-h-[38px] rounded-xl border border-emerald-200 transition-colors flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0"
           title="Open directions in Google Maps free app"
         >
-          <span>Open in Google Maps</span>
-          <ExternalLink className="w-3 h-3" />
+          <span>Google Maps</span>
+          <ExternalLink className="w-3.5 h-3.5" />
         </a>
       </div>
 
@@ -185,7 +180,7 @@ export default function LiveDeliveryMap({
           className="absolute transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center group cursor-pointer z-20"
           style={{ left: `${waypoints[0].x}%`, top: `${waypoints[0].y}%` }}
         >
-          <div className="px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[10px] font-black shadow-md whitespace-nowrap mb-1">
+          <div className="px-2 py-0.5 rounded-md bg-emerald-700 text-white text-[11px] font-black shadow-md whitespace-nowrap max-w-[130px] truncate mb-1">
             {cafeName}
           </div>
           <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-lg border-2 border-white ring-2 ring-emerald-500/40">
@@ -201,7 +196,7 @@ export default function LiveDeliveryMap({
             top: `${waypoints[waypoints.length - 1].y}%`,
           }}
         >
-          <div className="px-2 py-0.5 rounded-md bg-blue-700 text-white text-[10px] font-black shadow-md whitespace-nowrap mb-1">
+          <div className="px-2 py-0.5 rounded-md bg-blue-700 text-white text-[11px] font-black shadow-md whitespace-nowrap max-w-[120px] truncate mb-1">
             Drop Location
           </div>
           <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-lg border-2 border-white ring-2 ring-blue-500/40">
@@ -225,7 +220,7 @@ export default function LiveDeliveryMap({
             </div>
 
             {/* Rider Info Floating Pill */}
-            <div className="absolute left-1/2 -bottom-6 transform -translate-x-1/2 whitespace-nowrap bg-slate-900/90 text-white text-[9px] font-bold px-2 py-0.5 rounded-full shadow-md flex items-center gap-1">
+            <div className="absolute left-1/2 -bottom-6 transform -translate-x-1/2 whitespace-nowrap bg-slate-900/90 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-md flex items-center gap-1">
               <span>{riderName.split(' ')[0]}</span>
               <span className="text-emerald-400 font-black">• 24 km/h</span>
             </div>
@@ -233,8 +228,8 @@ export default function LiveDeliveryMap({
         )}
       </div>
 
-      {/* Map Control Buttons (Overlay) */}
-      <div className="absolute right-3 top-16 z-30 flex flex-col gap-1.5">
+      {/* Map Control Buttons (Overlay — bottom-right away from Drop Location pin) */}
+      <div className="absolute right-3 bottom-16 z-30 flex flex-col gap-1.5">
         <button
           onClick={() => setZoomLevel((z) => Math.min(z + 0.15, 1.3))}
           className="w-8 h-8 rounded-xl bg-white/95 backdrop-blur-md shadow-md border border-slate-200 text-slate-700 flex items-center justify-center hover:bg-slate-50 cursor-pointer"

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { Download, X, Share2, PlusSquare, Sparkles, CheckCircle2 } from 'lucide-react'
+import { useCart } from '@/lib/context/CartContext'
 
 const DISMISS_KEY = 'foodlo_install_prompt_dismissed_v1'
 const DISMISS_DURATION_MS = 3 * 24 * 60 * 60 * 1000 // 3 days
@@ -12,11 +13,21 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export default function InstallPwaPrompt() {
+  const { isCartOpen } = useCart()
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [showPrompt, setShowPrompt] = useState(false)
   const [isIOS, setIsIOS] = useState(false)
   const [isInstalled, setIsInstalled] = useState(false)
   const [installSuccess, setInstallSuccess] = useState(false)
+
+  useEffect(() => {
+    if (!showPrompt || isCartOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleDismiss()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [showPrompt, isCartOpen])
 
   useEffect(() => {
     // 1. Check if app is already running in standalone PWA mode
@@ -104,11 +115,11 @@ export default function InstallPwaPrompt() {
     }
   }
 
-  if (isInstalled || !showPrompt) return null
+  if (isInstalled || !showPrompt || isCartOpen) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-4 bg-black/40 backdrop-blur-xs animate-fadeIn">
-      <div className="w-full max-w-md bg-white rounded-3xl p-5 sm:p-6 shadow-2xl border border-emerald-100 animate-slideUp relative overflow-hidden">
+    <div className="fixed inset-0 z-[55] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/45 backdrop-blur-xs animate-fadeIn">
+      <div className="w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl border border-emerald-100 animate-slideUp relative overflow-hidden">
         {/* Decorative Top Accent Bar */}
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600" />
 
@@ -116,9 +127,9 @@ export default function InstallPwaPrompt() {
         <button
           onClick={handleDismiss}
           aria-label="Close install prompt"
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-700 flex items-center justify-center transition-colors tap-feedback cursor-pointer"
+          className="absolute top-4 right-4 w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 hover:text-gray-700 flex items-center justify-center transition-colors tap-feedback cursor-pointer"
         >
-          <X className="w-4 h-4" />
+          <X className="w-5 h-5" />
         </button>
 
         {installSuccess ? (
@@ -149,8 +160,8 @@ export default function InstallPwaPrompt() {
                   <h3 className="text-base font-black text-gray-900 leading-tight">
                     Install FoodLo App
                   </h3>
-                  <span className="bg-emerald-100 text-emerald-800 text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
-                    <Sparkles className="w-2.5 h-2.5" /> PWA
+                  <span className="bg-emerald-100 text-emerald-800 text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-0.5">
+                    <Sparkles className="w-3 h-3" /> PWA
                   </span>
                 </div>
                 <p className="text-xs text-gray-500 mt-0.5">

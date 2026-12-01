@@ -14,11 +14,12 @@ export default function BottomNav() {
   const { user } = useAuth()
   const [hasActiveOrder, setHasActiveOrder] = useState(false)
 
-  // Cleanly hide customer BottomNav on dedicated portal views
+  // Cleanly hide customer BottomNav on dedicated portal views and /login
   const isPortal =
     pathname.startsWith('/merchant') ||
     pathname.startsWith('/rider') ||
-    pathname.startsWith('/admin')
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/login')
 
   useEffect(() => {
     const checkActiveOrders = () => {
@@ -89,7 +90,7 @@ export default function BottomNav() {
           <div className="relative">
             <ShoppingBag className="w-5 h-5" />
             {totalItems > 0 && (
-              <span className="absolute -top-1.5 -right-2 bg-emerald-600 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
+              <span className="absolute -top-1.5 -right-2 bg-emerald-600 text-white text-[11px] font-bold min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center">
                 {totalItems}
               </span>
             )}
@@ -108,7 +109,7 @@ export default function BottomNav() {
         >
           <div className="relative">
             <ReceiptText className="w-5 h-5" />
-            {hasActiveOrder && (
+            {hasActiveOrder && !isOrders && (
               <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />

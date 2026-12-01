@@ -22,6 +22,7 @@ import {
   FOODLO_MENU_EVENT,
 } from '@/lib/services/cafeService'
 import {
+  DEFAULT_PLATFORM_CONFIG,
   getDynamicConfig,
   SAGA_CONFIG_EVENT,
   type DynamicPlatformConfig,
@@ -32,24 +33,19 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
   const { addItem, getItemQuantity, updateQuantity } = useCart()
-  const [platformConfig, setPlatformConfig] = useState<DynamicPlatformConfig>(() => getDynamicConfig())
+  const [platformConfig, setPlatformConfig] = useState<DynamicPlatformConfig>(DEFAULT_PLATFORM_CONFIG)
 
-  // Dynamic Cafes & Menu Items state
-  const [cafes, setCafes] = useState<Cafe[]>(() => {
-    if (typeof window !== 'undefined') return getStoredCafes()
-    return SEED_CAFES
-  })
-  const [menuItems, setMenuItems] = useState<MenuItem[]>(() => {
-    if (typeof window !== 'undefined') return getStoredMenuItems()
-    return SEED_MENU_ITEMS
-  })
+  // Dynamic Cafes & Menu Items state (SSR-safe initializers, hydrated on mount)
+  const [cafes, setCafes] = useState<Cafe[]>(SEED_CAFES)
+  const [menuItems, setMenuItems] = useState<MenuItem[]>(SEED_MENU_ITEMS)
 
-  // Listen to cafe and menu item status updates in real-time
+  // Hydrate & listen to cafe and menu item status updates in real-time
   useEffect(() => {
     const handleSync = () => {
       setCafes(getStoredCafes())
       setMenuItems(getStoredMenuItems())
     }
+    handleSync()
 
     window.addEventListener(FOODLO_CAFE_EVENT, handleSync)
     window.addEventListener(FOODLO_MENU_EVENT, handleSync)
@@ -64,6 +60,7 @@ export default function Home() {
 
   useEffect(() => {
     const handleConfig = () => setPlatformConfig(getDynamicConfig())
+    handleConfig()
     window.addEventListener(SAGA_CONFIG_EVENT, handleConfig)
     window.addEventListener('storage', handleConfig)
     return () => {
@@ -112,7 +109,7 @@ export default function Home() {
       {/* Top Navbar */}
       <Navbar />
 
-      <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-32 sm:pb-24 space-y-6 overflow-x-hidden">
+      <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-56 sm:pb-44 space-y-6 overflow-x-hidden">
 
         {/* Dynamic Admin Announcement Banner */}
         {platformConfig.announcementBanner?.enabled && (
@@ -164,8 +161,8 @@ export default function Home() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search pizza, cold coffee, burger, thali, or cafes..."
-              className="w-full h-13 pl-12 pr-4 bg-white border border-gray-200/90 rounded-2xl text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-xs transition-all"
+              placeholder="Search dishes, pizza, or cafes..."
+              className="w-full h-12 pl-12 pr-4 bg-white border border-gray-200/90 rounded-2xl text-base sm:text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-xs transition-all"
             />
             {searchQuery && (
               <button
@@ -187,7 +184,7 @@ export default function Home() {
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2 rounded-full text-xs font-bold transition-all tap-feedback cursor-pointer shrink-0 ${
+                  className={`px-4 py-2.5 min-h-[40px] rounded-full text-xs font-bold transition-all tap-feedback cursor-pointer shrink-0 ${
                     isActive
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'bg-white border border-gray-200 text-gray-600 hover:border-emerald-400 hover:text-emerald-700'
@@ -204,8 +201,8 @@ export default function Home() {
 
         {/* Multi-Cafe Storefront Directory (Requirement 3: Multi-Cafe Storefront) */}
         <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
               <h2 className="text-lg sm:text-xl font-bold text-gray-900">
                 Top Cafes &amp; Restaurants
               </h2>
@@ -213,8 +210,8 @@ export default function Home() {
                 Order fresh food from your favorite spots in Sagwara
               </p>
             </div>
-            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
-              {filteredCafes.length} Cafes &amp; Restaurants
+            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
+              {filteredCafes.length} Cafes
             </span>
           </div>
 
@@ -280,8 +277,8 @@ export default function Home() {
                   </div>
 
                   <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-gray-500">
-                      Min Order ₹{cafe.min_order_amount_inr}
+                    <span className="text-xs font-semibold text-gray-500">
+                      Min Order ₹{platformConfig.minOrderAmountInr || cafe.min_order_amount_inr || 200}
                     </span>
                     <span className="text-xs font-bold text-emerald-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
                       View Menu
@@ -294,7 +291,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Best Sellers Horizontal Scroll (Matching Stitch home_screen line 189) */}
+        {/* Best Sellers Horizontal Scroll */}
         <section className="space-y-3 w-full max-w-full overflow-hidden">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2">
@@ -312,7 +309,7 @@ export default function Home() {
               return (
                 <div
                   key={item.id}
-                  className="min-w-[240px] sm:min-w-[260px] bg-white rounded-2xl overflow-hidden border border-gray-200/80 shadow-xs flex-shrink-0 flex flex-col justify-between"
+                  className="w-[240px] sm:w-[260px] bg-white rounded-2xl overflow-hidden border border-gray-200/80 shadow-xs flex-shrink-0 flex flex-col justify-between"
                 >
                   <div className="h-38 w-full relative bg-gray-100 overflow-hidden">
                     <img
@@ -367,7 +364,7 @@ export default function Home() {
                           return (
                             <button
                               onClick={() => handleAddBestSeller(item)}
-                              className="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors tap-feedback flex items-center justify-center gap-1 shadow-xs cursor-pointer"
+                              className="w-full min-h-[40px] py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors tap-feedback flex items-center justify-center gap-1 shadow-xs cursor-pointer"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               ADD TO CART
@@ -375,10 +372,11 @@ export default function Home() {
                           )
                         }
                         return (
-                          <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-2 py-1">
+                          <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-1.5 py-0.5 min-h-[40px]">
                             <button
                               onClick={() => updateQuantity(item.id, -1)}
-                              className="w-7 h-6 flex items-center justify-center font-bold text-emerald-800 text-sm"
+                              className="w-9 h-9 flex items-center justify-center font-bold text-emerald-800 text-sm cursor-pointer rounded-lg hover:bg-emerald-100"
+                              aria-label="Decrease quantity"
                             >
                               -
                             </button>
@@ -387,7 +385,8 @@ export default function Home() {
                             </span>
                             <button
                               onClick={() => updateQuantity(item.id, 1)}
-                              className="w-7 h-6 flex items-center justify-center font-bold text-emerald-800 text-sm"
+                              className="w-9 h-9 flex items-center justify-center font-bold text-emerald-800 text-sm cursor-pointer rounded-lg hover:bg-emerald-100"
+                              aria-label="Increase quantity"
                             >
                               +
                             </button>
@@ -451,10 +450,10 @@ export default function Home() {
                       {item.description}
                     </p>
 
-                    <div className="flex items-center justify-between mt-2.5">
+                    <div className="flex items-center justify-between gap-2 mt-2.5">
                       <Link
                         href={`/cafe/${cafe.slug}`}
-                        className="text-[11px] text-gray-400 hover:text-emerald-700 truncate max-w-[120px]"
+                        className="text-xs text-gray-500 hover:text-emerald-700 truncate flex-1 min-w-0"
                       >
                         {cafe.name}
                       </Link>
@@ -465,14 +464,14 @@ export default function Home() {
 
                         if (isStoreClosed) {
                           return (
-                            <span className="px-2.5 py-1 bg-gray-100 text-gray-400 rounded-lg text-xs font-bold border border-gray-200">
+                            <span className="px-3 py-1.5 bg-gray-100 text-gray-500 rounded-xl text-xs font-bold border border-gray-200 shrink-0">
                               Closed
                             </span>
                           )
                         }
                         if (isOutOfStock) {
                           return (
-                            <span className="px-2.5 py-1 bg-rose-50 text-rose-600 rounded-lg text-xs font-bold border border-rose-200">
+                            <span className="px-3 py-1.5 bg-rose-50 text-rose-600 rounded-xl text-xs font-bold border border-rose-200 shrink-0">
                               Out Of Stock
                             </span>
                           )
@@ -487,26 +486,28 @@ export default function Home() {
                                   slug: cafe.slug,
                                 })
                               }
-                              className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 hover:border-emerald-600 rounded-lg text-xs font-bold transition-all tap-feedback cursor-pointer"
+                              className="min-h-[38px] px-4 py-1.5 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 hover:border-emerald-600 rounded-xl text-xs font-bold transition-all tap-feedback cursor-pointer shrink-0"
                             >
                               + ADD
                             </button>
                           )
                         }
                         return (
-                          <div className="flex items-center border border-emerald-300 bg-emerald-50 rounded-lg px-1.5 py-0.5">
+                          <div className="flex items-center border border-emerald-300 bg-emerald-50 rounded-xl px-1 py-0.5 shrink-0">
                             <button
                               onClick={() => updateQuantity(item.id, -1)}
-                              className="w-5 h-5 flex items-center justify-center font-bold text-emerald-800 text-xs"
+                              className="w-8 h-8 flex items-center justify-center font-bold text-emerald-800 text-sm cursor-pointer rounded-lg hover:bg-emerald-100"
+                              aria-label="Decrease quantity"
                             >
                               -
                             </button>
-                            <span className="px-1.5 text-xs font-bold text-emerald-900">
+                            <span className="px-2 text-xs font-bold text-emerald-900">
                               {qty}
                             </span>
                             <button
                               onClick={() => updateQuantity(item.id, 1)}
-                              className="w-5 h-5 flex items-center justify-center font-bold text-emerald-800 text-xs"
+                              className="w-8 h-8 flex items-center justify-center font-bold text-emerald-800 text-sm cursor-pointer rounded-lg hover:bg-emerald-100"
+                              aria-label="Increase quantity"
                             >
                               +
                             </button>

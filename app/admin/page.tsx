@@ -585,91 +585,91 @@ export default function AdminPage() {
 
         {/* Navigation Tabs */}
         <div className="bg-slate-950/90 border-t border-slate-800 w-full overflow-hidden relative">
-          <div className="max-w-7xl mx-auto px-2 sm:px-6 flex space-x-1 sm:space-x-3 overflow-x-auto hide-scrollbar scroll-smooth w-full pr-8 sm:pr-2">
+          <div className="max-w-7xl mx-auto px-2 sm:px-6 flex space-x-1 sm:space-x-2 overflow-x-auto hide-scrollbar scroll-smooth w-full pr-8 sm:pr-2">
             <button
               onClick={() => setActiveTab('cafes')}
-              className={`py-2.5 sm:py-3 px-2.5 sm:px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'cafes'
                   ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
                   : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>🏪 Cafes &amp; Performance</span>
-              <span className="text-[9px] sm:text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.2 rounded-full font-bold">
-                {cafes.length} Stores
+              <Building2 className="w-4 h-4 shrink-0" />
+              <span>Cafes</span>
+              <span className="text-[11px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded-full font-bold">
+                {cafes.length}
               </span>
             </button>
 
             <button
               onClick={() => setActiveTab('orders')}
-              className={`py-2.5 sm:py-3 px-2.5 sm:px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'orders'
                   ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
                   : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
-              <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>📦 Live Orders</span>
-              <span className="text-[9px] sm:text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.2 rounded-full font-bold">
+              <ShoppingBag className="w-4 h-4 shrink-0" />
+              <span>Live Orders</span>
+              <span className="text-[11px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded-full font-bold">
                 {orders.length}
               </span>
             </button>
 
             <button
               onClick={() => setActiveTab('riders')}
-              className={`py-2.5 sm:py-3 px-2.5 sm:px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'riders'
                   ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
                   : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Bike className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>🛵 Delivery Riders</span>
-              <span className="text-[9px] sm:text-[10px] bg-emerald-900/60 text-emerald-300 px-1.5 py-0.2 rounded-full font-bold">
+              <Bike className="w-4 h-4 shrink-0" />
+              <span>Delivery Riders</span>
+              <span className="text-[11px] bg-emerald-900/60 text-emerald-300 px-1.5 py-0.5 rounded-full font-bold">
                 {riders.filter((r) => r.status !== 'offline').length} online
               </span>
             </button>
 
             <button
               onClick={() => setActiveTab('dynamic_settings')}
-              className={`py-2.5 sm:py-3 px-2.5 sm:px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'dynamic_settings'
                   ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
                   : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Sliders className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>⚙️ Dynamic Controls</span>
-              <span className="text-[9px] sm:text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.2 rounded-full font-black">
+              <Sliders className="w-4 h-4 shrink-0" />
+              <span>Controls</span>
+              <span className="text-[11px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded-full font-black">
                 PROD
               </span>
             </button>
 
             <button
               onClick={() => setActiveTab('escrow')}
-              className={`py-2.5 sm:py-3 px-2.5 sm:px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'escrow'
                   ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
                   : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>🏦 Cafe Payouts &amp; Settlement</span>
+              <Zap className="w-4 h-4 shrink-0" />
+              <span>Cafe Payouts</span>
             </button>
 
             <button
               onClick={() => setActiveTab('users')}
-              className={`py-2.5 sm:py-3 px-2.5 sm:px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 sm:gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'users'
                   ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
                   : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              <span>👥 Users &amp; Support</span>
+              <Users className="w-4 h-4 shrink-0" />
+              <span>Users &amp; Support</span>
               {supportRequests.length > 0 && (
-                <span className="text-[9px] sm:text-[10px] bg-amber-500 text-slate-950 px-1.5 py-0.2 rounded-full font-black animate-pulse">
+                <span className="text-[11px] bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded-full font-black animate-pulse">
                   {supportRequests.length}
                 </span>
               )}
@@ -733,9 +733,9 @@ export default function AdminPage() {
               Active Riders
             </span>
             <div className="text-xl sm:text-2xl font-black text-blue-600 mt-1 truncate">
-              12 Online
+              {riders.filter((r) => r.status !== 'offline').length} Online
             </div>
-            <span className="text-[10px] sm:text-[11px] text-slate-500 mt-1 block truncate">
+            <span className="text-[11px] text-slate-500 mt-1 block truncate">
               Active delivery riders
             </span>
           </div>
@@ -1294,9 +1294,9 @@ export default function AdminPage() {
           <div className="space-y-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                <h2 className="text-lg font-black text-slate-900 flex flex-wrap items-center gap-2">
                   <span>Live Platform Orders &amp; Dispatch Monitor</span>
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0">
                     {filteredOrders.length} orders
                   </span>
                 </h2>
@@ -1311,31 +1311,31 @@ export default function AdminPage() {
                 <select
                   value={selectedCafeFilter}
                   onChange={(e) => setSelectedCafeFilter(e.target.value)}
-                  className="px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 shadow-2xs cursor-pointer"
+                  className="px-3 h-10 border border-slate-200 rounded-xl text-base sm:text-xs font-bold bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-emerald-500 shadow-2xs cursor-pointer"
                 >
-                  <option value="all">🏢 All Network Cafes ({orders.length})</option>
+                  <option value="all">All Network Cafes ({orders.length})</option>
                   {cafes.map((c) => (
                     <option key={c.id} value={c.id}>
-                      ☕ {c.name} ({orders.filter((o) => o.cafe_id === c.id).length})
+                      {c.name} ({orders.filter((o) => o.cafe_id === c.id).length})
                     </option>
                   ))}
                 </select>
 
-                <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <div className="relative flex-1 sm:flex-initial min-w-[180px]">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={orderSearchQuery}
                     onChange={(e) => setOrderSearchQuery(e.target.value)}
-                    placeholder="Search order #, customer, item..."
-                    className="pl-9 pr-3 py-1.5 border border-slate-200 rounded-xl text-xs bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    placeholder="Search order # or name..."
+                    className="w-full pl-9 pr-3 h-10 border border-slate-200 rounded-xl text-base sm:text-xs bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
 
                 <select
                   value={orderStatusFilter}
                   onChange={(e) => setOrderStatusFilter(e.target.value)}
-                  className="px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-700 focus:outline-none cursor-pointer"
+                  className="px-3 h-10 border border-slate-200 rounded-xl text-base sm:text-xs font-bold bg-white text-slate-700 focus:outline-none cursor-pointer"
                 >
                   <option value="all">All Statuses</option>
                   <option value="placed">Placed</option>
@@ -1389,8 +1389,79 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* Orders Table */}
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+            {/* Mobile Cards View (< 768px) */}
+            <div className="md:hidden space-y-3">
+              {filteredOrders.map((order) => {
+                const cafe = SEED_CAFES.find((c) => c.id === order.cafe_id)
+                const commRate = cafe?.commission_rate || 15
+                const cafeShare = Math.round(order.subtotal_inr * (1 - commRate / 100))
+                const rider = SEED_RIDERS.find((r) => r.id === order.rider_id) || (order.rider_id ? SEED_RIDERS[0] : null)
+
+                return (
+                  <div
+                    key={order.id}
+                    onClick={() => setSelectedOrder(order)}
+                    className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3 cursor-pointer"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-mono text-xs font-black text-slate-900">
+                          #{order.order_number}
+                        </span>
+                        <h4 className="font-bold text-sm text-slate-900 truncate mt-0.5">
+                          {cafe?.name || 'FoodLo Cafe'}
+                        </h4>
+                        <p className="text-xs text-slate-500 truncate">
+                          {order.delivery_address.recipient_name} • {order.items.reduce((s, i) => s + i.quantity, 0)} items
+                        </p>
+                      </div>
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-full uppercase whitespace-nowrap shrink-0 ${
+                          order.status === 'delivered'
+                            ? 'bg-slate-100 text-slate-700'
+                            : order.status === 'out_for_delivery'
+                            ? 'bg-blue-100 text-blue-800'
+                            : order.status === 'ready_for_pickup'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : order.status === 'preparing'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-purple-100 text-purple-800'
+                        }`}
+                      >
+                        {order.status.replace(/_/g, ' ')}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
+                      <div>
+                        <span className="font-black text-slate-900">₹{order.total_amount_inr}</span>
+                        <span className="text-emerald-700 font-semibold ml-1.5">
+                          (Cafe: ₹{cafeShare})
+                        </span>
+                        <span className="block text-[11px] text-slate-500 mt-0.5">
+                          {rider ? `Rider: ${rider.name}` : 'Waiting for rider'} • {order.payment_method === 'cod' ? 'COD' : 'UPI'}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setSelectedOrder(order)
+                        }}
+                        className="px-3.5 py-2 min-h-[38px] rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 font-bold text-xs inline-flex items-center gap-1 shrink-0"
+                      >
+                        <span>Inspect</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Desktop Orders Table */}
+            <div className="hidden md:block bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
@@ -1602,8 +1673,54 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* Riders Table */}
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+            {/* Mobile Riders Cards (< 768px) */}
+            <div className="md:hidden space-y-3">
+              {filteredRiders.map((rider) => {
+                const isOverLimit = rider.cashInHandInr > (dynamicConfig.riderCashLimitInr * 0.8)
+                return (
+                  <div key={rider.id} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-extrabold text-sm text-slate-900 block">{rider.name}</span>
+                        <span className="text-xs text-slate-500 font-mono">{rider.phone}</span>
+                        <span className="text-xs text-slate-600 block mt-0.5 truncate">{rider.college}</span>
+                      </div>
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-full uppercase whitespace-nowrap shrink-0 ${
+                          rider.status === 'on_delivery'
+                            ? 'bg-blue-100 text-blue-800'
+                            : rider.status === 'on_duty'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {rider.status.replace(/_/g, ' ')}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+                      <div>
+                        <span className="text-[11px] text-slate-500 block">Today</span>
+                        <span className="font-bold text-slate-900">{rider.deliveriesToday} drops</span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] text-slate-500 block">Wallet</span>
+                        <span className="font-mono font-bold text-emerald-700">₹{rider.walletBalanceInr.toFixed(0)}</span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] text-slate-500 block">Cash COD</span>
+                        <span className={`font-mono font-bold ${isOverLimit ? 'text-rose-600' : 'text-slate-900'}`}>
+                          ₹{rider.cashInHandInr.toFixed(0)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Desktop Riders Table */}
+            <div className="hidden md:block bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
@@ -1672,7 +1789,7 @@ export default function AdminPage() {
                               ₹{rider.cashInHandInr.toFixed(2)}
                             </span>
                             {isOverLimit && (
-                              <span className="text-[9px] font-black uppercase text-rose-600 bg-rose-50 px-1.5 py-0.2 rounded block w-fit mt-0.5">
+                              <span className="text-[11px] font-black uppercase text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded block w-fit mt-0.5">
                                 Remit Cash Alert
                               </span>
                             )}
@@ -1993,7 +2110,7 @@ export default function AdminPage() {
                     <div>
                       <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                         <span>Cafe Owner Pro Feature: Daily Sales &amp; Tax CSV Export</span>
-                        <span className="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.2 rounded-full font-black">
+                        <span className="text-[11px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-black">
                           MONETIZATION
                         </span>
                       </h3>
@@ -2043,7 +2160,7 @@ export default function AdminPage() {
                     <div>
                       <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
                         <span>Promo Codes &amp; Discount Coupons Engine</span>
-                        <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.2 rounded-full font-black">
+                        <span className="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-black">
                           {coupons.length} COUPONS
                         </span>
                       </h3>
@@ -2089,12 +2206,12 @@ export default function AdminPage() {
                             </span>
                             <div className="flex flex-wrap gap-1 mt-1">
                               {cpn.applicableCategory && cpn.applicableCategory !== 'All' && (
-                                <span className="text-[9px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.2 rounded">
+                                <span className="text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded">
                                   🍕 {cpn.applicableCategory}
                                 </span>
                               )}
                               {cpn.validDays && !cpn.validDays.includes('All Days') && (
-                                <span className="text-[9px] font-bold bg-blue-50 text-blue-800 border border-blue-200 px-1.5 py-0.2 rounded">
+                                <span className="text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200 px-1.5 py-0.5 rounded">
                                   📅 {cpn.validDays.join(', ')}
                                 </span>
                               )}
@@ -2515,8 +2632,47 @@ export default function AdminPage() {
                   </p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
+                <>
+                  {/* Mobile Cards (< 768px) */}
+                  <div className="md:hidden space-y-2.5">
+                    {settlementHistory.map((batch) => (
+                      <div key={batch.batchId} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono font-bold text-slate-900">{batch.batchId}</span>
+                          <span className="font-black text-emerald-700 text-sm">
+                            ₹{batch.totalAmountReleasedInr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                          <span>{batch.cafesSettledCount} Cafe Partners</span>
+                          <span>{batch.mode === 'admin_override' ? 'Admin Override' : '72h Auto'}</span>
+                        </div>
+                        <div className="flex gap-2 pt-1">
+                          <button
+                            onClick={() => downloadSettlementCsv(batch)}
+                            className="flex-1 py-2 rounded-lg border border-emerald-600 text-emerald-700 font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>CSV</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              setSelectedAdviceBatch(batch)
+                              setShowAdviceModal(true)
+                            }}
+                            className="flex-1 py-2 rounded-lg bg-slate-900 text-white font-bold text-xs flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <Printer className="w-3.5 h-3.5" />
+                            <span>Advice</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
                       <tr>
                         <th className="px-4 py-3">Batch ID</th>
@@ -2581,7 +2737,8 @@ export default function AdminPage() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                  </div>
+                </>
               )}
             </div>
           </div>
@@ -2592,11 +2749,11 @@ export default function AdminPage() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-                  <Users className="w-5 h-5 text-emerald-600" />
-                  <span>Registered Users &amp; Customer Support</span>
-                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                    {registeredUsers.length} Customers
+                <h2 className="text-lg font-black text-slate-900 flex flex-wrap items-center gap-2">
+                  <Users className="w-5 h-5 text-emerald-600 shrink-0" />
+                  <span>Registered Users &amp; Support</span>
+                  <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap shrink-0">
+                    {registeredUsers.length} {registeredUsers.length === 1 ? 'Customer' : 'Customers'}
                   </span>
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -2633,8 +2790,8 @@ export default function AdminPage() {
                     <p className="text-[11px] text-slate-400">Users who tapped "Forgot PIN" on the login screen.</p>
                   </div>
                 </div>
-                <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">
-                  {supportRequests.length} Requests
+                <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 whitespace-nowrap shrink-0">
+                  {supportRequests.length} {supportRequests.length === 1 ? 'Request' : 'Requests'}
                 </span>
               </div>
 
@@ -2645,15 +2802,15 @@ export default function AdminPage() {
               ) : (
                 <div className="divide-y divide-slate-100">
                   {supportRequests.map((req) => (
-                    <div key={req.id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                    <div key={req.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                       <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-slate-900">+91 {req.phone}</span>
-                          <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.2 rounded-full uppercase">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-bold text-slate-900 whitespace-nowrap">+91 {req.phone}</span>
+                          <span className="text-[11px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full uppercase whitespace-nowrap">
                             Forgot PIN Request
                           </span>
                         </div>
-                        <span className="text-[11px] text-slate-400 mt-0.5 block">
+                        <span className="text-xs text-slate-500 mt-0.5 block">
                           Requested on {new Date(req.createdAt).toLocaleString()}
                         </span>
                       </div>
@@ -2662,7 +2819,7 @@ export default function AdminPage() {
                         href={`https://wa.me/91${req.phone}?text=Hello%20from%20FoodLo%20Support!%20We%20received%20your%20PIN%20reset%20request%20for%20mobile%20+91${req.phone}.%20How%20can%20we%20assist%20you?`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-4 py-2 min-h-[40px] bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 w-fit"
                       >
                         <MessageCircle className="w-3.5 h-3.5" />
                         <span>Reply on WhatsApp</span>
@@ -2682,7 +2839,7 @@ export default function AdminPage() {
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900">Registered Customer Accounts</h3>
-                    <p className="text-[11px] text-slate-400">Local customers with phone &amp; PIN credentials.</p>
+                    <p className="text-xs text-slate-500">Local customers with phone &amp; PIN credentials.</p>
                   </div>
                 </div>
               </div>
@@ -2690,50 +2847,82 @@ export default function AdminPage() {
               {registeredUsers.length === 0 ? (
                 <div className="py-8 text-center text-slate-400 text-xs space-y-1">
                   <p className="font-semibold text-slate-600">No self-registered customers yet.</p>
-                  <p className="text-[11px]">When customers sign up on the login screen, their profile appears here automatically.</p>
+                  <p className="text-xs">When customers sign up on the login screen, their profile appears here automatically.</p>
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-slate-100 text-slate-400 text-[10px] uppercase font-bold tracking-wider">
-                        <th className="py-2.5 px-3">Customer Name</th>
-                        <th className="py-2.5 px-3">Phone Number</th>
-                        <th className="py-2.5 px-3">Registered On</th>
-                        <th className="py-2.5 px-3 text-right">Quick WhatsApp</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 font-medium">
-                      {registeredUsers.map((u) => (
-                        <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
-                          <td className="py-3 px-3 font-bold text-slate-900 flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center">
-                              {u.full_name.charAt(0).toUpperCase()}
-                            </div>
-                            <span>{u.full_name}</span>
-                          </td>
-                          <td className="py-3 px-3 font-mono font-bold text-slate-700">
-                            +91 {u.phone.replace(/\D/g, '').slice(-10)}
-                          </td>
-                          <td className="py-3 px-3 text-slate-500 text-[11px]">
-                            {new Date(u.created_at || Date.now()).toLocaleDateString()}
-                          </td>
-                          <td className="py-3 px-3 text-right">
-                            <a
-                              href={`https://wa.me/91${u.phone.replace(/\D/g, '').slice(-10)}?text=Hello%20${encodeURIComponent(u.full_name)}!%20Welcome%20to%20FoodLo%20Sagwara.`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-800 font-bold text-[11px] bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition-colors"
-                            >
-                              <MessageCircle className="w-3 h-3" />
-                              <span>Message</span>
-                            </a>
-                          </td>
+                <>
+                  {/* Mobile Cards (< 768px) */}
+                  <div className="md:hidden space-y-2.5">
+                    {registeredUsers.map((u) => (
+                      <div key={u.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center shrink-0">
+                            {u.full_name.charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <span className="font-bold text-sm text-slate-900 block truncate">{u.full_name}</span>
+                            <span className="font-mono text-xs font-semibold text-slate-600 block">
+                              +91 {u.phone.replace(/\D/g, '').slice(-10)}
+                            </span>
+                          </div>
+                        </div>
+
+                        <a
+                          href={`https://wa.me/91${u.phone.replace(/\D/g, '').slice(-10)}?text=Hello%20${encodeURIComponent(u.full_name)}!%20Welcome%20to%20FoodLo%20Sagwara.`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-emerald-700 hover:text-emerald-800 font-bold text-xs bg-emerald-100 hover:bg-emerald-200 px-3 py-2 min-h-[38px] rounded-xl transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>Message</span>
+                        </a>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-100 text-slate-400 text-[11px] uppercase font-bold tracking-wider">
+                          <th className="py-2.5 px-3">Customer Name</th>
+                          <th className="py-2.5 px-3">Phone Number</th>
+                          <th className="py-2.5 px-3">Registered On</th>
+                          <th className="py-2.5 px-3 text-right">Quick WhatsApp</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 font-medium">
+                        {registeredUsers.map((u) => (
+                          <tr key={u.id} className="hover:bg-slate-50/70 transition-colors">
+                            <td className="py-3 px-3 font-bold text-slate-900 flex items-center gap-2">
+                              <div className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center">
+                                {u.full_name.charAt(0).toUpperCase()}
+                              </div>
+                              <span>{u.full_name}</span>
+                            </td>
+                            <td className="py-3 px-3 font-mono font-bold text-slate-700">
+                              +91 {u.phone.replace(/\D/g, '').slice(-10)}
+                            </td>
+                            <td className="py-3 px-3 text-slate-500 text-xs">
+                              {new Date(u.created_at || '2026-11-28T10:00:00.000Z').toLocaleDateString()}
+                            </td>
+                            <td className="py-3 px-3 text-right">
+                              <a
+                                href={`https://wa.me/91${u.phone.replace(/\D/g, '').slice(-10)}?text=Hello%20${encodeURIComponent(u.full_name)}!%20Welcome%20to%20FoodLo%20Sagwara.`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-emerald-700 hover:text-emerald-800 font-bold text-xs bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition-colors"
+                              >
+                                <MessageCircle className="w-3.5 h-3.5" />
+                                <span>Message</span>
+                              </a>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
           </div>

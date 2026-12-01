@@ -70,50 +70,46 @@ import {
 import type { Cafe, MenuItem, Order, OrderStatus, Wallet, WalletTransaction } from '@/lib/supabase/types'
 
 export default function MerchantPage() {
-  // Target cafe: default to previously chosen cafe or Meesaavi
-  const [cafe, setCafe] = useState<Cafe>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = getStoredCafes()
-      const savedCafeId = localStorage.getItem('foodlo_merchant_active_cafe_id')
-      if (savedCafeId) {
-        const found = stored.find((c) => c.id === savedCafeId)
-        if (found) return found
-      }
-      return stored.find((c) => c.slug === 'meesaavi-cafe') || stored[0] || SEED_CAFES[0]
-    }
-    return SEED_CAFES.find((c) => c.slug === 'meesaavi-cafe') || SEED_CAFES[0]
-  })
+  // Target cafe: SSR-safe default, hydrated from localStorage on mount
+  const [cafe, setCafe] = useState<Cafe>(
+    () => SEED_CAFES.find((c) => c.slug === 'meesaavi-cafe') || SEED_CAFES[0]
+  )
 
   // Filter Scope: 'this_cafe' (default cafe isolation) or 'all'
   const [filterScope, setFilterScope] = useState<'this_cafe' | 'all'>('this_cafe')
 
-  // Active Tab with persistence
-  const [activeTab, setActiveTab] = useState<'pos' | 'kyc' | 'menu' | 'wallet' | 'promos'>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('foodlo_merchant_active_tab')
-      if (saved && ['pos', 'kyc', 'menu', 'wallet', 'promos'].includes(saved)) {
-        return saved as 'pos' | 'kyc' | 'menu' | 'wallet' | 'promos'
-      }
-    }
-    return 'pos'
-  })
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('foodlo_merchant_active_tab', activeTab)
-    }
-  }, [activeTab])
+  // Active Tab with SSR-safe initialization
+  const [activeTab, setActiveTab] = useState<'pos' | 'kyc' | 'menu' | 'wallet' | 'promos'>('pos')
+  const [hasHydratedTab, setHasHydratedTab] = useState(false)
 
   // Dynamic config for Pro Feature permissions
   const [dynamicConfig, setDynamicConfig] = useState<DynamicPlatformConfig>(() => getDynamicConfig())
   const [showProFeatureModal, setShowProFeatureModal] = useState<boolean>(false)
 
   // Store Promos & Offers State
-  const [coupons, setCoupons] = useState<PromoCoupon[]>(() => {
-    if (typeof window !== 'undefined') return getStoredCoupons()
-    return []
-  })
+  const [coupons, setCoupons] = useState<PromoCoupon[]>([])
   const [showMerchantCouponModal, setShowMerchantCouponModal] = useState<boolean>(false)
+
+  useEffect(() => {
+    const stored = getStoredCafes()
+    const savedCafeId = localStorage.getItem('foodlo_merchant_active_cafe_id')
+    if (savedCafeId) {
+      const found = stored.find((c) => c.id === savedCafeId)
+      if (found) setCafe(found)
+    }
+    const savedTab = localStorage.getItem('foodlo_merchant_active_tab')
+    if (savedTab && ['pos', 'kyc', 'menu', 'wallet', 'promos'].includes(savedTab)) {
+      setActiveTab(savedTab as 'pos' | 'kyc' | 'menu' | 'wallet' | 'promos')
+    }
+    setDynamicConfig(getDynamicConfig())
+    setCoupons(getStoredCoupons())
+    setHasHydratedTab(true)
+  }, [])
+
+  useEffect(() => {
+    if (!hasHydratedTab) return
+    localStorage.setItem('foodlo_merchant_active_tab', activeTab)
+  }, [activeTab, hasHydratedTab])
   const [newCouponCode, setNewCouponCode] = useState<string>('')
   const [newCouponType, setNewCouponType] = useState<'flat' | 'percentage'>('flat')
   const [newCouponValue, setNewCouponValue] = useState<number>(50)
@@ -626,72 +622,72 @@ export default function MerchantPage() {
               title={isOpen ? 'Click to pause orders & close kitchen' : 'Click to go online & accept orders'}
             >
               <Power className="w-4 h-4" />
-              <span>{isOpen ? '🟢 Open for Orders' : '🔴 Kitchen Closed'}</span>
+              <span>{isOpen ? 'Open for Orders' : 'Kitchen Closed'}</span>
             </button>
           </div>
         </div>
 
         {/* Tab Navigation */}
         <div className="relative w-full overflow-hidden">
-          <div className="flex gap-2 overflow-x-auto hide-scrollbar scroll-smooth bg-white p-1.5 rounded-2xl border border-gray-200/80 shadow-2xs pr-8 sm:pr-1.5">
+          <div className="flex gap-1.5 overflow-x-auto hide-scrollbar scroll-smooth bg-white p-1.5 rounded-2xl border border-gray-200/80 shadow-2xs pr-8 sm:pr-1.5">
             <button
               onClick={() => setActiveTab('pos')}
-              className={`flex-1 min-w-[110px] sm:min-w-[130px] shrink-0 py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all tap-feedback cursor-pointer flex items-center justify-center gap-2 ${
+              className={`flex-1 min-w-fit shrink-0 py-2.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'pos'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-gray-600 hover:text-emerald-700'
               }`}
             >
-              <Bell className="w-4 h-4" />
+              <Bell className="w-4 h-4 shrink-0" />
               <span>Live POS ({displayOrders.filter((o) => o.status !== 'delivered').length})</span>
             </button>
 
             <button
               onClick={() => setActiveTab('kyc')}
-              className={`flex-1 min-w-[110px] sm:min-w-[130px] shrink-0 py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all tap-feedback cursor-pointer flex items-center justify-center gap-2 ${
+              className={`flex-1 min-w-fit shrink-0 py-2.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'kyc'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-gray-600 hover:text-emerald-700'
               }`}
             >
-              <FileCheck className="w-4 h-4" />
+              <FileCheck className="w-4 h-4 shrink-0" />
               <span>KYC &amp; Legal</span>
             </button>
 
             <button
               onClick={() => setActiveTab('menu')}
-              className={`flex-1 min-w-[110px] sm:min-w-[130px] shrink-0 py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all tap-feedback cursor-pointer flex items-center justify-center gap-2 ${
+              className={`flex-1 min-w-fit shrink-0 py-2.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'menu'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-gray-600 hover:text-emerald-700'
               }`}
             >
-              <Coffee className="w-4 h-4" />
-              <span>Menu Catalog ({menuItems.length})</span>
+              <Coffee className="w-4 h-4 shrink-0" />
+              <span>Menu ({menuItems.length})</span>
             </button>
 
             <button
               onClick={() => setActiveTab('wallet')}
-              className={`flex-1 min-w-[110px] sm:min-w-[130px] shrink-0 py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all tap-feedback cursor-pointer flex items-center justify-center gap-2 ${
+              className={`flex-1 min-w-fit shrink-0 py-2.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'wallet'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-gray-600 hover:text-emerald-700'
               }`}
             >
-              <WalletIcon className="w-4 h-4" />
-              <span>Wallet &amp; Escrow</span>
+              <WalletIcon className="w-4 h-4 shrink-0" />
+              <span>Wallet</span>
             </button>
 
             <button
               onClick={() => setActiveTab('promos')}
-              className={`flex-1 min-w-[110px] sm:min-w-[130px] shrink-0 py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl text-xs font-bold transition-all tap-feedback cursor-pointer flex items-center justify-center gap-2 ${
+              className={`flex-1 min-w-fit shrink-0 py-2.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'promos'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-gray-600 hover:text-emerald-700'
               }`}
             >
-              <Ticket className="w-4 h-4" />
-              <span>Store Promos ({coupons.filter((c) => !c.cafeId || c.cafeId === cafe.id).length})</span>
+              <Ticket className="w-4 h-4 shrink-0" />
+              <span>Offers ({coupons.filter((c) => !c.cafeId || c.cafeId === cafe.id).length})</span>
             </button>
           </div>
           {/* Subtle Right Edge Fade Indicator to signify horizontal swipe on mobile */}
@@ -754,7 +750,7 @@ export default function MerchantPage() {
                   )}
                   <span>Export Daily Sales (CSV)</span>
                   {!dynamicConfig.allowMerchantCsvExport && (
-                    <span className="text-[9px] bg-amber-100 text-amber-800 font-extrabold px-1.5 py-0.2 rounded-full uppercase">
+                    <span className="text-[11px] bg-amber-100 text-amber-800 font-extrabold px-1.5 py-0.5 rounded-full uppercase">
                       PRO
                     </span>
                   )}
@@ -764,17 +760,21 @@ export default function MerchantPage() {
 
             {/* INCOMING NEW ORDER FLASH ALERT FOR CHEF */}
             {activePlacedOrders.length > 0 && (
-              <div className="bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 text-white rounded-3xl p-5 shadow-lg border-2 border-emerald-400 animate-pulse space-y-3">
+              <div className="bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-700 text-white rounded-3xl p-5 shadow-lg border-2 border-emerald-400 space-y-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-2xl bg-white text-emerald-700 flex items-center justify-center font-black shadow-md">
-                      <Bell className="w-6 h-6 animate-bounce" />
+                    <div className="relative w-12 h-12 rounded-2xl bg-white text-emerald-700 flex items-center justify-center font-black shadow-md shrink-0">
+                      <Bell className="w-6 h-6" />
+                      <span className="absolute -top-1 -right-1 flex h-3 w-3">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500" />
+                      </span>
                     </div>
                     <div>
-                      <span className="text-[11px] font-black uppercase tracking-wider bg-black/20 px-2.5 py-0.5 rounded-full">
+                      <span className="text-[11px] font-black uppercase tracking-wider bg-black/25 px-2.5 py-0.5 rounded-full inline-block">
                         🚨 {activePlacedOrders.length} New Kitchen Order Received
                       </span>
-                      <h3 className="text-lg font-black leading-tight mt-0.5">
+                      <h3 className="text-lg font-black leading-tight mt-1">
                         Chef Action Required: Accept &amp; Start Preparing
                       </h3>
                     </div>
@@ -1351,7 +1351,38 @@ export default function MerchantPage() {
                 <span className="text-xs text-gray-400">Live Transaction History</span>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Card View */}
+              <div className="md:hidden space-y-2.5">
+                {transactions
+                  .filter((t) => t.wallet_id === merchantWallet.id)
+                  .slice(0, 10)
+                  .map((tx) => (
+                    <div key={tx.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <span className="font-bold text-slate-900">{tx.description}</span>
+                        <span className={`font-black shrink-0 ${tx.type === 'merchant_payout' ? 'text-rose-600' : 'text-emerald-700'}`}>
+                          {tx.type === 'merchant_payout' ? '-' : '+'}₹{tx.amount_inr.toFixed(2)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="px-2 py-0.5 bg-white border border-slate-200 text-slate-600 rounded-md font-mono text-[11px]">
+                          {tx.type}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full font-bold text-[11px] uppercase ${
+                            tx.status === 'settled' || tx.status === 'withdrawn'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}
+                        >
+                          {tx.status}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b border-gray-100 text-gray-400 font-bold uppercase tracking-wider">
@@ -1426,10 +1457,10 @@ export default function MerchantPage() {
               <button
                 type="button"
                 onClick={() => setShowMerchantCouponModal(true)}
-                className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                className="px-4 py-2.5 min-h-[42px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shrink-0"
               >
                 <Plus className="w-4 h-4" />
-                <span>+ Create Cafe Offer</span>
+                <span>Create Cafe Offer</span>
               </button>
             </div>
 
@@ -1519,50 +1550,58 @@ export default function MerchantPage() {
 
       {/* Add Dish Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl space-y-4">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/45 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Add New Dish"
+          onKeyDown={(e) => { if (e.key === 'Escape') setIsAddModalOpen(false) }}
+        >
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] w-full sm:max-w-md shadow-2xl space-y-4 animate-slideUp sm:animate-scaleIn">
             <div className="flex justify-between items-center">
               <h3 className="text-base font-bold text-gray-900">Add New Dish</h3>
               <button
+                type="button"
                 onClick={() => setIsAddModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200"
+                aria-label="Close Add New Dish modal"
+                className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-200 cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreateItem} className="space-y-3">
               <div>
-                <label className="text-xs font-bold text-gray-600">Dish Name</label>
+                <label className="text-xs font-bold text-gray-700 block mb-1">Dish Name</label>
                 <input
                   type="text"
                   value={newItemName}
                   onChange={(e) => setNewItemName(e.target.value)}
-                  placeholder="E.g., Smoky BBQ Chicken Pizza"
-                  className="w-full h-10 px-3 border border-gray-200 rounded-xl text-xs font-medium focus:ring-1 focus:ring-emerald-500"
+                  placeholder="E.g., Paneer Makhani Pizza"
+                  className="w-full h-11 px-3 border border-gray-200 rounded-xl text-base sm:text-xs font-medium focus:ring-1 focus:ring-emerald-500"
                   required
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-bold text-gray-600">Price (₹)</label>
+                  <label className="text-xs font-bold text-gray-700 block mb-1">Price (₹)</label>
                   <input
                     type="number"
                     value={newItemPrice}
                     onChange={(e) => setNewItemPrice(e.target.value)}
                     placeholder="299"
-                    className="w-full h-10 px-3 border border-gray-200 rounded-xl text-xs font-medium focus:ring-1 focus:ring-emerald-500"
+                    className="w-full h-11 px-3 border border-gray-200 rounded-xl text-base sm:text-xs font-medium focus:ring-1 focus:ring-emerald-500"
                     required
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-gray-600">Category</label>
+                  <label className="text-xs font-bold text-gray-700 block mb-1">Category</label>
                   <select
                     value={newItemCat}
                     onChange={(e) => setNewItemCat(e.target.value)}
-                    className="w-full h-10 px-3 border border-gray-200 rounded-xl text-xs font-medium focus:ring-1 focus:ring-emerald-500 bg-white"
+                    className="w-full h-11 px-3 border border-gray-200 rounded-xl text-base sm:text-xs font-medium focus:ring-1 focus:ring-emerald-500 bg-white"
                   >
                     <option value="Pizza">Pizza</option>
                     <option value="Burger">Burger</option>
@@ -1576,43 +1615,43 @@ export default function MerchantPage() {
               </div>
 
               <div>
-                <label className="text-xs font-bold text-gray-600">Description</label>
+                <label className="text-xs font-bold text-gray-700 block mb-1">Description</label>
                 <input
                   type="text"
                   value={newItemDesc}
                   onChange={(e) => setNewItemDesc(e.target.value)}
-                  placeholder="Ingredients and culinary notes"
-                  className="w-full h-10 px-3 border border-gray-200 rounded-xl text-xs font-medium focus:ring-1 focus:ring-emerald-500"
+                  placeholder="Ingredients and short details"
+                  className="w-full h-11 px-3 border border-gray-200 rounded-xl text-base sm:text-xs font-medium focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
 
               <div>
-                <label className="text-xs font-bold text-gray-600">Food Image URL</label>
+                <label className="text-xs font-bold text-gray-700 block mb-1">Food Image URL</label>
                 <input
                   type="url"
                   value={newItemImg}
                   onChange={(e) => setNewItemImg(e.target.value)}
                   placeholder="https://images.unsplash.com/..."
-                  className="w-full h-10 px-3 border border-gray-200 rounded-xl text-xs font-medium focus:ring-1 focus:ring-emerald-500"
+                  className="w-full h-11 px-3 border border-gray-200 rounded-xl text-base sm:text-xs font-medium focus:ring-1 focus:ring-emerald-500"
                 />
               </div>
 
-              <div className="flex items-center gap-3 pt-1">
+              <div className="flex items-center gap-3 py-1">
                 <input
                   type="checkbox"
                   id="isVegCheck"
                   checked={newItemVeg}
                   onChange={(e) => setNewItemVeg(e.target.checked)}
-                  className="w-4 h-4 text-emerald-600 rounded-sm"
+                  className="w-5 h-5 text-emerald-600 rounded-sm"
                 />
-                <label htmlFor="isVegCheck" className="text-xs font-bold text-gray-700">
+                <label htmlFor="isVegCheck" className="text-xs font-bold text-gray-700 cursor-pointer">
                   Vegetarian Dish
                 </label>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold tap-feedback shadow-xs"
+                className="w-full h-11 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold tap-feedback shadow-xs cursor-pointer"
               >
                 Publish to Cafe Menu
               </button>
@@ -1662,7 +1701,7 @@ export default function MerchantPage() {
                   type="text"
                   value={bankFormHolder}
                   onChange={(e) => setBankFormHolder(e.target.value)}
-                  placeholder="e.g. Rohan Mehta or Saga Cafe Pvt Ltd"
+                  placeholder="e.g. Rohan Mehta or FoodLo Cafe Pvt Ltd"
                   className="w-full h-10 px-3 border border-gray-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-500 outline-none"
                   required
                 />
@@ -1750,7 +1789,7 @@ export default function MerchantPage() {
                     type="text"
                     value={bankFormBranch}
                     onChange={(e) => setBankFormBranch(e.target.value)}
-                    placeholder="e.g. Koramangala 80ft Rd"
+                    placeholder="e.g. Sagwara Main Branch"
                     className="w-full h-10 px-3 border border-gray-200 rounded-xl font-medium focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
@@ -2021,28 +2060,35 @@ export default function MerchantPage() {
 
       {/* MERCHANT CREATE CAFE OFFER MODAL */}
       {showMerchantCouponModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden animate-scaleIn">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fadeIn"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create Cafe Exclusive Offer"
+          onKeyDown={(e) => { if (e.key === 'Escape') setShowMerchantCouponModal(false) }}
+        >
+          <div className="bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-md w-full max-h-[90dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-slideUp sm:animate-scaleIn">
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold shrink-0">
                   <Ticket className="w-4 h-4" />
                 </div>
-                <div>
-                  <h3 className="font-extrabold text-slate-900 text-sm">Create Cafe Exclusive Offer</h3>
-                  <p className="text-[11px] text-slate-400">Drive orders for {cafe.name}</p>
+                <div className="min-w-0">
+                  <h3 className="font-extrabold text-slate-900 text-sm">Create Cafe Offer</h3>
+                  <p className="text-xs text-slate-500 truncate">Drive orders for {cafe.name}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowMerchantCouponModal(false)}
-                className="w-8 h-8 rounded-full hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer"
+                aria-label="Close Create Offer modal"
+                className="w-10 h-10 rounded-full hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer shrink-0"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateMerchantCoupon} className="p-6 space-y-4">
+            <form onSubmit={handleCreateMerchantCoupon} className="p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 overflow-y-auto">
               <div>
                 <label className="text-xs font-bold text-slate-700 block mb-1">
                   Coupon Code (e.g. SPECIAL50, FEAST20)
@@ -2053,11 +2099,11 @@ export default function MerchantPage() {
                   value={newCouponCode}
                   onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
                   placeholder="e.g. SPECIAL50"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono font-bold uppercase text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full h-11 px-3 border border-slate-200 rounded-xl text-base sm:text-xs font-mono font-bold text-slate-900 placeholder:font-sans placeholder:font-normal placeholder:normal-case focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">
                     Discount Type
@@ -2065,7 +2111,7 @@ export default function MerchantPage() {
                   <select
                     value={newCouponType}
                     onChange={(e) => setNewCouponType(e.target.value as 'flat' | 'percentage')}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
+                    className="w-full h-11 px-3 border border-slate-200 rounded-xl text-base sm:text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
                   >
                     <option value="flat">Flat ₹ (Rupees)</option>
                     <option value="percentage">% Percentage Off</option>
@@ -2083,7 +2129,7 @@ export default function MerchantPage() {
                     required
                     value={newCouponValue}
                     onChange={(e) => setNewCouponValue(Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full h-11 px-3 border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
               </div>
@@ -2099,15 +2145,15 @@ export default function MerchantPage() {
                   required
                   value={newCouponMinOrder}
                   onChange={(e) => setNewCouponMinOrder(Number(e.target.value))}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full h-11 px-3 border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
-                <span className="text-[10px] text-slate-400 mt-0.5 block">
-                  Ensures customers order multiple dishes to unlock the discount
+                <span className="text-xs text-slate-500 mt-1 block">
+                  Encourages customers to add more dishes to unlock the discount.
                 </span>
               </div>
 
               {/* Day of the Week & Meal Category Targeting */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">
                     Valid Days
@@ -2115,11 +2161,11 @@ export default function MerchantPage() {
                   <select
                     value={newCouponValidDays}
                     onChange={(e) => setNewCouponValidDays(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
+                    className="w-full h-11 px-3 border border-slate-200 rounded-xl text-base sm:text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
                   >
-                    <option value="All Days">Everyday (All 7 Days)</option>
+                    <option value="All Days">All 7 Days</option>
                     <option value="Weekends">Weekends (Sat &amp; Sun)</option>
-                    <option value="Weekdays">Weekdays (Mon - Fri)</option>
+                    <option value="Weekdays">Weekdays (Mon–Fri)</option>
                     <option value="Sunday">Sundays Only</option>
                     <option value="Saturday">Saturdays Only</option>
                     <option value="Friday">Fridays Only</option>
@@ -2129,20 +2175,20 @@ export default function MerchantPage() {
 
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1">
-                    Applicable Meal / Item
+                    Applicable Item
                   </label>
                   <select
                     value={newCouponCategory}
                     onChange={(e) => setNewCouponCategory(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
+                    className="w-full h-11 px-3 border border-slate-200 rounded-xl text-base sm:text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
                   >
                     <option value="All">All Menu Items</option>
                     <option value="Pizza">Pizza Only</option>
                     <option value="Burger">Burger Only</option>
-                    <option value="Maggi">Maggi &amp; Noodles Only</option>
+                    <option value="Maggi">Maggi &amp; Noodles</option>
                     <option value="Beverages">Cold Coffee &amp; Drinks</option>
                     <option value="Snacks">Snacks &amp; Fast Food</option>
-                    <option value="Thali">Thali &amp; Meals Only</option>
+                    <option value="Thali">Thali &amp; Meals</option>
                   </select>
                 </div>
               </div>
@@ -2156,17 +2202,17 @@ export default function MerchantPage() {
                   value={newCouponDesc}
                   onChange={(e) => setNewCouponDesc(e.target.value)}
                   placeholder={`e.g. Flat ₹${newCouponValue} OFF at ${cafe.name}`}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full h-11 px-3 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
               </div>
 
               {/* Educational Margin Guide Box */}
-              <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 text-[11px] text-emerald-950 space-y-1">
+              <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950 space-y-1">
                 <span className="font-extrabold flex items-center gap-1 text-emerald-800">
                   💡 Zero Price Markup Guarantee
                 </span>
                 <p className="text-emerald-800 leading-relaxed">
-                  FoodLo keeps your honest counter prices (e.g. ₹120 Pizza, ₹60 Cold Coffee). The Minimum Order Value (₹{newCouponMinOrder}) encourages customers to add 2–3 items so you earn strong profit on order volume!
+                  FoodLo keeps your honest counter prices (e.g. ₹120 Pizza, ₹60 Cold Coffee). Minimum Order Value (₹{newCouponMinOrder}) encourages 2–3 items per order.
                 </p>
               </div>
 
@@ -2174,13 +2220,13 @@ export default function MerchantPage() {
                 <button
                   type="button"
                   onClick={() => setShowMerchantCouponModal(false)}
-                  className="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
+                  className="px-4 h-11 border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-md transition-all cursor-pointer"
+                  className="px-5 h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs rounded-xl shadow-md transition-all cursor-pointer"
                 >
                   Publish Offer
                 </button>

@@ -72,6 +72,21 @@ export default function CartDrawer() {
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false)
   const [couponInput, setCouponInput] = useState('')
 
+  // Lock body scroll & close on Escape while CartDrawer is open
+  React.useEffect(() => {
+    if (!isCartOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isAddressModalOpen) closeCart()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isCartOpen, isAddressModalOpen, closeCart])
+
   // Live cafe open/closed status check
   const liveCafe = React.useMemo(() => {
     if (!activeCafe || typeof window === 'undefined') return null
@@ -183,28 +198,40 @@ export default function CartDrawer() {
     closeCart()
   }
 
+  const isCheckoutDisabled =
+    isPlacingOrder ||
+    isBelowMinimumOrder ||
+    !isDeliverable ||
+    isStoreClosed ||
+    hasOutOfStock
+
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div
+      className="fixed inset-0 z-[60] flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Your Cart"
+    >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/40 backdrop-blur-xs transition-opacity animate-fadeIn"
+        className="fixed inset-0 bg-black/45 backdrop-blur-xs transition-opacity animate-fadeIn"
         onClick={closeCart}
       />
 
       {/* Drawer Panel */}
       <div className="relative w-full max-w-lg bg-white h-full shadow-2xl flex flex-col z-10 overflow-hidden animate-slideLeft">
         {/* Top Header */}
-        <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-20">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+        <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-20 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
               <ShoppingBag className="w-4 h-4" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-lg font-bold text-gray-900 leading-tight">Your Cart</h2>
               {activeCafe && (
-                <p className="text-xs text-gray-500 flex items-center gap-1">
-                  <Store className="w-3 h-3 text-emerald-600" />
-                  {activeCafe.name}
+                <p className="text-xs text-gray-500 flex items-center gap-1 truncate">
+                  <Store className="w-3 h-3 text-emerald-600 shrink-0" />
+                  <span className="truncate">{activeCafe.name}</span>
                 </p>
               )}
             </div>
@@ -212,10 +239,10 @@ export default function CartDrawer() {
 
           <button
             onClick={closeCart}
-            className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors tap-feedback cursor-pointer"
+            className="w-10 h-10 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center transition-colors tap-feedback cursor-pointer shrink-0"
             aria-label="Close cart drawer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
@@ -322,7 +349,7 @@ export default function CartDrawer() {
                 <button
                   type="button"
                   onClick={() => setIsAddressModalOpen(true)}
-                  className="px-2.5 py-1 text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-white border border-emerald-300 hover:border-emerald-400 rounded-lg shadow-2xs transition-colors cursor-pointer"
+                  className="px-3 py-2 min-h-[38px] text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-white border border-emerald-300 hover:border-emerald-400 rounded-xl shadow-2xs transition-colors cursor-pointer shrink-0"
                 >
                   Change
                 </button>
@@ -332,9 +359,9 @@ export default function CartDrawer() {
                 {activeAddress.flat_house_no}, {activeAddress.building_name}, {activeAddress.area_street}
               </p>
 
-              <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between text-[11px]">
-                <span className="text-slate-500 flex items-center gap-1 font-medium">
-                  <Navigation className="w-3 h-3 text-emerald-600" />
+              <div className="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-1.5 text-xs">
+                <span className="text-slate-600 flex items-center gap-1 font-medium">
+                  <Navigation className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                   <span>{activeAddress.distance_km} km from kitchen</span>
                 </span>
                 <span className="font-bold text-emerald-800">
@@ -430,11 +457,11 @@ export default function CartDrawer() {
                             }`}
                           />
                         </div>
-                        <div className="truncate">
-                          <p className="text-sm font-semibold text-gray-900 truncate flex items-center gap-1.5">
-                            <span>{cartItem.name}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-gray-900 flex items-center gap-1.5 min-w-0">
+                            <span className="truncate">{cartItem.name}</span>
                             {isItemOutOfStock && (
-                              <span className="text-[10px] font-bold bg-rose-600 text-white px-1.5 py-0.2 rounded-sm shrink-0">
+                              <span className="text-[11px] font-bold bg-rose-600 text-white px-1.5 py-0.5 rounded-sm shrink-0">
                                 OUT OF STOCK
                               </span>
                             )}
@@ -443,25 +470,25 @@ export default function CartDrawer() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3 shrink-0">
-                        <div className="flex items-center border border-gray-200 rounded-lg bg-gray-50 overflow-hidden">
+                      <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                        <div className="flex items-center border border-gray-200 rounded-xl bg-gray-50 overflow-hidden">
                           <button
                             onClick={() => updateQuantity(cartItem.id, -1)}
-                            className="w-7 h-7 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors tap-feedback cursor-pointer"
+                            className="w-9 h-9 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors tap-feedback cursor-pointer"
                             aria-label="Decrease quantity"
                           >
-                            <Minus className="w-3 h-3" />
+                            <Minus className="w-3.5 h-3.5" />
                           </button>
-                          <span className="w-7 text-center text-xs font-bold text-gray-900">
+                          <span className="w-6 text-center text-xs font-bold text-gray-900">
                             {cartItem.quantity}
                           </span>
                           <button
                             onClick={() => updateQuantity(cartItem.id, 1)}
                             disabled={isItemOutOfStock}
-                            className="w-7 h-7 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors tap-feedback cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                            className="w-9 h-9 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors tap-feedback cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                             aria-label="Increase quantity"
                           >
-                            <Plus className="w-3 h-3" />
+                            <Plus className="w-3.5 h-3.5" />
                           </button>
                         </div>
 
@@ -471,7 +498,7 @@ export default function CartDrawer() {
 
                         <button
                           onClick={() => removeItem(cartItem.id)}
-                          className="text-gray-400 hover:text-red-500 transition-colors cursor-pointer"
+                          className="w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
                           aria-label="Remove item"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -494,7 +521,7 @@ export default function CartDrawer() {
                 value={specialInstructions}
                 onChange={(e) => setSpecialInstructions(e.target.value)}
                 placeholder="e.g. Less spicy, extra onions, no mayo..."
-                className="w-full text-xs bg-white border border-gray-200 rounded-lg px-3 py-2 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                className="w-full h-11 text-base sm:text-xs bg-white border border-gray-200 rounded-xl px-3 py-2 text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-emerald-500"
               />
             </div>
 
@@ -577,7 +604,7 @@ export default function CartDrawer() {
                     value={couponInput}
                     onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                     placeholder="Enter coupon (e.g. FOODLO50)"
-                    className="flex-1 text-xs font-mono font-bold uppercase bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-emerald-500"
+                    className="flex-1 h-11 text-base sm:text-xs font-mono font-bold bg-white border border-slate-200 rounded-xl px-3 text-slate-800 placeholder-slate-400 placeholder:font-sans placeholder:font-normal placeholder:normal-case focus:outline-emerald-500"
                   />
                   <button
                     type="button"
@@ -587,7 +614,7 @@ export default function CartDrawer() {
                       }
                     }}
                     disabled={!couponInput.trim()}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-black rounded-xl transition-colors cursor-pointer"
+                    className="px-4 h-11 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500 text-white text-xs font-black rounded-xl transition-colors cursor-pointer"
                   >
                     APPLY
                   </button>
@@ -606,7 +633,7 @@ export default function CartDrawer() {
                 {/* Quick Coupon Chips */}
                 {availableCoupons.length > 0 && (
                   <div className="pt-2 border-t border-slate-200/60 space-y-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
                       Available Offers
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -618,20 +645,20 @@ export default function CartDrawer() {
                             setCouponInput(cpn.code)
                             applyPromoCode(cpn.code)
                           }}
-                          className="text-[10px] font-black font-mono bg-white hover:bg-emerald-50 border border-dashed border-emerald-400 text-emerald-800 px-2.5 py-1 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+                          className="text-xs font-black font-mono bg-white hover:bg-emerald-50 border border-dashed border-emerald-400 text-emerald-800 px-3 py-2 min-h-[38px] rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
                         >
-                          <Sparkles className="w-2.5 h-2.5 text-emerald-600" />
+                          <Sparkles className="w-3 h-3 text-emerald-600" />
                           <span>{cpn.code}</span>
                           <span className="text-slate-500 font-sans font-normal">
                             ({cpn.discountType === 'flat' ? `₹${cpn.discountValue} OFF` : `${cpn.discountValue}% OFF`})
                           </span>
                           {cpn.applicableCategory && cpn.applicableCategory !== 'All' && (
-                            <span className="text-[9px] bg-purple-50 text-purple-700 font-bold px-1 rounded">
+                            <span className="text-[11px] bg-purple-50 text-purple-700 font-bold px-1.5 py-0.5 rounded">
                               {cpn.applicableCategory}
                             </span>
                           )}
                           {cpn.validDays && !cpn.validDays.includes('All Days') && (
-                            <span className="text-[9px] bg-amber-50 text-amber-700 font-bold px-1 rounded">
+                            <span className="text-[11px] bg-amber-50 text-amber-700 font-bold px-1.5 py-0.5 rounded">
                               {cpn.validDays[0]}
                             </span>
                           )}
@@ -661,14 +688,14 @@ export default function CartDrawer() {
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <QrCode className="w-4 h-4 text-emerald-600" />
-                    <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded">
+                    <span className="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">
                       Direct UPI
                     </span>
                   </div>
                   <span className="text-xs font-bold text-gray-900 block leading-tight">
                     Paytm / GPay / QR
                   </span>
-                  <span className="text-[10px] text-gray-500 mt-0.5">
+                  <span className="text-[11px] text-gray-500 mt-0.5">
                     To Ajay Kalal
                   </span>
                 </button>
@@ -684,14 +711,14 @@ export default function CartDrawer() {
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <Banknote className="w-4 h-4 text-emerald-600" />
-                    <span className="text-[10px] font-bold bg-slate-100 text-slate-700 px-1.5 py-0.2 rounded">
+                    <span className="text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
                       Pay at Door
                     </span>
                   </div>
                   <span className="text-xs font-bold text-gray-900 block leading-tight">
                     Cash on Delivery
                   </span>
-                  <span className="text-[10px] text-gray-500 mt-0.5">
+                  <span className="text-[11px] text-gray-500 mt-0.5">
                     Cash or UPI on drop
                   </span>
                 </button>
@@ -734,10 +761,10 @@ export default function CartDrawer() {
                       amountInr: grandTotal,
                       orderNumber: 'NEW',
                     })}
-                    className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+                    className="w-full min-h-[44px] py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors"
                   >
                     <span>Tap to Pay ₹{grandTotal.toFixed(2)} in GPay / PhonePe / Paytm</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
+                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                   </a>
 
                   {/* Standee QR Toggle */}
@@ -745,22 +772,22 @@ export default function CartDrawer() {
                     <button
                       type="button"
                       onClick={() => setShowQrStandee(!showQrStandee)}
-                      className="w-full text-center text-xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center justify-center gap-1 cursor-pointer"
+                      className="w-full min-h-[44px] py-2 text-center text-xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <QrCode className="w-3.5 h-3.5" />
+                      <QrCode className="w-4 h-4" />
                       <span>{showQrStandee ? 'Hide Paytm Standee QR' : 'Scan Paytm Standee QR Code'}</span>
                     </button>
 
                     {showQrStandee && (
-                      <div className="mt-2.5 p-3 bg-white rounded-xl border border-emerald-200 text-center space-y-2">
-                        <div className="relative w-48 h-64 mx-auto rounded-lg overflow-hidden border border-slate-200 shadow-sm flex items-center justify-center bg-white">
+                      <div className="mt-2 p-3 bg-white rounded-xl border border-emerald-200 text-center space-y-2">
+                        <div className="relative w-52 max-h-64 p-2 mx-auto rounded-xl overflow-hidden border border-slate-200 shadow-sm flex items-center justify-center bg-white">
                           <img
                             src={SAGA_PAYMENT_CONFIG.qrImageUrl}
                             alt="Paytm UPI Standee QR - Ajay Kalal"
-                            className="w-full h-full object-contain"
+                            className="w-full h-auto max-h-56 object-contain"
                           />
                         </div>
-                        <p className="text-[11px] text-slate-600">
+                        <p className="text-xs text-slate-600">
                           Scan using <strong>Paytm, PhonePe, GPay</strong> or any UPI App to pay <strong>₹{grandTotal.toFixed(2)}</strong> directly.
                         </p>
                       </div>
@@ -768,8 +795,8 @@ export default function CartDrawer() {
                   </div>
 
                   {/* Optional UTR Ref Field */}
-                  <div className="pt-2 border-t border-emerald-200/60 space-y-1">
-                    <label className="text-[11px] font-bold text-slate-700 block">
+                  <div className="pt-2 border-t border-emerald-200/60 space-y-1.5">
+                    <label className="text-xs font-bold text-slate-700 block">
                       12-Digit UPI Ref / UTR No. (Optional):
                     </label>
                     <input
@@ -778,7 +805,7 @@ export default function CartDrawer() {
                       value={enteredUtr}
                       onChange={(e) => setEnteredUtr(e.target.value.replace(/\D/g, ''))}
                       placeholder="e.g. 432109876543 (from UPI receipt)"
-                      className="w-full text-xs font-mono bg-white border border-emerald-300 rounded-lg px-3 py-1.5 text-slate-800 placeholder-slate-400 focus:outline-emerald-500"
+                      className="w-full h-11 text-base sm:text-xs font-mono bg-white border border-emerald-300 rounded-xl px-3 text-slate-800 placeholder-slate-400 focus:outline-emerald-500"
                     />
                   </div>
                 </div>
@@ -824,9 +851,9 @@ export default function CartDrawer() {
                   )}
                 </span>
               </div>
-              <div className="text-[10px] text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-lg flex items-center justify-between">
+              <div className="text-[11px] text-emerald-800 bg-emerald-50 px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2">
                 <span>{deliveryInfo.breakdown}</span>
-                <span className="font-bold">
+                <span className="font-bold shrink-0">
                   {deliveryInfo.distanceKm <= 5 ? 'Flat ₹25' : `+₹${deliveryInfo.extraFee}`}
                 </span>
               </div>
@@ -848,20 +875,20 @@ export default function CartDrawer() {
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
                 <span className="font-bold block text-amber-950">Fresh Cooking Notice:</span>
-                <p className="text-[11px] text-amber-800 mt-0.5">
+                <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
                   The cafe starts preparing your food fresh as soon as your order is placed. Orders cannot be cancelled once cooking starts.
                 </p>
               </div>
             </div>
 
             {/* Safety Protocol Badge */}
-            <div className="bg-emerald-50/50 border border-emerald-100/80 rounded-xl p-3 flex items-center gap-3">
+            <div className="bg-emerald-50/50 border border-emerald-100/80 rounded-xl p-3 flex items-center gap-3 mb-4">
               <div className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div className="text-xs">
                 <p className="font-bold text-emerald-900">Safe &amp; Clean Delivery</p>
-                <p className="text-gray-500 text-[11px]">
+                <p className="text-gray-600 text-xs">
                   Fresh food prepared cleanly &amp; delivered safely to your door.
                 </p>
               </div>
@@ -871,20 +898,22 @@ export default function CartDrawer() {
 
         {/* Footer Checkout CTA */}
         {items.length > 0 && !createdOrder && (
-          <div className="p-4 border-t border-gray-100 bg-white sticky bottom-0 z-20 shadow-lg">
+          <div className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-gray-100 bg-white sticky bottom-0 z-20 shadow-lg shrink-0">
             <button
               onClick={handleCheckout}
-              disabled={
-                isPlacingOrder ||
-                isBelowMinimumOrder ||
-                !isDeliverable ||
-                isStoreClosed ||
-                hasOutOfStock
-              }
-              className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 disabled:text-gray-600 disabled:cursor-not-allowed disabled:shadow-none text-white font-bold py-3.5 px-6 rounded-2xl flex items-center justify-between shadow-[0px_4px_20px_rgba(16,185,129,0.35)] transition-all tap-feedback cursor-pointer"
+              disabled={isCheckoutDisabled}
+              className={`w-full font-bold py-3.5 px-5 rounded-2xl flex items-center justify-between gap-2 transition-all tap-feedback ${
+                isCheckoutDisabled
+                  ? 'bg-slate-200 text-slate-700 cursor-not-allowed shadow-none'
+                  : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-[0px_4px_20px_rgba(16,185,129,0.35)] cursor-pointer'
+              }`}
             >
               <div className="flex flex-col text-left">
-                <span className="text-[10px] uppercase font-semibold text-emerald-100 tracking-wider">
+                <span
+                  className={`text-[11px] uppercase font-bold tracking-wider ${
+                    isCheckoutDisabled ? 'text-slate-600' : 'text-emerald-100'
+                  }`}
+                >
                   {isStoreClosed
                     ? 'Kitchen Closed'
                     : hasOutOfStock
@@ -898,21 +927,21 @@ export default function CartDrawer() {
                 <span className="text-base font-extrabold">₹{grandTotal.toFixed(2)}</span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 text-sm font-extrabold">
                 <span>
                   {isPlacingOrder
                     ? 'Confirming...'
                     : isStoreClosed
-                    ? 'Kitchen Currently Closed'
+                    ? 'Kitchen Closed'
                     : hasOutOfStock
-                    ? 'Remove Out-of-Stock Items'
+                    ? 'Remove Unavailable'
                     : isBelowMinimumOrder
                     ? `Add ₹${amountNeededForMinimum.toFixed(0)} More`
                     : !isDeliverable
-                    ? 'Max 10 km Radius'
+                    ? 'Max 10 km Range'
                     : 'Place Order'}
                 </span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </div>
             </button>
           </div>

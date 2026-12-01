@@ -7,11 +7,13 @@ import {
   getActiveAddress,
   setActiveAddress as persistActiveAddress,
   calculateDeliveryFee,
+  INITIAL_USER_ADDRESSES,
   MIN_ORDER_VALUE_INR,
   SAGA_ADDRESS_EVENT,
   DeliveryCalculation,
 } from '@/lib/services/addressService'
 import {
+  DEFAULT_PLATFORM_CONFIG,
   getDynamicConfig,
   SAGA_CONFIG_EVENT,
   type DynamicPlatformConfig,
@@ -77,30 +79,29 @@ const CART_STORAGE_KEY = 'saga_cart_v1'
 const CART_INSTRUCTIONS_KEY = 'saga_cart_instructions_v1'
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>(() => {
-    if (typeof window === 'undefined') return []
-    try {
-      const stored = localStorage.getItem(CART_STORAGE_KEY)
-      return stored ? JSON.parse(stored) : []
-    } catch {
-      return []
-    }
-  })
-
-  const [specialInstructions, setSpecialInstructions] = useState<string>(() => {
-    if (typeof window === 'undefined') return ''
-    try {
-      return localStorage.getItem(CART_INSTRUCTIONS_KEY) || ''
-    } catch {
-      return ''
-    }
-  })
+  const [items, setItems] = useState<CartItem[]>([])
+  const [specialInstructions, setSpecialInstructions] = useState<string>('')
+  const [hasHydrated, setHasHydrated] = useState<boolean>(false)
 
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false)
-  const [activeAddress, setActiveAddressState] = useState<UserAddress>(() => getActiveAddress())
-  const [platformConfig, setPlatformConfig] = useState<DynamicPlatformConfig>(() => getDynamicConfig())
+  const [activeAddress, setActiveAddressState] = useState<UserAddress>(INITIAL_USER_ADDRESSES[0])
+  const [platformConfig, setPlatformConfig] = useState<DynamicPlatformConfig>(DEFAULT_PLATFORM_CONFIG)
   const [appliedCoupon, setAppliedCoupon] = useState<PromoCoupon | null>(null)
   const [couponFeedback, setCouponFeedback] = useState<{ text: string; isError: boolean } | null>(null)
+
+  useEffect(() => {
+    try {
+      const storedCart = localStorage.getItem(CART_STORAGE_KEY)
+      if (storedCart) setItems(JSON.parse(storedCart))
+      const storedInstructions = localStorage.getItem(CART_INSTRUCTIONS_KEY)
+      if (storedInstructions) setSpecialInstructions(storedInstructions)
+    } catch {
+      // ignore
+    }
+    setActiveAddressState(getActiveAddress())
+    setPlatformConfig(getDynamicConfig())
+    setHasHydrated(true)
+  }, [])
 
   // Multi-cafe switch conflict modal state
   const [conflictModalData, setConflictModalData] = useState<{
@@ -155,13 +156,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   // Persist cart changes
   useEffect(() => {
+    if (!hasHydrated) return
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items))
       localStorage.setItem(CART_INSTRUCTIONS_KEY, specialInstructions)
     } catch {
       // ignore storage quota errors
     }
-  }, [items, specialInstructions])
+  }, [items, specialInstructions, hasHydrated])
 
   const activeCafe = useMemo(() => {
     if (items.length === 0) return null

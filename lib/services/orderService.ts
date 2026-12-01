@@ -408,7 +408,7 @@ export interface CreateOrderPayload {
 export function createNewOrder(payload: CreateOrderPayload): Order {
   const currentOrders = getStoredOrders()
   const randomSuffix = Math.floor(1000 + Math.random() * 9000)
-  const newOrderNumber = `SAGA-${randomSuffix}`
+  const newOrderNumber = `FOODLO-${randomSuffix}`
   const deliveryOtp = String(Math.floor(1000 + Math.random() * 9000))
 
   const newOrder: Order = {

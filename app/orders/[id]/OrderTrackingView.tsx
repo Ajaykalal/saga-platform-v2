@@ -36,28 +36,23 @@ interface OrderTrackingViewProps {
 }
 
 export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
-  const [order, setOrder] = useState<Order | null>(() => {
-    if (typeof window !== 'undefined') {
-      return getOrderById(orderId) || null
-    }
-    return null
-  })
-  const [isHydrating, setIsHydrating] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const local = getOrderById(orderId)
-      if (local) return false
-      return isSupabaseConfigured()
-    }
-    return false
-  })
+  const [order, setOrder] = useState<Order | null>(null)
+  const [isHydrating, setIsHydrating] = useState<boolean>(true)
   const [isLiveConnected, setIsLiveConnected] = useState(false)
-  const prevStatusRef = React.useRef<OrderStatus | null>(order?.status || null)
+  const prevStatusRef = React.useRef<OrderStatus | null>(null)
 
   // Customer Rating & Review State
-  const [ratingData, setRatingData] = useState<OrderRating | null>(() => {
-    if (typeof window !== 'undefined') return getOrderRating(orderId)
-    return null
-  })
+  const [ratingData, setRatingData] = useState<OrderRating | null>(null)
+
+  useEffect(() => {
+    const local = getOrderById(orderId) || null
+    setOrder(local)
+    prevStatusRef.current = local?.status || null
+    setRatingData(getOrderRating(orderId))
+    if (local || !isSupabaseConfigured()) {
+      setIsHydrating(false)
+    }
+  }, [orderId])
   const [foodRating, setFoodRating] = useState<number>(5)
   const [riderRating, setRiderRating] = useState<number>(5)
   const [selectedTip, setSelectedTip] = useState<number>(0)
@@ -432,18 +427,18 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
 
               {/* 1. Food Taste & Packaging Rating */}
               <div className="bg-slate-50 rounded-2xl p-3.5 space-y-2 border border-slate-200">
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center gap-2">
                   <span className="text-xs font-extrabold text-slate-800">
-                    1. Food Taste & Freshness ({cafe?.name || 'Saga Cafe'})
+                    1. Food Taste &amp; Freshness ({cafe?.name || 'FoodLo Cafe'})
                   </span>
-                  <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                  <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded whitespace-nowrap shrink-0">
                     {foodRating === 5
-                      ? 'Exceptional & Hot! 🌟'
+                      ? 'Hot & Fresh! 🌟'
                       : foodRating === 4
                       ? 'Great Taste 👌'
                       : foodRating === 3
                       ? 'Good 👍'
-                      : 'Needs Improvement'}
+                      : 'Needs Care'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -468,12 +463,12 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
 
               {/* 2. Student Courier Service */}
               <div className="bg-slate-50 rounded-2xl p-3.5 space-y-2 border border-slate-200">
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center gap-2">
                   <span className="text-xs font-extrabold text-slate-800">
                     2. Delivery Partner Service (Vikram Singh)
                   </span>
-                  <span className="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
-                    {riderRating === 5 ? 'Swift & Polite ⚡' : riderRating >= 4 ? 'Great Delivery 🛵' : 'Good Service'}
+                  <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded whitespace-nowrap shrink-0">
+                    {riderRating === 5 ? 'Fast & Polite ⚡' : riderRating >= 4 ? 'Great Delivery 🛵' : 'Good Service'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -569,8 +564,8 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                   type="text"
                   value={reviewNotes}
                   onChange={(e) => setReviewNotes(e.target.value)}
-                  placeholder="e.g. Pizza crust was crisp and hot! Courier arrived early."
-                  className="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-800 placeholder-slate-400 focus:outline-emerald-500 focus:bg-white"
+                  placeholder="e.g. Pizza crust was crisp and hot! Rider arrived early."
+                  className="w-full h-11 text-base sm:text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 text-slate-800 placeholder-slate-400 focus:outline-emerald-500 focus:bg-white"
                 />
               </div>
 
@@ -579,7 +574,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                 type="button"
                 onClick={handleSubmitRating}
                 disabled={isSubmittingRating}
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Submit Review {selectedTip > 0 || Number(customTipInput) > 0 ? '& Send Tip' : ''}</span>
@@ -590,16 +585,16 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
 
         {/* Free Live GPS Delivery Route Map & Google Maps Navigation */}
         <LiveDeliveryMap
-          cafeName={cafe?.name || 'Saga Cafe'}
+          cafeName={cafe?.name || 'FoodLo Cafe'}
           cafeAddress={cafe?.address || 'Nursery Mode, Sagwara'}
           cafeCoordinates={{
-            lat: cafe?.latitude ? Number(cafe.latitude) : 12.934533,
-            lng: cafe?.longitude ? Number(cafe.longitude) : 77.626579,
+            lat: cafe?.latitude ? Number(cafe.latitude) : 23.6806,
+            lng: cafe?.longitude ? Number(cafe.longitude) : 74.0242,
           }}
           customerAddress={`${order.delivery_address.building}, ${order.delivery_address.street}`}
-          customerCoordinates={{ lat: 12.9382, lng: 77.6195 }}
+          customerCoordinates={{ lat: 23.6821, lng: 74.0215 }}
           orderStatus={order.status}
-          riderName="Vikram Singh (Student Courier)"
+          riderName="Vikram Singh"
         />
 
         {/* Student Rider Delivery Handover OTP */}
@@ -619,18 +614,20 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
           </div>
         )}
 
-        {/* Strict No-Cancellation Guarantee Notice */}
-        <div className="bg-slate-100 border border-slate-200 rounded-xl p-3 flex items-center justify-between text-xs text-slate-700">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span className="font-medium text-[11px]">
-              Fresh kitchen preparation active • Orders cannot be cancelled
+        {/* Strict No-Cancellation Guarantee Notice (Only while active) */}
+        {order.status !== 'delivered' && order.status !== 'cancelled' && (
+          <div className="bg-slate-100 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2 text-xs text-slate-700">
+            <div className="flex items-center gap-2 min-w-0">
+              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span className="font-medium text-xs">
+                Fresh cooking active • Orders cannot be cancelled
+              </span>
+            </div>
+            <span className="text-[11px] font-black uppercase tracking-wider bg-white px-2.5 py-0.5 rounded border border-slate-200 text-slate-600 whitespace-nowrap shrink-0">
+              {order.payment_method === 'cod' ? 'COD' : 'Paytm UPI'}
             </span>
           </div>
-          <span className="text-[10px] font-black uppercase tracking-wider bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-600">
-            {order.payment_method === 'cod' ? 'COD' : 'Paytm UPI'}
-          </span>
-        </div>
+        )}
 
         {/* Vertical Status Stepper Timeline */}
         <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs relative">
@@ -709,7 +706,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
               <div>
                 <div className="flex items-center gap-1.5">
                   <h4 className="font-extrabold text-slate-900 text-sm">Vikram Singh</h4>
-                  <span className="text-[10px] font-bold bg-blue-50 text-blue-700 px-2 py-0.2 rounded-full">
+                  <span className="text-[11px] font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">
                     Student Rider
                   </span>
                 </div>
@@ -913,7 +910,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                   Deliver to {order.delivery_address.recipient_name}
                 </span>
                 {order.delivery_address.label && (
-                  <span className="text-[10px] font-bold bg-emerald-50 text-emerald-800 px-1.5 py-0.2 rounded">
+                  <span className="text-[11px] font-bold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded">
                     {order.delivery_address.label}
                   </span>
                 )}

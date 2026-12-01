@@ -57,47 +57,42 @@ export default function RiderPage() {
   const { user } = useAuth()
 
   // Online / Offline Availability Toggle with persistence
-  const [isOnline, setIsOnline] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('foodlo_rider_is_online')
-      if (saved !== null) return saved === 'true'
-    }
-    return true
-  })
+  // Online/offline toggle & active tab (SSR-safe defaults, hydrated in useEffect)
+  const [isOnline, setIsOnline] = useState<boolean>(true)
+  const [activeTab, setActiveTab] = useState<'feed' | 'active' | 'wallet'>('feed')
+  const [hasHydrated, setHasHydrated] = useState<boolean>(false)
 
-  // Navigation tab with persistence: 'feed', 'active', 'wallet'
-  const [activeTab, setActiveTab] = useState<'feed' | 'active' | 'wallet'>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('foodlo_rider_active_tab')
-      if (saved && ['feed', 'active', 'wallet'].includes(saved)) {
-        return saved as 'feed' | 'active' | 'wallet'
+  useEffect(() => {
+    try {
+      const savedOnline = localStorage.getItem('foodlo_rider_is_online')
+      if (savedOnline !== null) setIsOnline(savedOnline === 'true')
+      const savedTab = localStorage.getItem('foodlo_rider_active_tab')
+      if (savedTab && ['feed', 'active', 'wallet'].includes(savedTab)) {
+        setActiveTab(savedTab as 'feed' | 'active' | 'wallet')
       }
+    } catch {
+      // ignore
     }
-    return 'feed'
-  })
+    setHasHydrated(true)
+  }, [])
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (!hasHydrated) return
+    try {
       localStorage.setItem('foodlo_rider_is_online', String(isOnline))
-    }
-  }, [isOnline])
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
       localStorage.setItem('foodlo_rider_active_tab', activeTab)
+    } catch {
+      // ignore
     }
-  }, [activeTab])
+  }, [isOnline, activeTab, hasHydrated])
 
   // Orders State from centralized service
-  const [orders, setOrders] = useState<Order[]>(() => getStoredOrders())
+  const [orders, setOrders] = useState<Order[]>([])
 
   // Wallets State
-  const [wallets, setWallets] = useState<WalletType[]>(() => {
-    if (typeof window !== 'undefined') return getStoredWallets()
-    return SEED_WALLETS
-  })
+  const [wallets, setWallets] = useState<WalletType[]>(SEED_WALLETS)
   const riderWallet = wallets.find((w) => w.role === 'rider') || SEED_WALLETS[2]
-  const [earnings, setEarnings] = useState<number>(riderWallet.balance_inr)
+  const [earnings, setEarnings] = useState<number>(SEED_WALLETS[2].balance_inr)
   const [todayDeliveriesCount, setTodayDeliveriesCount] = useState<number>(8)
   const [withdrawnAmount, setWithdrawnAmount] = useState<number>(0)
 
@@ -108,7 +103,15 @@ export default function RiderPage() {
   const [showRemitModal, setShowRemitModal] = useState<boolean>(false)
 
   // Rider Bank Account State
-  const [riderBank, setRiderBank] = useState<RiderBankDetails>(() => getRiderBankDetails())
+  const [riderBank, setRiderBank] = useState<RiderBankDetails>({
+    riderId: '66666666-6666-4666-a666-666666666666',
+    riderName: 'Vikram Singh',
+    bankName: 'HDFC Bank',
+    accountNumber: '50100098767890',
+    ifscCode: 'HDFC0001234',
+    upiId: 'vikram.singh@okaxis',
+    accountType: 'Savings',
+  })
   const [isRiderBankModalOpen, setIsRiderBankModalOpen] = useState<boolean>(false)
   const [bankFormHolder, setBankFormHolder] = useState<string>('')
   const [bankFormBankName, setBankFormBankName] = useState<string>('')
@@ -131,28 +134,34 @@ export default function RiderPage() {
   // Celebration banner
   const [celebrationMessage, setCelebrationMessage] = useState<string | null>(null)
 
-  // Current active delivery accepted by this rider (persisted across reloads)
-  const [activeOrderId, setActiveOrderId] = useState<string | null>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('saga_rider_active_order_v1')
-      if (saved) {
-        const found = orders.find((o) => o.id === saved)
-        if (found && found.status !== 'delivered' && found.status !== 'cancelled') {
-          return saved
-        }
-      }
-    }
-    return orders.find((o) => o.status === 'out_for_delivery')?.id || null
-  })
+  // Current active delivery accepted by this rider (hydrated on mount)
+  const [activeOrderId, setActiveOrderId] = useState<string | null>(null)
+  const [localTripStep, setLocalTripStep] = useState<'to_cafe' | 'picked_up'>('to_cafe')
 
-  // Delivery trip step: 'to_cafe' | 'picked_up' (persisted across reloads)
-  const [localTripStep, setLocalTripStep] = useState<'to_cafe' | 'picked_up'>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('saga_rider_trip_step_v1')
-      if (saved === 'to_cafe' || saved === 'picked_up') return saved
+  useEffect(() => {
+    const initialOrders = getStoredOrders()
+    setOrders(initialOrders)
+    const savedOrder = localStorage.getItem('saga_rider_active_order_v1')
+    if (savedOrder) {
+      const found = initialOrders.find((o) => o.id === savedOrder)
+      if (found && found.status !== 'delivered' && found.status !== 'cancelled') {
+        setActiveOrderId(savedOrder)
+      } else {
+        setActiveOrderId(initialOrders.find((o) => o.status === 'out_for_delivery')?.id || null)
+      }
+    } else {
+      setActiveOrderId(initialOrders.find((o) => o.status === 'out_for_delivery')?.id || null)
     }
-    return 'to_cafe'
-  })
+    const savedStep = localStorage.getItem('saga_rider_trip_step_v1')
+    if (savedStep === 'to_cafe' || savedStep === 'picked_up') {
+      setLocalTripStep(savedStep)
+    }
+    const storedWallets = getStoredWallets()
+    setWallets(storedWallets)
+    const rw = storedWallets.find((w) => w.role === 'rider')
+    if (rw) setEarnings(rw.balance_inr)
+    setRiderBank(getRiderBankDetails())
+  }, [])
 
   const updateActiveOrderId = (orderId: string | null) => {
     setActiveOrderId(orderId)
@@ -528,19 +537,19 @@ export default function RiderPage() {
 
         {/* Navigation Tabs */}
         <div className="border-t border-slate-100 bg-white">
-          <div className="max-w-2xl mx-auto flex">
+          <div className="max-w-2xl mx-auto px-2 flex">
             <button
               onClick={() => setActiveTab('feed')}
-              className={`flex-1 py-3 text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition-all cursor-pointer ${
+              className={`flex-1 py-3 px-2 text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === 'feed'
                   ? 'border-emerald-600 text-emerald-700 bg-emerald-50/50'
                   : 'border-transparent text-slate-500 hover:text-slate-900'
               }`}
             >
-              <Package className="w-4 h-4" />
-              <span>Available Drops</span>
+              <Package className="w-4 h-4 shrink-0" />
+              <span>Drops</span>
               {availableOrders.length > 0 && (
-                <span className="bg-emerald-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold ml-1">
+                <span className="bg-emerald-600 text-white text-[11px] px-1.5 py-0.5 rounded-full font-bold">
                   {availableOrders.length}
                 </span>
               )}
@@ -548,29 +557,29 @@ export default function RiderPage() {
 
             <button
               onClick={() => setActiveTab('active')}
-              className={`flex-1 py-3 text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition-all cursor-pointer ${
+              className={`flex-1 py-3 px-2 text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === 'active'
                   ? 'border-emerald-600 text-emerald-700 bg-emerald-50/50'
                   : 'border-transparent text-slate-500 hover:text-slate-900'
               }`}
             >
-              <Navigation className="w-4 h-4" />
+              <Navigation className="w-4 h-4 shrink-0" />
               <span>Active Trip</span>
               {currentActiveOrder && (
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping ml-1" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               )}
             </button>
 
             <button
               onClick={() => setActiveTab('wallet')}
-              className={`flex-1 py-3 text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition-all cursor-pointer ${
+              className={`flex-1 py-3 px-2 text-xs md:text-sm font-bold flex items-center justify-center gap-1.5 border-b-2 transition-all cursor-pointer whitespace-nowrap ${
                 activeTab === 'wallet'
                   ? 'border-emerald-600 text-emerald-700 bg-emerald-50/50'
                   : 'border-transparent text-slate-500 hover:text-slate-900'
               }`}
             >
-              <Wallet className="w-4 h-4" />
-              <span>₹ Earnings</span>
+              <Wallet className="w-4 h-4 shrink-0" />
+              <span>Earnings</span>
             </button>
           </div>
         </div>
@@ -1042,57 +1051,45 @@ export default function RiderPage() {
                           )}
                         </div>
                       ) : (
-                        <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-3 flex items-center justify-between text-xs">
+                        <div className="bg-emerald-50 border border-emerald-100 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                           <span className="text-emerald-800 font-medium">Customer Payment:</span>
-                          <span className="font-extrabold text-emerald-900 bg-white px-2.5 py-0.5 rounded-full border border-emerald-200">
-                            PRE-PAID VIA PAYTM UPI (₹0 to collect)
+                          <span className="font-extrabold text-emerald-900 bg-white px-2.5 py-1 rounded-full border border-emerald-200 whitespace-nowrap">
+                            Pre-paid via UPI (₹0 due)
                           </span>
                         </div>
                       )}
 
                       {/* Customer Handover OTP Verification */}
-                      <div className="bg-amber-50/80 border-2 border-amber-300 rounded-xl p-3.5 space-y-2">
-                        <div className="flex items-center justify-between">
+                      <div className="bg-amber-50/80 border-2 border-amber-300 rounded-xl p-3.5 space-y-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-1.5">
-                            <ShieldCheck className="w-4 h-4 text-amber-700" />
+                            <ShieldCheck className="w-4 h-4 text-amber-700 shrink-0" />
                             <span className="text-xs font-black text-amber-950">
                               Customer Handover OTP
                             </span>
-                            <span className="text-[10px] font-bold bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded">
-                              Required
-                            </span>
                           </div>
-                          <span className="text-[11px] text-amber-800 font-medium">
-                            Customer OTP: <strong className="font-mono">{currentActiveOrder.delivery_otp || '4829'}</strong>
+                          <span className="text-[11px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded whitespace-nowrap">
+                            Required to Complete
                           </span>
                         </div>
 
-                        <p className="text-[11px] text-amber-900">
-                          Ask recipient for the 4-digit code shown on their tracking screen:
+                        <p className="text-xs text-amber-900">
+                          Ask the customer for the 4-digit OTP shown on their live tracking screen:
                         </p>
 
-                        <div className="flex items-center gap-2">
+                        <div>
                           <input
                             type="text"
                             maxLength={4}
+                            inputMode="numeric"
                             value={enteredOtp}
                             onChange={(e) => {
                               setEnteredOtp(e.target.value.replace(/\D/g, ''))
                               setOtpError(null)
                             }}
-                            placeholder="Enter 4-digit OTP"
-                            className="flex-1 px-3 py-2 bg-white rounded-lg border border-amber-300 font-mono text-center text-base tracking-widest font-black focus:outline-emerald-500"
+                            placeholder="Enter 4-digit customer OTP"
+                            className="w-full h-11 px-3 bg-white rounded-xl border border-amber-300 font-mono text-center text-base tracking-widest font-black focus:outline-emerald-500 placeholder:font-sans placeholder:text-xs placeholder:tracking-normal placeholder:font-normal"
                           />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEnteredOtp(currentActiveOrder.delivery_otp || '4829')
-                              setOtpError(null)
-                            }}
-                            className="px-3 py-2 bg-amber-200 hover:bg-amber-300 text-amber-900 text-xs font-bold rounded-lg transition-colors cursor-pointer"
-                          >
-                            Fill OTP
-                          </button>
                         </div>
 
                         {otpError && (
@@ -1223,64 +1220,66 @@ export default function RiderPage() {
           <div className="space-y-4">
             {/* Primary Earnings Card */}
             <div className="bg-gradient-to-br from-emerald-600 to-emerald-800 text-white rounded-2xl p-5 shadow-md relative overflow-hidden">
-              <div className="absolute top-0 right-0 -mr-6 -mt-6 w-32 h-32 bg-white/10 rounded-full blur-2xl" />
+              <div className="pointer-events-none absolute top-0 right-0 -mr-6 -mt-6 w-32 h-32 bg-white/10 rounded-full blur-2xl" />
 
-              <span className="text-xs uppercase tracking-wider text-emerald-200 font-bold block mb-1">
-                Today&apos;s Shift Earnings
-              </span>
-              <div className="flex items-baseline justify-between mb-4">
-                <div className="flex items-baseline gap-1">
-                  <span className="text-3xl md:text-4xl font-black">₹{earnings}</span>
-                  <span className="text-xs text-emerald-200 font-semibold">Available</span>
+              <div className="relative z-10">
+                <span className="text-xs uppercase tracking-wider text-emerald-200 font-bold block mb-1">
+                  Today&apos;s Shift Earnings
+                </span>
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-3xl md:text-4xl font-black">₹{earnings}</span>
+                    <span className="text-xs text-emerald-200 font-semibold">Available</span>
+                  </div>
+                  <button
+                    onClick={handleOpenWithdrawModal}
+                    disabled={maxNetWithdrawable <= 0}
+                    className={`px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-black shadow-md transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                      maxNetWithdrawable > 0
+                        ? 'bg-white text-emerald-800 hover:bg-emerald-50 cursor-pointer'
+                        : 'bg-white/40 text-emerald-950 cursor-not-allowed'
+                    }`}
+                  >
+                    <ArrowDownRight className="w-4 h-4" />
+                    <span>Withdraw Money</span>
+                  </button>
                 </div>
-                <button
-                  onClick={handleOpenWithdrawModal}
-                  disabled={maxNetWithdrawable <= 0}
-                  className={`px-4 py-2 rounded-xl text-xs font-black shadow-md cursor-pointer transition-all flex items-center gap-1.5 ${
-                    maxNetWithdrawable > 0
-                      ? 'bg-white text-emerald-800 hover:bg-emerald-50'
-                      : 'bg-white/40 text-emerald-950 cursor-not-allowed'
-                  }`}
-                >
-                  <ArrowDownRight className="w-3.5 h-3.5" />
-                  <span>Withdraw Money</span>
-                </button>
-              </div>
 
-              {/* Earnings Breakdown */}
-              <div className="grid grid-cols-3 gap-2 pt-3 border-t border-emerald-500/40 text-center">
-                <div>
-                  <span className="text-[10px] text-emerald-200 block">Deliveries</span>
-                  <span className="font-bold text-sm">{todayDeliveriesCount} Drops</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-emerald-200 block">Base Pay</span>
-                  <span className="font-bold text-sm">₹{todayDeliveriesCount * 35}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-emerald-200 block">Bonus & Tips</span>
-                  <span className="font-bold text-sm">₹{earnings - todayDeliveriesCount * 35 > 0 ? earnings - todayDeliveriesCount * 35 : 160}</span>
+                {/* Earnings Breakdown */}
+                <div className="grid grid-cols-3 gap-2 pt-3 border-t border-emerald-500/40 text-center">
+                  <div>
+                    <span className="text-[11px] text-emerald-200 block">Deliveries</span>
+                    <span className="font-bold text-sm">{todayDeliveriesCount} Drops</span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-emerald-200 block">Base Pay</span>
+                    <span className="font-bold text-sm">₹{todayDeliveriesCount * 35}</span>
+                  </div>
+                  <div>
+                    <span className="text-[11px] text-emerald-200 block">Bonus &amp; Tips</span>
+                    <span className="font-bold text-sm">₹{Math.max(0, earnings - todayDeliveriesCount * 35)}</span>
+                  </div>
                 </div>
               </div>
             </div>
 
             {/* Floating Cash-in-Hand & Offset Card */}
             <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 shadow-xs space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 block">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-amber-800 block">
                     Floating Cash-in-Hand (COD Collected)
                   </span>
                   <div className="flex items-baseline gap-1 mt-0.5">
                     <span className="text-2xl font-black text-amber-950">₹{floatingCashInHand}</span>
-                    <span className="text-[11px] text-amber-700">/ ₹1,500 Safe Limit</span>
+                    <span className="text-xs text-amber-700">/ ₹1,500 Safe Limit</span>
                   </div>
                 </div>
 
                 {floatingCashInHand > 0 && (
                   <button
                     onClick={() => setShowRemitModal(true)}
-                    className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+                    className="px-3.5 py-2.5 min-h-[40px] rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     Remit to FoodLo
                   </button>
@@ -1311,16 +1310,16 @@ export default function RiderPage() {
 
             {/* Registered Bank Account & UPI Details Card */}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold shrink-0">
                     <Building2 className="w-5 h-5" />
                   </div>
-                  <div>
-                    <h3 className="font-extrabold text-slate-900 text-xs sm:text-sm">
-                      Payout Bank &amp; UPI Account
+                  <div className="min-w-0">
+                    <h3 className="font-extrabold text-slate-900 text-sm">
+                      Payout Bank &amp; UPI
                     </h3>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-xs text-slate-500">
                       Direct IMPS and instant UPI transfers
                     </p>
                   </div>
@@ -1328,33 +1327,33 @@ export default function RiderPage() {
 
                 <button
                   onClick={handleOpenRiderBankModal}
-                  className="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs flex items-center gap-1 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 min-h-[40px] rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>Update Bank / UPI</span>
+                  <span>Update Bank</span>
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2 text-xs pt-1">
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Account Holder</span>
+              <div className="grid grid-cols-1 xs:grid-cols-2 gap-2.5 text-xs pt-1">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span className="text-[11px] font-bold text-slate-500 uppercase block">Account Holder</span>
                   <span className="font-extrabold text-slate-900 truncate block mt-0.5">{riderBank.riderName}</span>
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Bank Name</span>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span className="text-[11px] font-bold text-slate-500 uppercase block">Bank Name</span>
                   <span className="font-extrabold text-slate-900 truncate block mt-0.5">{riderBank.bankName}</span>
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Account No.</span>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span className="text-[11px] font-bold text-slate-500 uppercase block">Account No.</span>
                   <span className="font-mono font-extrabold text-slate-900 block mt-0.5">
                     {riderBank.accountNumber.slice(-4).padStart(riderBank.accountNumber.length, '•')}
                   </span>
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">UPI VPA ID</span>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                  <span className="text-[11px] font-bold text-slate-500 uppercase block">UPI VPA ID</span>
                   <span className="font-mono font-extrabold text-emerald-700 truncate block mt-0.5">
                     {riderBank.upiId}
                   </span>
@@ -1366,10 +1365,10 @@ export default function RiderPage() {
             <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-extrabold text-slate-800 text-sm">
-                  Today&apos;s Completed Drops
+                  Recent Completed Drops
                 </h3>
-                <span className="text-xs text-slate-400">
-                  Total Withdrawn: ₹{withdrawnAmount}
+                <span className="text-xs text-slate-500">
+                  Withdrawn: ₹{withdrawnAmount}
                 </span>
               </div>
 
@@ -1379,28 +1378,28 @@ export default function RiderPage() {
                     id: 'drop-1',
                     time: '18:10',
                     cafe: 'Meesaavi Cafe and Restro',
-                    area: 'Punarvas Colony',
+                    area: 'Punarvas Colony, Sagwara',
                     payout: 55,
                   },
                   {
                     id: 'drop-2',
                     time: '17:35',
                     cafe: 'Mewar Restaurant',
-                    area: 'Dungarpur Road',
+                    area: 'Dungarpur Road, Sagwara',
                     payout: 60,
                   },
                   {
                     id: 'drop-3',
                     time: '16:50',
                     cafe: 'Bhawani Bhel Centre',
-                    area: 'Gamleshwar Talab',
+                    area: 'Gamleshwar Talab, Sagwara',
                     payout: 50,
                   },
                   {
                     id: 'drop-4',
                     time: '16:15',
-                    cafe: 'Saga Cafe Indiranagar',
-                    area: '100ft Road',
+                    cafe: "Sevakji'S Cloud Kitchen",
+                    area: 'College Road, Sagwara',
                     payout: 65,
                   },
                 ].map((drop) => (

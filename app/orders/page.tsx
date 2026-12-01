@@ -21,15 +21,16 @@ import { useCart } from '@/lib/context/CartContext'
 import type { Order } from '@/lib/supabase/types'
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<Order[]>(() => getStoredOrders())
+  const [orders, setOrders] = useState<Order[]>([])
   const [filter, setFilter] = useState<'all' | 'active' | 'delivered'>('all')
   const { addItem, openCart } = useCart()
 
   useEffect(() => {
-    // Reactively listen to live updates across tabs or status changes
+    // Hydrate & reactively listen to live updates across tabs or status changes
     const handleUpdate = () => {
       setOrders(getStoredOrders())
     }
+    handleUpdate()
 
     window.addEventListener(SAGA_ORDERS_EVENT, handleUpdate)
     window.addEventListener('storage', handleUpdate)
@@ -40,22 +41,24 @@ export default function OrdersPage() {
     }
   }, [])
 
-  // Partition into Active vs Completed
+  // Partition into Active vs Completed so active orders are never shown twice
   const activeOrders = orders.filter((o) =>
     ['placed', 'confirmed', 'preparing', 'ready_for_pickup', 'out_for_delivery'].includes(o.status)
   )
 
   const deliveredOrders = orders.filter((o) => o.status === 'delivered')
 
-  const filteredOrders = orders.filter((o) => {
-    if (filter === 'active') {
-      return ['placed', 'confirmed', 'preparing', 'ready_for_pickup', 'out_for_delivery'].includes(o.status)
-    }
-    if (filter === 'delivered') {
-      return o.status === 'delivered'
-    }
-    return true
-  })
+  const listOrders =
+    filter === 'all'
+      ? orders.filter(
+          (o) =>
+            !['placed', 'confirmed', 'preparing', 'ready_for_pickup', 'out_for_delivery'].includes(
+              o.status
+            )
+        )
+      : filter === 'active'
+      ? activeOrders
+      : deliveredOrders
 
   const handleRepeatOrder = (order: Order) => {
     const cafe = SEED_CAFES.find((c) => c.id === order.cafe_id)
@@ -126,7 +129,7 @@ export default function OrdersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-28">
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-52 sm:pb-44">
       <Navbar />
 
       <main className="max-w-2xl mx-auto px-4 py-6 space-y-6">
@@ -139,30 +142,30 @@ export default function OrdersPage() {
         </div>
 
         {/* Filter Chips */}
-        <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
+        <div className="flex gap-2 overflow-x-auto hide-scrollbar py-1">
           <button
             onClick={() => setFilter('all')}
-            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            className={`px-4 py-2 min-h-[40px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               filter === 'all'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'
             }`}
           >
-            All Orders ({orders.length})
+            All ({orders.length})
           </button>
           <button
             onClick={() => setFilter('active')}
-            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            className={`px-4 py-2 min-h-[40px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               filter === 'active'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'
             }`}
           >
-            Active & In-Transit ({activeOrders.length})
+            Active ({activeOrders.length})
           </button>
           <button
             onClick={() => setFilter('delivered')}
-            className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+            className={`px-4 py-2 min-h-[40px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
               filter === 'delivered'
                 ? 'bg-emerald-600 text-white shadow-xs'
                 : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'
@@ -242,103 +245,112 @@ export default function OrdersPage() {
         )}
 
         {/* Orders List Container */}
-        <div className="space-y-4">
-          {filteredOrders.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-xs">
-              <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto text-emerald-600 mb-4">
-                <ShoppingBag className="w-8 h-8" />
+        {(filter !== 'active' || activeOrders.length === 0) && (
+          <div className="space-y-4">
+            {filter === 'all' && listOrders.length > 0 && (
+              <div className="flex items-center justify-between pt-2">
+                <span className="text-xs font-black uppercase tracking-wider text-slate-500">
+                  Past &amp; Completed Orders ({listOrders.length})
+                </span>
               </div>
-              <h3 className="font-black text-slate-900 text-base mb-1">
-                No orders found
-              </h3>
-              <p className="text-slate-500 text-xs max-w-xs mx-auto mb-5">
-                Craving hot pizza, burgers, or fresh meals? Place your first order now!
-              </p>
-              <Link
-                href="/"
-                className="px-6 py-2.5 rounded-full bg-emerald-600 text-white font-bold text-xs shadow-md hover:bg-emerald-700 transition-colors inline-block"
-              >
-                Browse FoodLo Cafes
-              </Link>
-            </div>
-          ) : (
-            filteredOrders.map((order) => {
-              const cafe = SEED_CAFES.find((c) => c.id === order.cafe_id)
-              const firstItem = order.items[0]
-              const itemsCount = order.items.reduce((s, i) => s + i.quantity, 0)
-              const dateStr = new Date(order.created_at).toLocaleDateString('en-IN', {
-                day: 'numeric',
-                month: 'short',
-              })
-
-              return (
-                <div
-                  key={order.id}
-                  className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-sm transition-all"
-                >
-                  <div className="p-4 flex gap-4">
-                    {/* Thumbnail */}
-                    <div className="w-20 h-20 rounded-xl bg-slate-100 overflow-hidden relative shrink-0">
-                      <Image
-                        src={
-                          firstItem?.image_url ||
-                          cafe?.banner_url ||
-                          'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500'
-                        }
-                        alt={firstItem?.name || 'Order Item'}
-                        fill
-                        className="object-cover"
-                      />
-                    </div>
-
-                    {/* Details */}
-                    <div className="flex flex-col justify-between flex-1">
-                      <div>
-                        <div className="flex justify-between items-start">
-                          <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                            {dateStr}
-                          </span>
-                          {getStatusBadge(order.status)}
-                        </div>
-                        <h3 className="font-extrabold text-slate-900 text-sm mt-1 leading-snug">
-                          {cafe?.name || 'Saga Cafe'}
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          {itemsCount} {itemsCount === 1 ? 'item' : 'items'} • #{order.order_number}
-                        </p>
-                      </div>
-
-                      <div className="flex items-baseline justify-between mt-2">
-                        <span className="font-black text-slate-900 text-sm">
-                          ₹{order.total_amount_inr}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Actions Footer */}
-                  <div className="bg-slate-50/70 px-4 py-2.5 flex justify-between items-center border-t border-slate-100 text-xs">
-                    <Link
-                      href={`/orders/${order.id}`}
-                      className="text-emerald-700 font-bold hover:underline flex items-center gap-1"
-                    >
-                      <span>View Live Timeline</span>
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </Link>
-
-                    <button
-                      onClick={() => handleRepeatOrder(order)}
-                      className="px-3.5 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 cursor-pointer tap-feedback"
-                    >
-                      <RotateCw className="w-3 h-3" />
-                      <span>Repeat Order</span>
-                    </button>
-                  </div>
+            )}
+            {listOrders.length === 0 && (filter !== 'all' || activeOrders.length === 0) ? (
+              <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center shadow-xs">
+                <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto text-emerald-600 mb-4">
+                  <ShoppingBag className="w-8 h-8" />
                 </div>
-              )
-            })
-          )}
-        </div>
+                <h3 className="font-black text-slate-900 text-base mb-1">
+                  No orders found
+                </h3>
+                <p className="text-slate-500 text-xs max-w-xs mx-auto mb-5">
+                  Craving hot pizza, burgers, or fresh meals? Place your first order now!
+                </p>
+                <Link
+                  href="/"
+                  className="px-6 py-2.5 rounded-full bg-emerald-600 text-white font-bold text-xs shadow-md hover:bg-emerald-700 transition-colors inline-block"
+                >
+                  Browse FoodLo Cafes
+                </Link>
+              </div>
+            ) : (
+              listOrders.map((order) => {
+                const cafe = SEED_CAFES.find((c) => c.id === order.cafe_id)
+                const firstItem = order.items[0]
+                const itemsCount = order.items.reduce((s, i) => s + i.quantity, 0)
+                const dateStr = new Date(order.created_at).toLocaleDateString('en-IN', {
+                  day: 'numeric',
+                  month: 'short',
+                })
+
+                return (
+                  <div
+                    key={order.id}
+                    className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-sm transition-all"
+                  >
+                    <div className="p-4 flex gap-4">
+                      {/* Thumbnail */}
+                      <div className="w-20 h-20 rounded-xl bg-slate-100 overflow-hidden relative shrink-0">
+                        <Image
+                          src={
+                            firstItem?.image_url ||
+                            cafe?.banner_url ||
+                            'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500'
+                          }
+                          alt={firstItem?.name || 'Order Item'}
+                          fill
+                          className="object-cover"
+                        />
+                      </div>
+
+                      {/* Details */}
+                      <div className="flex flex-col justify-between flex-1 min-w-0">
+                        <div>
+                          <div className="flex justify-between items-start gap-2">
+                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                              {dateStr}
+                            </span>
+                            {getStatusBadge(order.status)}
+                          </div>
+                          <h3 className="font-extrabold text-slate-900 text-sm mt-1 leading-snug truncate">
+                            {cafe?.name || 'FoodLo Cafe'}
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            {itemsCount} {itemsCount === 1 ? 'item' : 'items'} • #{order.order_number}
+                          </p>
+                        </div>
+
+                        <div className="flex items-baseline justify-between mt-2">
+                          <span className="font-black text-slate-900 text-sm">
+                            ₹{order.total_amount_inr}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Actions Footer */}
+                    <div className="bg-slate-50/70 px-4 py-2.5 flex justify-between items-center border-t border-slate-100 text-xs">
+                      <Link
+                        href={`/orders/${order.id}`}
+                        className="text-emerald-700 font-bold hover:underline flex items-center gap-1 py-1.5"
+                      >
+                        <span>View Live Timeline</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </Link>
+
+                      <button
+                        onClick={() => handleRepeatOrder(order)}
+                        className="px-4 py-2 min-h-[38px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 cursor-pointer tap-feedback"
+                      >
+                        <RotateCw className="w-3.5 h-3.5" />
+                        <span>Repeat Order</span>
+                      </button>
+                    </div>
+                  </div>
+                )
+              })
+            )}
+          </div>
+        )}
       </main>
     </div>
   )
