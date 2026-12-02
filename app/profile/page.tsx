@@ -8,21 +8,23 @@ import {
   Phone,
   Lock,
   ArrowRight,
+  ArrowLeft,
   MapPin,
+  Home,
+  Briefcase,
+  GraduationCap,
   Plus,
   Trash2,
   Edit2,
   Check,
-  Clock,
   ShoppingBag,
   Receipt,
   LogOut,
   ChevronRight,
   Store,
   Bike,
-  Sparkles,
   MessageCircle,
-  ShieldCheck,
+  Headphones,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -57,8 +59,8 @@ export default function ProfilePage() {
   const [authError, setAuthError] = useState('')
   const [authSuccess, setAuthSuccess] = useState('')
 
-  // Active Tab for Logged In users
-  const [activeTab, setActiveTab] = useState<'orders' | 'payments' | 'addresses' | 'support'>('orders')
+  // Swiggy/Zomato Drill-Down Account Section (null = calm Account Hub list)
+  const [activeSection, setActiveSection] = useState<'orders' | 'payments' | 'addresses' | 'support' | null>(null)
 
   // Real data state
   const [orders, setOrders] = useState<Order[]>([])
@@ -439,102 +441,192 @@ export default function ProfilePage() {
           </div>
         ) : (
           /* ========================================================= */
-          /* CASE 2: USER IS LOGGED IN (FULL CUSTOMER PROFILE)         */
+          /* CASE 2: USER IS LOGGED IN (SWIGGY / ZOMATO ACCOUNT HUB)   */
           /* ========================================================= */
-          <div className="space-y-6">
-            {/* Customer Profile Card */}
-            <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-xs border border-gray-100 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center font-black text-xl shadow-md shrink-0">
-                  {user.full_name?.slice(0, 2).toUpperCase() || 'CU'}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-base sm:text-lg font-black text-gray-900 truncate">
-                      {user.full_name || 'Customer'}
-                    </h2>
-                    <span className="text-[11px] font-black uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full shrink-0">
-                      FoodLo Diner
-                    </span>
+          <div className="space-y-5">
+            {activeSection === null ? (
+              <>
+                {/* Customer Profile Card */}
+                <div className="bg-white rounded-3xl p-5 sm:p-6 shadow-xs border border-gray-100 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center font-black text-xl shadow-md shrink-0">
+                      {user.full_name?.slice(0, 2).toUpperCase() || 'CU'}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h1 className="text-base sm:text-lg font-black text-gray-900 truncate">
+                          {user.full_name || 'Customer'}
+                        </h1>
+                        <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full shrink-0">
+                          FoodLo Diner
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm text-gray-600 font-medium mt-0.5">
+                        {user.phone || '+91 99000 12345'}
+                      </p>
+                      <p className="text-xs text-emerald-700 font-semibold mt-0.5 flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>Sagwara, Rajasthan</span>
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-xs text-gray-500 font-medium mt-0.5">
-                    {user.phone || '+91 99000 12345'}
-                  </p>
-                  <p className="text-[11px] text-emerald-600 font-semibold mt-0.5 flex items-center gap-1">
-                    <MapPin className="w-3 h-3 text-emerald-500" />
-                    <span>Sagwara, Rajasthan</span>
-                  </p>
+
+                  {/* Logout Button */}
+                  <button
+                    onClick={logout}
+                    aria-label="Log Out"
+                    className="min-w-[44px] min-h-[44px] px-3.5 py-2 rounded-xl bg-gray-50 hover:bg-rose-50 text-gray-700 hover:text-rose-600 border border-gray-200 hover:border-rose-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-all tap-feedback cursor-pointer shrink-0"
+                    title="Log Out"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span className="hidden sm:inline">Logout</span>
+                  </button>
                 </div>
+
+                {/* Swiggy / Zomato Clean Grouped Account Menu List */}
+                <div className="bg-white rounded-3xl border border-gray-100 shadow-xs overflow-hidden divide-y divide-gray-100">
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection('orders')}
+                    className="w-full p-4 sm:px-5 min-h-[72px] flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors text-left cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 group-hover:bg-emerald-100 transition-colors">
+                        <ShoppingBag className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-sm font-extrabold text-gray-900 block">
+                          Your Orders
+                        </span>
+                        <span className="text-xs text-gray-500 block truncate">
+                          Track live deliveries, view receipts &amp; repeat favorites
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-full">
+                        {orders.length}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection('payments')}
+                    className="w-full p-4 sm:px-5 min-h-[72px] flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors text-left cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 group-hover:bg-blue-100 transition-colors">
+                        <CreditCard className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-sm font-extrabold text-gray-900 block">
+                          Payments &amp; History
+                        </span>
+                        <span className="text-xs text-gray-500 block truncate">
+                          View UPI receipts, COD settlements &amp; transaction status
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs font-semibold text-gray-500 hidden sm:inline">
+                        UPI / Cash
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection('addresses')}
+                    className="w-full p-4 sm:px-5 min-h-[72px] flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors text-left cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0 group-hover:bg-amber-100 transition-colors">
+                        <MapPin className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-sm font-extrabold text-gray-900 block">
+                          Saved Addresses
+                        </span>
+                        <span className="text-xs text-gray-500 block truncate">
+                          Add, edit or switch Home, Hostel &amp; Work drop pins
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-full">
+                        {addresses.length} saved
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection('support')}
+                    className="w-full p-4 sm:px-5 min-h-[72px] flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors text-left cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-11 h-11 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center shrink-0 group-hover:bg-purple-100 transition-colors">
+                        <Headphones className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-sm font-extrabold text-gray-900 block">
+                          Help &amp; Support
+                        </span>
+                        <span className="text-xs text-gray-500 block truncate">
+                          Chat on WhatsApp, check support hours &amp; helpline
+                        </span>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+                  </button>
+                </div>
+              </>
+            ) : (
+              /* Focused Drill-Down Sub-View Back Header */
+              <div className="bg-white rounded-2xl px-4 py-3 border border-gray-100 shadow-xs flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setActiveSection(null)}
+                    aria-label="Back to Account"
+                    className="min-w-[44px] min-h-[44px] rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </button>
+                  <div className="min-w-0">
+                    <h1 className="text-base font-black text-gray-900 truncate">
+                      {activeSection === 'orders'
+                        ? 'Your Orders'
+                        : activeSection === 'payments'
+                        ? 'Payments & History'
+                        : activeSection === 'addresses'
+                        ? 'Saved Addresses'
+                        : 'Help & Support'}
+                    </h1>
+                    <p className="text-xs text-gray-500 truncate">
+                      {user.full_name} • Account
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection(null)}
+                  className="text-xs font-bold text-emerald-700 hover:text-emerald-800 px-3 py-2 rounded-xl hover:bg-emerald-50 cursor-pointer shrink-0"
+                >
+                  All Sections
+                </button>
               </div>
+            )}
 
-              {/* Logout Button */}
-              <button
-                onClick={logout}
-                aria-label="Log Out"
-                className="min-w-[44px] min-h-[44px] px-3 py-2 rounded-xl bg-gray-50 hover:bg-rose-50 text-gray-600 hover:text-rose-600 border border-gray-200 hover:border-rose-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-all tap-feedback cursor-pointer shrink-0"
-                title="Log Out"
-              >
-                <LogOut className="w-4 h-4" />
-                <span className="hidden sm:inline">Logout</span>
-              </button>
-            </div>
-
-            {/* Profile Navigation Tabs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 bg-gray-100 rounded-2xl">
-              <button
-                onClick={() => setActiveTab('orders')}
-                className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'orders'
-                    ? 'bg-white text-emerald-800 shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                <span>Orders ({orders.length})</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('payments')}
-                className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'payments'
-                    ? 'bg-white text-emerald-800 shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                <CreditCard className="w-3.5 h-3.5 shrink-0" />
-                <span>Payments</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('addresses')}
-                className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'addresses'
-                    ? 'bg-white text-emerald-800 shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                <MapPin className="w-3.5 h-3.5 shrink-0" />
-                <span>Addresses ({addresses.length})</span>
-              </button>
-
-              <button
-                onClick={() => setActiveTab('support')}
-                className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
-                  activeTab === 'support'
-                    ? 'bg-white text-emerald-800 shadow-xs'
-                    : 'text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                <MessageCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>Support</span>
-              </button>
-            </div>
-
-            {/* TAB CONTENT 1: MY ORDERS */}
-            {activeTab === 'orders' && (
-              <div className="space-y-4">
+            {/* DRILL-DOWN 1: MY ORDERS */}
+            {activeSection === 'orders' && (
+              <div className="space-y-4 animate-fadeIn">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-black text-gray-900">Recent Food Orders</h3>
+                  <h2 className="text-sm font-black text-gray-900">Recent Food Orders</h2>
                   <span className="text-xs text-gray-500">{orders.length} total</span>
                 </div>
 
@@ -548,10 +640,10 @@ export default function ProfilePage() {
                       Explore cafes and order fresh food right to your doorstep in Sagwara!
                     </p>
                     <Link
-                      href="/"
-                      className="inline-flex items-center gap-1.5 bg-emerald-600 text-white font-extrabold text-xs px-4 py-2 rounded-xl shadow-xs hover:bg-emerald-700 transition-colors"
+                      href="/menu"
+                      className="inline-flex items-center gap-1.5 bg-emerald-600 text-white font-extrabold text-xs px-5 py-2.5 min-h-[44px] rounded-xl shadow-xs hover:bg-emerald-700 transition-colors"
                     >
-                      Browse Cafes
+                      Browse Menu
                     </Link>
                   </div>
                 ) : (
@@ -596,13 +688,13 @@ export default function ProfilePage() {
                         </div>
 
                         {/* Date and Track Action */}
-                        <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400">
+                        <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
                           <span>{new Date(order.created_at).toLocaleDateString()}</span>
                           <Link
                             href={`/orders/${order.id}`}
-                            className="font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+                            className="font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 py-1"
                           >
-                            <span>Track &amp; View Details</span>
+                            <span>{order.status === 'delivered' ? 'View Receipt & Rate' : 'Track Live'}</span>
                             <ChevronRight className="w-3.5 h-3.5" />
                           </Link>
                         </div>
@@ -613,11 +705,11 @@ export default function ProfilePage() {
               </div>
             )}
 
-            {/* TAB CONTENT 2: PAYMENT HISTORY */}
-            {activeTab === 'payments' && (
-              <div className="space-y-4">
+            {/* DRILL-DOWN 2: PAYMENT HISTORY */}
+            {activeSection === 'payments' && (
+              <div className="space-y-4 animate-fadeIn">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-black text-gray-900">Payment &amp; Transaction History</h3>
+                  <h2 className="text-sm font-black text-gray-900">Transaction Receipts</h2>
                   <span className="text-xs text-gray-500">Direct UPI / Cash</span>
                 </div>
 
@@ -641,8 +733,8 @@ export default function ProfilePage() {
                             <h4 className="text-xs font-bold text-gray-900">
                               Order #{order.order_number}
                             </h4>
-                            <p className="text-[11px] text-gray-500">
-                              Method: {order.payment_method?.toUpperCase() || 'UPI'} •{' '}
+                            <p className="text-xs text-gray-500">
+                              {order.payment_method?.toUpperCase() || 'UPI'} •{' '}
                               {new Date(order.created_at).toLocaleDateString()}
                             </p>
                           </div>
@@ -663,8 +755,8 @@ export default function ProfilePage() {
               </div>
             )}
 
-            {/* TAB CONTENT 3: ADDRESSES */}
-            {activeTab === 'addresses' && (
+            {/* DRILL-DOWN 3: ADDRESSES */}
+            {activeSection === 'addresses' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
@@ -891,8 +983,16 @@ export default function ProfilePage() {
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                            <span className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-xs shrink-0">
-                              {addr.label === 'Home' ? '🏠' : addr.label === 'Work' ? '💼' : '📍'}
+                            <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                              {addr.label === 'Home' ? (
+                                <Home className="w-4 h-4" />
+                              ) : addr.label === 'Work' ? (
+                                <Briefcase className="w-4 h-4" />
+                              ) : addr.label === 'Hostel' ? (
+                                <GraduationCap className="w-4 h-4" />
+                              ) : (
+                                <MapPin className="w-4 h-4" />
+                              )}
                             </span>
                             <span className="text-xs font-black text-gray-900">{addr.label}</span>
                             {addr.is_default && (
@@ -965,12 +1065,12 @@ export default function ProfilePage() {
               </div>
             )}
 
-            {/* TAB CONTENT 4: HELP & SUPPORT */}
-            {activeTab === 'support' && (
-              <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-xs space-y-4">
+            {/* DRILL-DOWN 4: HELP & SUPPORT */}
+            {activeSection === 'support' && (
+              <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-xs space-y-4 animate-fadeIn">
                 <div className="text-center space-y-2">
                   <div className="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-2xl flex items-center justify-center mx-auto shadow-inner">
-                    <MessageCircle className="w-6 h-6" />
+                    <Headphones className="w-6 h-6" />
                   </div>
                   <h3 className="text-base font-black text-gray-900">
                     FoodLo Sagwara Customer Care
@@ -986,7 +1086,7 @@ export default function ProfilePage() {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full bg-[#25D366] hover:bg-[#20ba5a] text-white font-extrabold text-sm py-3 px-4 rounded-2xl shadow-md flex items-center justify-center gap-2 tap-feedback transition-all cursor-pointer"
+                  className="w-full min-h-[46px] bg-[#25D366] hover:bg-[#20ba5a] text-white font-extrabold text-sm py-3 px-4 rounded-2xl shadow-md flex items-center justify-center gap-2 tap-feedback transition-all cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4 fill-white" />
                   <span>Chat on WhatsApp (+91 {paymentConfig.supportWhatsApp?.slice(-10)})</span>
@@ -1000,11 +1100,10 @@ export default function ProfilePage() {
               </div>
             )}
 
-            {/* ========================================================= */}
-            {/* CLEAN BIFURCATION FOOTER: PARTNER ACCESS                   */}
-            {/* ========================================================= */}
-            <div className="pt-6 border-t border-gray-200 space-y-3">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 text-center">
+            {/* CLEAN PARTNER PORTAL LINKS (shown cleanly on main Account Hub) */}
+            {activeSection === null && (
+            <div className="pt-4 border-t border-gray-200 space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-500 text-center">
                 FoodLo Partner Portals
               </p>
 
@@ -1048,6 +1147,7 @@ export default function ProfilePage() {
                 </Link>
               </div>
             </div>
+            )}
           </div>
         )}
       </main>

@@ -66,7 +66,7 @@ export default function BottomNav() {
           }`}
         >
           <Home className="w-5 h-5" />
-          <span className="text-[11px] mt-0.5">Home</span>
+          <span className="text-xs mt-0.5">Home</span>
         </Link>
 
         {/* Menu */}
@@ -79,7 +79,7 @@ export default function BottomNav() {
           }`}
         >
           <UtensilsCrossed className="w-5 h-5" />
-          <span className="text-[11px] mt-0.5">Menu</span>
+          <span className="text-xs mt-0.5">Menu</span>
         </Link>
 
         {/* Cart */}
@@ -90,12 +90,12 @@ export default function BottomNav() {
           <div className="relative">
             <ShoppingBag className="w-5 h-5" />
             {totalItems > 0 && (
-              <span className="absolute -top-1.5 -right-2 bg-emerald-600 text-white text-[11px] font-bold min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center">
+              <span className="absolute -top-1.5 -right-2 bg-emerald-600 text-white text-xs font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center">
                 {totalItems}
               </span>
             )}
           </div>
-          <span className="text-[11px] mt-0.5">Cart</span>
+          <span className="text-xs mt-0.5">Cart</span>
         </button>
 
         {/* Orders */}
@@ -116,7 +116,7 @@ export default function BottomNav() {
               </span>
             )}
           </div>
-          <span className="text-[11px] mt-0.5">Orders</span>
+          <span className="text-xs mt-0.5">Orders</span>
         </Link>
 
         {/* Profile */}
@@ -129,8 +129,8 @@ export default function BottomNav() {
           }`}
         >
           <User className="w-5 h-5" />
-          <span className="text-[11px] mt-0.5">
-            {user ? 'Profile' : 'Sign In'}
+          <span className="text-xs mt-0.5">
+            {user ? 'Account' : 'Sign In'}
           </span>
         </Link>
       </div>

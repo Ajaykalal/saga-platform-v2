@@ -3,6 +3,8 @@
 import React, { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import Navbar from '@/components/Navbar'
+import VegBadge from '@/components/VegBadge'
+import { getCategoryIcon } from '@/lib/utils/categoryIcons'
 import {
   Search,
   Plus,
@@ -144,13 +146,14 @@ export default function MenuExplorerPage() {
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2 min-h-[42px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition-all tap-feedback cursor-pointer ${
+                  className={`px-3.5 py-2 min-h-[42px] rounded-full text-xs font-bold whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-all tap-feedback cursor-pointer ${
                     isActive
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'bg-white border border-gray-200 text-gray-600 hover:border-emerald-400 hover:text-emerald-700'
                   }`}
                 >
-                  {cat}
+                  {getCategoryIcon(cat, `w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-emerald-600'}`)}
+                  <span>{cat}</span>
                 </button>
               )
             })}
@@ -231,12 +234,8 @@ export default function MenuExplorerPage() {
                         isOutOfStock || isStoreClosed ? 'grayscale-[45%]' : ''
                       }`}
                     />
-                    <div className="absolute top-1.5 left-1.5 bg-white/95 p-1 rounded-xs">
-                      <div
-                        className={`w-2.5 h-2.5 rounded-full ${
-                          item.is_veg ? 'bg-emerald-600' : 'bg-red-600'
-                        }`}
-                      />
+                    <div className="absolute top-1.5 left-1.5">
+                      <VegBadge isVeg={item.is_veg} />
                     </div>
                   </div>
 

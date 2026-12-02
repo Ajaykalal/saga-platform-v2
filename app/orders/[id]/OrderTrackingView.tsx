@@ -298,7 +298,10 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
           </span>
           <h1 className="text-2xl font-black text-slate-900">
             {order.status === 'delivered' ? (
-              <span className="text-emerald-700">Order Delivered 🎉</span>
+              <span className="text-emerald-700 inline-flex items-center gap-2">
+                <span>Order Delivered</span>
+                <CheckCircle2 className="w-6 h-6 text-emerald-600" />
+              </span>
             ) : order.status === 'out_for_delivery' ? (
               <>
                 Arriving in <span className="text-emerald-600">8–12 mins</span>
@@ -446,11 +449,11 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                   </span>
                   <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded whitespace-nowrap shrink-0">
                     {foodRating === 5
-                      ? 'Hot & Fresh! 🌟'
+                      ? 'Hot & Fresh'
                       : foodRating === 4
-                      ? 'Great Taste 👌'
+                      ? 'Great Taste'
                       : foodRating === 3
-                      ? 'Good 👍'
+                      ? 'Good'
                       : 'Needs Care'}
                   </span>
                 </div>
@@ -482,7 +485,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                     2. Delivery Partner Service (Vikram Singh)
                   </span>
                   <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded whitespace-nowrap shrink-0">
-                    {riderRating === 5 ? 'Fast & Polite ⚡' : riderRating >= 4 ? 'Great Delivery 🛵' : 'Good Service'}
+                    {riderRating === 5 ? 'Fast & Polite' : riderRating >= 4 ? 'Great Delivery' : 'Good Service'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">

@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import Navbar from '@/components/Navbar'
+import VegBadge from '@/components/VegBadge'
 import {
   Star,
   Clock,
@@ -284,12 +285,8 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
                       />
 
                       {/* Veg indicator dot */}
-                      <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-xs p-1 rounded-sm border border-emerald-500/20 shadow-xs z-10">
-                        <div
-                          className={`w-3 h-3 rounded-full ring-2 ring-white ${
-                            item.is_veg ? 'bg-emerald-600' : 'bg-red-600'
-                          }`}
-                        />
+                      <div className="absolute top-3 right-3 z-10 shadow-xs">
+                        <VegBadge isVeg={item.is_veg} size="md" />
                       </div>
 
                       {/* Tags */}
