@@ -79,8 +79,8 @@ interface AuthContextType {
   role: UserRole
   isAuthenticated: boolean
   isPhoneRegistered: (phone: string) => boolean
-  registerWithPhonePin: (fullName: string, phone: string, pin: string) => Promise<{ success: boolean; message?: string }>
-  loginWithPhonePin: (phone: string, pin: string) => Promise<{ success: boolean; message?: string }>
+  registerWithPhonePin: (fullName: string, phone: string, pin: string, options?: { skipRedirect?: boolean }) => Promise<{ success: boolean; message?: string }>
+  loginWithPhonePin: (phone: string, pin: string, options?: { skipRedirect?: boolean }) => Promise<{ success: boolean; message?: string }>
   loginWithEmail: (email: string) => Promise<boolean>
   loginWithPhoneOtp: (phone: string, otp: string, fullName?: string) => Promise<boolean>
   loginAsDemoRole: (targetRole: UserRole) => void
@@ -153,11 +153,20 @@ interface UpsertableTable {
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
-  const [user, setUser] = useState<DemoUser | null>(DEMO_USERS.customer)
+  const [user, setUser] = useState<DemoUser | null>(null)
   const [hasHydrated, setHasHydrated] = useState(false)
 
   useEffect(() => {
     try {
+      const params = new URLSearchParams(window.location.search)
+      if (params.get('demo') === '1') {
+        const requestedRole = (params.get('role') as UserRole) || 'customer'
+        const demoUser = DEMO_USERS[requestedRole] || DEMO_USERS.customer
+        setUser(demoUser)
+        setHasHydrated(true)
+        return
+      }
+
       const isLoggedOut = localStorage.getItem(AUTH_LOGGED_OUT_KEY) === 'true'
       if (isLoggedOut) {
         setUser(null)
@@ -168,7 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(JSON.parse(stored))
       }
     } catch {
-      // keep default demo user on error
+      setUser(null)
     } finally {
       setHasHydrated(true)
     }
@@ -183,6 +192,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } else {
         localStorage.removeItem(AUTH_STORAGE_KEY)
       }
+      window.dispatchEvent(new Event('saga:address-updated'))
     } catch {
       // ignore
     }
@@ -239,7 +249,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const registerWithPhonePin = async (
     fullName: string,
     phone: string,
-    pin: string
+    pin: string,
+    options?: { skipRedirect?: boolean }
   ): Promise<{ success: boolean; message?: string }> => {
     const cleanPhone = phone.replace(/\D/g, '')
     if (cleanPhone.length < 10) {
@@ -306,13 +317,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setUser(newUser)
-    redirectForRole('customer')
+    if (!options?.skipRedirect) {
+      redirectForRole('customer')
+    }
     return { success: true }
   }
 
   const loginWithPhonePin = async (
     phone: string,
-    pin: string
+    pin: string,
+    options?: { skipRedirect?: boolean }
   ): Promise<{ success: boolean; message?: string }> => {
     const cleanPhone = phone.replace(/\D/g, '')
     if (cleanPhone.length < 10) {
@@ -329,7 +343,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const matchedDemo = Object.values(DEMO_USERS).find((u) => u.phone.includes(phoneSuffix))
     if (matchedDemo) {
       setUser(matchedDemo)
-      redirectForRole(matchedDemo.role)
+      if (!options?.skipRedirect) {
+        redirectForRole(matchedDemo.role)
+      }
       return { success: true }
     }
 
@@ -352,7 +368,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setUser(found)
-    redirectForRole(found.role)
+    if (!options?.skipRedirect) {
+      redirectForRole(found.role)
+    }
     return { success: true }
   }
 
@@ -504,6 +522,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const logout = () => {
+    const wasStaffPortal =
+      pathname.startsWith('/merchant') ||
+      pathname.startsWith('/rider') ||
+      pathname.startsWith('/admin')
     try {
       localStorage.setItem(AUTH_LOGGED_OUT_KEY, 'true')
       localStorage.removeItem(AUTH_STORAGE_KEY)
@@ -511,7 +533,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
     setUser(null)
-    router.push('/login')
+    if (wasStaffPortal) {
+      router.push('/login?partner=1')
+    } else if (pathname !== '/profile') {
+      router.push('/profile')
+    }
   }
 
   return (

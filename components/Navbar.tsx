@@ -39,20 +39,20 @@ export default function Navbar({
 
   // Determine customer profile or staff portal link
   const portalInfo = React.useMemo(() => {
-    if (!user) return { href: '/profile', label: 'Sign In', icon: User }
+    if (!user) return { href: '/profile', label: 'Account', icon: User }
     if (user.role === 'cafe_owner') return { href: '/merchant', label: 'Merchant POS', icon: Store }
     if (user.role === 'rider') return { href: '/rider', label: 'Rider App', icon: Bike }
     if (user.role === 'admin') return { href: '/admin', label: 'Admin Panel', icon: Shield }
-    return { href: '/profile', label: 'Profile', icon: User }
+    return { href: '/profile', label: 'Account', icon: User }
   }, [user])
 
   const PortalIcon = portalInfo.icon
 
   return (
-    <header className="sticky top-0 left-0 w-full z-40 bg-white/85 backdrop-blur-md border-b border-gray-100 shadow-xs transition-all">
-      <div className="max-w-5xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3 w-full">
+    <header className="sticky top-0 left-0 w-full max-w-full overflow-x-clip z-40 bg-white/95 backdrop-blur-md border-b border-gray-100 shadow-xs transition-all">
+      <div className="max-w-5xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3 w-full">
         {/* Brand or Back */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
           {showBack && (
             <Link
               href="/"
@@ -75,24 +75,24 @@ export default function Navbar({
             </Link>
           )}
 
-          <Link href={isMerchantPortal ? '/merchant' : '/'} className="flex items-center gap-2 group min-w-0">
+          <Link href={isMerchantPortal ? '/merchant' : '/'} className="flex items-center gap-2 group min-w-0 py-1 min-h-[40px]">
             <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs group-hover:bg-emerald-700 transition-colors shrink-0">
               <Utensils className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="font-extrabold text-base sm:text-lg tracking-tight text-gray-900 leading-tight truncate max-w-[140px] xs:max-w-[175px] sm:max-w-[240px]">
+              <span className="font-extrabold text-sm sm:text-lg tracking-tight text-gray-900 leading-tight truncate max-w-[115px] sm:max-w-[240px]">
                 {cafeName ? cafeName : 'FoodLo'}
               </span>
-              <span className="text-[11px] font-medium text-emerald-600 flex items-center gap-1 truncate max-w-[140px] xs:max-w-[175px] sm:max-w-none">
-                <MapPin className="w-3 h-3 text-emerald-500 shrink-0" />
-                {isMerchantPortal ? 'Partner Kitchen POS • Sagwara' : 'Sagwara'}
+              <span className="text-xs font-medium text-emerald-600 flex items-center gap-1 truncate max-w-[140px] sm:max-w-none">
+                <MapPin className="w-3 h-3 text-emerald-500 shrink-0 hidden sm:inline" />
+                <span>{isMerchantPortal ? 'Kitchen POS' : 'Sagwara'}</span>
               </span>
             </div>
           </Link>
         </div>
 
         {/* Right Status & Actions */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0 max-w-[62%] sm:max-w-none">
           {/* Desktop Quick Nav Links (BottomNav is hidden on desktop) */}
           {!isMerchantPortal && (
             <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-1 mr-1">
@@ -129,18 +129,26 @@ export default function Navbar({
             </nav>
           )}
 
-          {/* Active Delivery Address Pill (Customer views only — hidden on Merchant POS) */}
+          {/* Active Delivery Address Pill (Hidden on mobile sub-pages with showBack so cafe name stays legible) */}
           {!isMerchantPortal && (
             <button
               type="button"
               onClick={() => setIsAddressModalOpen(true)}
-              className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[38px] rounded-full bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 transition-all text-xs font-semibold cursor-pointer max-w-[150px] xs:max-w-[180px] sm:max-w-[230px] truncate"
+              className={`${
+                showBack ? 'hidden sm:flex' : 'flex'
+              } items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[40px] rounded-full bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 transition-all text-xs font-semibold cursor-pointer min-w-0 max-w-[155px] sm:max-w-[230px]`}
               title="Change Delivery Address"
             >
               <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
               <span className="truncate text-xs">
-                <strong className="text-slate-900">{activeAddress?.label || 'Deliver'}:</strong>{' '}
-                {activeAddress?.area_street?.split(',')[0] || 'Sagwara'}
+                {activeAddress ? (
+                  <>
+                    <strong className="text-slate-900">{activeAddress.label}:</strong>{' '}
+                    {activeAddress.area_street?.split(',')[0] || 'Sagwara'}
+                  </>
+                ) : (
+                  <strong className="text-slate-900">Set Location</strong>
+                )}
               </span>
               <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
             </button>
@@ -150,7 +158,7 @@ export default function Navbar({
           {isMerchantPortal && (
             <Link
               href="/"
-              className="flex items-center gap-1 px-3 py-1.5 min-h-[38px] rounded-full bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 transition-all text-xs font-bold whitespace-nowrap"
+              className="flex items-center gap-1 px-3 py-1.5 min-h-[40px] rounded-full bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 transition-all text-xs font-bold whitespace-nowrap shrink-0"
             >
               <span>Customer App</span>
             </Link>
@@ -173,7 +181,7 @@ export default function Navbar({
             )}
           </div>
 
-          {/* Role Portal / Profile Link */}
+          {/* Role Portal / Account Link */}
           <Link
             href={portalInfo.href}
             className="flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] px-2.5 sm:px-3 py-1.5 rounded-full bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 hover:border-emerald-200 transition-all text-xs font-bold tap-feedback shrink-0"
@@ -184,17 +192,17 @@ export default function Navbar({
             <span className="hidden md:inline">{portalInfo.label}</span>
           </Link>
 
-          {/* Cart Trigger (Customer views only) */}
+          {/* Desktop Cart Trigger (Mobile uses BottomNav + FloatingCartBar to avoid cramped 375px header) */}
           {!isMerchantPortal && (
             <button
               onClick={openCart}
-              className="relative flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-full bg-gray-50 hover:bg-emerald-50 hover:text-emerald-700 border border-gray-200 hover:border-emerald-200 transition-all tap-feedback cursor-pointer shrink-0"
+              className="relative hidden sm:flex items-center justify-center gap-1.5 min-w-[40px] min-h-[40px] px-3.5 py-1.5 rounded-full bg-gray-50 hover:bg-emerald-50 hover:text-emerald-700 border border-gray-200 hover:border-emerald-200 transition-all tap-feedback cursor-pointer shrink-0"
               aria-label="View Cart"
             >
               <div className="relative">
                 <ShoppingBag className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600" />
                 {totalItems > 0 && (
-                  <span className="absolute -top-2 -right-2 bg-emerald-600 text-white text-[11px] font-bold w-4 h-4 rounded-full flex items-center justify-center animate-scaleIn">
+                  <span className="absolute -top-2 -right-2 bg-emerald-600 text-white text-xs font-bold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center animate-scaleIn">
                     {totalItems}
                   </span>
                 )}

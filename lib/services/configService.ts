@@ -45,21 +45,19 @@ export const DEFAULT_HERO_BANNERS: HeroFeatureBanner[] = [
   {
     id: 'hero-sagwara-express',
     enabled: true,
-    badge: 'FoodLo Express Delivery',
-    title: "Sagwara's Favorite Cafes & Street Bites",
-    subtitle:
-      "Direct express delivery from Sagwara's top cafes, thali points, and street corners with live GPS tracking.",
-    ctaLabel: 'Explore Full Menu',
+    badge: 'Sagwara Express',
+    title: "Sagwara's Top Cafes & Street Bites",
+    subtitle: 'Fresh pizzas, thalis & snacks at dine-in prices.',
+    ctaLabel: 'Explore Menu',
     ctaHref: '/menu',
     theme: 'emerald',
   },
   {
     id: 'hero-foodlo50-offer',
     enabled: true,
-    badge: 'Student Saver Deal',
-    title: 'Flat ₹50 OFF on Orders Above ₹250',
-    subtitle:
-      'Use promo code FOODLO50 in Cart for instant savings on pizzas, thalis, chaat & cold coffee.',
+    badge: 'Student Deal',
+    title: 'Flat ₹50 OFF on Orders ₹250+',
+    subtitle: 'Apply code FOODLO50 in Cart for instant savings.',
     ctaLabel: 'Order with FOODLO50',
     ctaHref: '/menu',
     promoCode: 'FOODLO50',

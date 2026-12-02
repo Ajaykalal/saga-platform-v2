@@ -122,32 +122,64 @@ export const INITIAL_USER_ADDRESSES: UserAddress[] = [
   },
 ]
 
-export function getStoredAddresses(): UserAddress[] {
-  if (typeof window === 'undefined') return INITIAL_USER_ADDRESSES
+const DEMO_CUSTOMER_ID = '88888888-8888-4888-a888-888888888888'
+
+function getAddressOwnerId(): string {
+  if (typeof window === 'undefined') return 'guest'
   try {
-    const raw = localStorage.getItem(ADDRESS_STORAGE_KEY)
+    const rawAuth = localStorage.getItem('saga_auth_user_v2')
+    if (rawAuth) {
+      const parsed = JSON.parse(rawAuth) as { id?: string }
+      if (parsed?.id) return parsed.id
+    }
+  } catch {
+    // ignore
+  }
+  return 'guest'
+}
+
+function getScopedAddressesKey(ownerId: string): string {
+  return `${ADDRESS_STORAGE_KEY}_${ownerId}`
+}
+
+function getScopedActiveKey(ownerId: string): string {
+  return `${ACTIVE_ADDRESS_KEY}_${ownerId}`
+}
+
+export function getStoredAddresses(): UserAddress[] {
+  if (typeof window === 'undefined') return []
+  const ownerId = getAddressOwnerId()
+  const key = getScopedAddressesKey(ownerId)
+  try {
+    const raw = localStorage.getItem(key)
     if (raw) {
       const parsed = JSON.parse(raw) as UserAddress[]
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed
+      if (Array.isArray(parsed)) return parsed
     }
   } catch {
     // fallback
   }
-  // Initialize with seed addresses
-  try {
-    localStorage.setItem(ADDRESS_STORAGE_KEY, JSON.stringify(INITIAL_USER_ADDRESSES))
-  } catch {
-    // ignore
+
+  // Only pre-seed demo addresses for the built-in demo customer account — never for cold guests or new signups
+  if (ownerId === DEMO_CUSTOMER_ID) {
+    try {
+      localStorage.setItem(key, JSON.stringify(INITIAL_USER_ADDRESSES))
+    } catch {
+      // ignore
+    }
+    return INITIAL_USER_ADDRESSES
   }
-  return INITIAL_USER_ADDRESSES
+  return []
 }
 
-export function getActiveAddress(): UserAddress {
+export function getActiveAddress(): UserAddress | null {
   const addresses = getStoredAddresses()
+  if (addresses.length === 0) return null
   if (typeof window === 'undefined') return addresses[0]
 
+  const ownerId = getAddressOwnerId()
   try {
-    const activeId = localStorage.getItem(ACTIVE_ADDRESS_KEY)
+    const activeId = localStorage.getItem(getScopedActiveKey(ownerId))
     if (activeId) {
       const found = addresses.find((a) => a.id === activeId)
       if (found) return found
@@ -157,8 +189,7 @@ export function getActiveAddress(): UserAddress {
   }
 
   // Fallback to default address or first address
-  const defaultAddr = addresses.find((a) => a.is_default) || addresses[0]
-  return defaultAddr
+  return addresses.find((a) => a.is_default) || addresses[0]
 }
 
 export function setActiveAddress(addressId: string): UserAddress | null {
@@ -166,9 +197,10 @@ export function setActiveAddress(addressId: string): UserAddress | null {
   const found = addresses.find((a) => a.id === addressId)
   if (!found) return null
 
+  const ownerId = getAddressOwnerId()
   if (typeof window !== 'undefined') {
     try {
-      localStorage.setItem(ACTIVE_ADDRESS_KEY, addressId)
+      localStorage.setItem(getScopedActiveKey(ownerId), addressId)
       window.dispatchEvent(
         new CustomEvent(SAGA_ADDRESS_EVENT, { detail: { activeAddress: found } })
       )
@@ -182,6 +214,7 @@ export function setActiveAddress(addressId: string): UserAddress | null {
 export function saveUserAddress(
   payload: Omit<UserAddress, 'id' | 'created_at'> & { id?: string }
 ): UserAddress {
+  const ownerId = getAddressOwnerId()
   const addresses = getStoredAddresses()
   const isEditing = Boolean(payload.id)
   const id = payload.id || `addr-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`
@@ -192,6 +225,7 @@ export function saveUserAddress(
   if (isEditing) {
     savedAddress = {
       ...payload,
+      user_id: payload.user_id || ownerId,
       id,
       created_at: new Date().toISOString(),
     }
@@ -202,11 +236,13 @@ export function saveUserAddress(
   } else {
     savedAddress = {
       ...payload,
+      user_id: payload.user_id || ownerId,
       id,
       created_at: new Date().toISOString(),
     }
     // If set as default, remove default from others
-    if (payload.is_default) {
+    if (payload.is_default || addresses.length === 0) {
+      savedAddress.is_default = true
       updatedAddresses = [
         savedAddress,
         ...addresses.map((a) => ({ ...a, is_default: false })),
@@ -218,8 +254,8 @@ export function saveUserAddress(
 
   if (typeof window !== 'undefined') {
     try {
-      localStorage.setItem(ADDRESS_STORAGE_KEY, JSON.stringify(updatedAddresses))
-      localStorage.setItem(ACTIVE_ADDRESS_KEY, savedAddress.id)
+      localStorage.setItem(getScopedAddressesKey(ownerId), JSON.stringify(updatedAddresses))
+      localStorage.setItem(getScopedActiveKey(ownerId), savedAddress.id)
       window.dispatchEvent(
         new CustomEvent(SAGA_ADDRESS_EVENT, { detail: { activeAddress: savedAddress } })
       )
@@ -235,20 +271,22 @@ export function saveUserAddress(
 }
 
 export function deleteUserAddress(addressId: string): boolean {
+  const ownerId = getAddressOwnerId()
   const addresses = getStoredAddresses()
   const filtered = addresses.filter((a) => a.id !== addressId)
 
   if (filtered.length === 0) {
-    // Keep at least one address
+    // Keep at least one address once saved
     return false
   }
 
   if (typeof window !== 'undefined') {
     try {
-      localStorage.setItem(ADDRESS_STORAGE_KEY, JSON.stringify(filtered))
-      const currentActiveId = localStorage.getItem(ACTIVE_ADDRESS_KEY)
+      localStorage.setItem(getScopedAddressesKey(ownerId), JSON.stringify(filtered))
+      const activeKey = getScopedActiveKey(ownerId)
+      const currentActiveId = localStorage.getItem(activeKey)
       if (currentActiveId === addressId) {
-        localStorage.setItem(ACTIVE_ADDRESS_KEY, filtered[0].id)
+        localStorage.setItem(activeKey, filtered[0].id)
       }
       window.dispatchEvent(new CustomEvent(SAGA_ADDRESS_EVENT))
     } catch {

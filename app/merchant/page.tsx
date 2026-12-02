@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import Navbar from '@/components/Navbar'
+import PortalAuthGate from '@/components/PortalAuthGate'
 import {
   Store,
   Clock,
@@ -73,6 +74,18 @@ import {
 import type { Cafe, MenuItem, Order, OrderStatus, Wallet, WalletTransaction } from '@/lib/supabase/types'
 
 export default function MerchantPage() {
+  return (
+    <PortalAuthGate
+      allowedRoles={['cafe_owner', 'admin', 'platform']}
+      portalTitle="Merchant Kitchen POS"
+      portalSubtitle="Sign in with your partner mobile & PIN to manage live cafe orders."
+    >
+      <MerchantDashboard />
+    </PortalAuthGate>
+  )
+}
+
+function MerchantDashboard() {
   // Target cafe: SSR-safe default, hydrated from localStorage on mount
   const [cafe, setCafe] = useState<Cafe>(
     () => SEED_CAFES.find((c) => c.slug === 'meesaavi-cafe') || SEED_CAFES[0]
@@ -289,13 +302,9 @@ export default function MerchantPage() {
   }, [soundAlertEnabled, cafe.id, filterScope])
 
   const handleExportSalesCsv = () => {
-    if (!dynamicConfig.allowMerchantCsvExport) {
-      setShowProFeatureModal(true)
-      return
-    }
     exportDailySalesCsv(displayOrders, cafe.name)
     sounds.playNotificationChime()
-    showToast(`📥 Daily Sales & Tax CSV exported for ${cafe.name}!`)
+    showToast(`Daily Sales CSV exported for ${cafe.name}.`)
   }
 
   const handleCreateMerchantCoupon = (e: React.FormEvent) => {
@@ -612,17 +621,17 @@ export default function MerchantPage() {
             <button
               type="button"
               onClick={() => sounds.playKitchenBellAlert()}
-              className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 min-h-[40px] rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Test Kitchen POS Alert Sound"
             >
-              <Bell className="w-3.5 h-3.5 text-emerald-600 animate-bounce" />
+              <Bell className="w-3.5 h-3.5 text-emerald-600" />
               <span>Test Bell</span>
             </button>
 
             {/* Open / Closed Toggle */}
             <button
               onClick={handleToggleStoreStatus}
-              className={`px-4 py-2.5 rounded-2xl font-bold text-xs flex items-center gap-2 transition-all tap-feedback cursor-pointer shadow-xs ${
+              className={`px-4 py-2 min-h-[40px] rounded-2xl font-bold text-xs flex items-center gap-2 transition-all tap-feedback cursor-pointer shadow-xs ${
                 isOpen
                   ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/20'
                   : 'bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700'
@@ -635,12 +644,12 @@ export default function MerchantPage() {
           </div>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="relative w-full overflow-hidden">
-          <div className="flex gap-1.5 overflow-x-auto hide-scrollbar scroll-smooth bg-white p-1.5 rounded-2xl border border-gray-200/80 shadow-2xs pr-8 sm:pr-1.5">
+        {/* Tab Navigation — wraps cleanly on 375px mobile so zero tabs clip mid-word */}
+        <div className="w-full">
+          <div className="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border border-gray-200/80 shadow-2xs">
             <button
               onClick={() => setActiveTab('pos')}
-              className={`flex-1 min-w-fit shrink-0 py-2.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-w-fit shrink-0 min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'pos'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-gray-600 hover:text-emerald-700'
@@ -652,7 +661,7 @@ export default function MerchantPage() {
 
             <button
               onClick={() => setActiveTab('kyc')}
-              className={`flex-1 min-w-fit shrink-0 py-2.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-w-fit shrink-0 min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'kyc'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-gray-600 hover:text-emerald-700'
@@ -664,7 +673,7 @@ export default function MerchantPage() {
 
             <button
               onClick={() => setActiveTab('menu')}
-              className={`flex-1 min-w-fit shrink-0 py-2.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-w-fit shrink-0 min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'menu'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-gray-600 hover:text-emerald-700'
@@ -676,7 +685,7 @@ export default function MerchantPage() {
 
             <button
               onClick={() => setActiveTab('wallet')}
-              className={`flex-1 min-w-fit shrink-0 py-2.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-w-fit shrink-0 min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'wallet'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-gray-600 hover:text-emerald-700'
@@ -688,7 +697,7 @@ export default function MerchantPage() {
 
             <button
               onClick={() => setActiveTab('promos')}
-              className={`flex-1 min-w-fit shrink-0 py-2.5 px-3.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-w-fit shrink-0 min-h-[40px] py-2 px-3 rounded-xl text-xs font-bold whitespace-nowrap transition-all tap-feedback cursor-pointer flex items-center justify-center gap-1.5 ${
                 activeTab === 'promos'
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-gray-600 hover:text-emerald-700'
@@ -698,8 +707,6 @@ export default function MerchantPage() {
               <span>Offers ({coupons.filter((c) => !c.cafeId || c.cafeId === cafe.id).length})</span>
             </button>
           </div>
-          {/* Subtle Right Edge Fade Indicator to signify horizontal swipe on mobile */}
-          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-white to-transparent sm:hidden rounded-r-2xl" />
         </div>
 
         {/* TAB 1: LIVE ORDERS POS & KDS */}
@@ -740,28 +747,11 @@ export default function MerchantPage() {
                 <button
                   type="button"
                   onClick={handleExportSalesCsv}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
-                    dynamicConfig.allowMerchantCsvExport
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
-                  }`}
-                  title={
-                    dynamicConfig.allowMerchantCsvExport
-                      ? 'Download Daily Sales Sheet for Bookkeeping & GST'
-                      : 'Pro Feature: Contact FoodLo Admin to unlock'
-                  }
+                  className="px-3.5 py-2 min-h-[40px] rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs"
+                  title="Download Daily Sales Sheet for Bookkeeping & GST"
                 >
-                  {dynamicConfig.allowMerchantCsvExport ? (
-                    <Download className="w-3.5 h-3.5" />
-                  ) : (
-                    <Lock className="w-3.5 h-3.5 text-amber-600" />
-                  )}
+                  <Download className="w-3.5 h-3.5" />
                   <span>Export Daily Sales (CSV)</span>
-                  {!dynamicConfig.allowMerchantCsvExport && (
-                    <span className="text-[11px] bg-amber-100 text-amber-800 font-extrabold px-1.5 py-0.5 rounded-full uppercase">
-                      PRO
-                    </span>
-                  )}
                 </button>
               </div>
             </div>

@@ -20,6 +20,7 @@ interface LiveDeliveryMapProps {
   customerCoordinates?: { lat: number; lng: number }
   orderStatus: string
   riderName?: string
+  distanceKm?: number
 }
 
 export default function LiveDeliveryMap({
@@ -29,6 +30,7 @@ export default function LiveDeliveryMap({
   customerCoordinates = { lat: 23.6821, lng: 74.0215 }, // Sagwara Punarvas Colony
   orderStatus,
   riderName = 'Vikram Singh',
+  distanceKm = 1.8,
 }: LiveDeliveryMapProps) {
   // Rider progress along the route (0 to 1)
   const [progress, setProgress] = useState<number>(() => {
@@ -36,16 +38,14 @@ export default function LiveDeliveryMap({
     if (orderStatus === 'out_for_delivery') return 0.65
     return 0.05
   })
-  const [zoomLevel, setZoomLevel] = useState<number>(1)
-  const [mapMode, setMapMode] = useState<'streets' | 'satellite'>('streets')
 
-  // Smooth movement animation simulating real-time GPS tracking when en route
+  // Smooth movement animation along delivery route when en route
   useEffect(() => {
     if (orderStatus !== 'out_for_delivery') return
 
     const interval = setInterval(() => {
       setProgress((prev) => {
-        if (prev >= 0.95) return 0.25 // Loop route simulation
+        if (prev >= 0.95) return 0.25
         return Number((prev + 0.008).toFixed(4))
       })
     }, 800)
@@ -83,21 +83,31 @@ export default function LiveDeliveryMap({
   // Free Google Maps Direction URL (requires ZERO api keys or billing)
   const googleMapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${cafeCoordinates.lat},${cafeCoordinates.lng}&destination=${customerCoordinates.lat},${customerCoordinates.lng}&travelmode=two_wheeler`
 
+  const statusBadgeText =
+    orderStatus === 'out_for_delivery'
+      ? 'Out for Delivery'
+      : orderStatus === 'ready_for_pickup'
+      ? 'Ready for Pickup'
+      : orderStatus === 'preparing' || orderStatus === 'confirmed'
+      ? 'Kitchen Preparing'
+      : orderStatus === 'delivered'
+      ? 'Delivered'
+      : 'Order Placed'
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs relative">
-      {/* Top Map Action Bar */}
-      <div className="p-3 bg-white/95 backdrop-blur-md border-b border-slate-100 flex items-center justify-between gap-2 z-10 relative">
+      {/* Top Route Header */}
+      <div className="p-3 bg-white border-b border-slate-100 flex items-center justify-between gap-2 z-10 relative">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
-          <span className="text-xs font-black text-slate-800 flex items-center gap-1 whitespace-nowrap">
-            <Compass className="w-3.5 h-3.5 text-emerald-600 shrink-0" /> Live GPS
+          {orderStatus !== 'delivered' && (
+            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
+          )}
+          <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1 whitespace-nowrap">
+            <Compass className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span>{orderStatus === 'delivered' ? 'Delivery Route' : 'Sagwara Route'}</span>
           </span>
-          <span className="text-[11px] bg-emerald-50 text-emerald-800 font-bold px-2 py-0.5 rounded-full whitespace-nowrap truncate">
-            {orderStatus === 'out_for_delivery'
-              ? 'En Route (~8m)'
-              : orderStatus === 'delivered'
-              ? 'Delivered'
-              : 'Preparing'}
+          <span className="text-xs bg-emerald-50 text-emerald-800 font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap truncate">
+            {statusBadgeText}
           </span>
         </div>
 
@@ -106,24 +116,16 @@ export default function LiveDeliveryMap({
           href={googleMapsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 min-h-[38px] rounded-xl border border-emerald-200 transition-colors flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0"
-          title="Open directions in Google Maps free app"
+          className="text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 min-h-[40px] rounded-xl border border-emerald-200 transition-colors flex items-center gap-1.5 shadow-2xs whitespace-nowrap shrink-0"
+          title="Open directions in Google Maps"
         >
           <span>Google Maps</span>
           <ExternalLink className="w-3.5 h-3.5" />
         </a>
       </div>
 
-      {/* Interactive Map Visual Area */}
-      <div
-        className={`relative w-full h-64 select-none overflow-hidden transition-all duration-300 ${
-          mapMode === 'satellite' ? 'bg-slate-900' : 'bg-[#F2F4F8]'
-        }`}
-        style={{
-          transform: `scale(${zoomLevel})`,
-          transformOrigin: 'center center',
-        }}
-      >
+      {/* Route Map Visual Area */}
+      <div className="relative w-full h-56 select-none overflow-hidden bg-[#F2F4F8]">
         {/* Street Grid Graphic Underlay */}
         <svg
           className="absolute inset-0 w-full h-full"
@@ -141,7 +143,7 @@ export default function LiveDeliveryMap({
               <path
                 d="M 10 0 L 0 0 0 10"
                 fill="none"
-                stroke={mapMode === 'satellite' ? '#1E293B' : '#E2E8F0'}
+                stroke="#E2E8F0"
                 strokeWidth="0.5"
               />
             </pattern>
@@ -228,54 +230,35 @@ export default function LiveDeliveryMap({
         )}
       </div>
 
-      {/* Map Control Buttons (Overlay — bottom-right away from Drop Location pin) */}
-      <div className="absolute right-3 bottom-16 z-30 flex flex-col gap-1.5">
-        <button
-          onClick={() => setZoomLevel((z) => Math.min(z + 0.15, 1.3))}
-          className="w-8 h-8 rounded-xl bg-white/95 backdrop-blur-md shadow-md border border-slate-200 text-slate-700 flex items-center justify-center hover:bg-slate-50 cursor-pointer"
-          aria-label="Zoom In"
-        >
-          <ZoomIn className="w-4 h-4" />
-        </button>
-        <button
-          onClick={() => setZoomLevel((z) => Math.max(z - 0.15, 0.9))}
-          className="w-8 h-8 rounded-xl bg-white/95 backdrop-blur-md shadow-md border border-slate-200 text-slate-700 flex items-center justify-center hover:bg-slate-50 cursor-pointer"
-          aria-label="Zoom Out"
-        >
-          <ZoomOut className="w-4 h-4" />
-        </button>
-        <button
-          onClick={() => {
-            setZoomLevel(1)
-            setMapMode((m) => (m === 'streets' ? 'satellite' : 'streets'))
-          }}
-          className="w-8 h-8 rounded-xl bg-white/95 backdrop-blur-md shadow-md border border-slate-200 text-slate-700 flex items-center justify-center hover:bg-slate-50 cursor-pointer"
-          aria-label="Toggle Map View"
-          title="Toggle view"
-        >
-          <Layers className="w-4 h-4 text-emerald-600" />
-        </button>
-      </div>
-
       {/* Bottom Dispatch Route Details */}
-      <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center">
+      <div className="p-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs gap-2">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center shrink-0">
             <Bike className="w-4 h-4" />
           </div>
-          <div>
-            <span className="font-extrabold text-slate-900 block leading-tight">
-              {riderName}
+          <div className="min-w-0">
+            <span className="font-extrabold text-slate-900 block leading-tight truncate">
+              {orderStatus === 'placed' || orderStatus === 'preparing'
+                ? 'FoodLo Student Delivery Partner'
+                : riderName}
             </span>
-            <span className="text-[11px] text-slate-500">
-              Hero Electric Scooter • Eco-Dispatch (Zero Emissions)
+            <span className="text-xs text-slate-500 block truncate">
+              {orderStatus === 'delivered'
+                ? 'Delivered safely to your location'
+                : 'Sagwara local express delivery'}
             </span>
           </div>
         </div>
 
-        <div className="text-right">
-          <span className="text-emerald-700 font-black text-sm block">1.2 km</span>
-          <span className="text-xs text-slate-400">~8 min arrival</span>
+        <div className="text-right shrink-0">
+          <span className="text-emerald-700 font-black text-sm block">{distanceKm.toFixed(1)} km</span>
+          <span className="text-xs text-slate-500">
+            {orderStatus === 'delivered'
+              ? 'Completed'
+              : orderStatus === 'out_for_delivery'
+              ? '~8–12 mins'
+              : '~20–25 mins'}
+          </span>
         </div>
       </div>
     </div>

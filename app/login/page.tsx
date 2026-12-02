@@ -30,13 +30,28 @@ export default function LoginPage() {
   } = useAuth()
 
   const [authMethod, setAuthMethod] = useState<'pin' | 'demo' | 'email'>('pin')
+  const [showDemoTab, setShowDemoTab] = useState(false)
   const [isRegisterMode, setIsRegisterMode] = useState(false)
-  const [phoneNumber, setPhoneNumber] = useState('9900012345')
+  const [phoneNumber, setPhoneNumber] = useState('')
   const [fullName, setFullName] = useState('')
   const [pin, setPin] = useState('')
   const [showPin, setShowPin] = useState(false)
-  const [email, setEmail] = useState('owner.sagwara@foodlo.in')
-  const [password, setPassword] = useState('••••••••')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+
+  React.useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search)
+      if (params.get('demo') === '1') {
+        setShowDemoTab(true)
+      }
+      if (params.get('partner') === '1') {
+        setAuthMethod('email')
+      }
+    } catch {
+      // ignore
+    }
+  }, [])
   const [isLoading, setIsLoading] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
@@ -106,52 +121,54 @@ export default function LoginPage() {
             <Utensils className="w-7 h-7" />
           </Link>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-gray-900 tracking-tight">
-            FoodLo Platform
+            FoodLo Sagwara
           </h1>
           <p className="text-xs sm:text-sm text-gray-500">
-            Sagwara&apos;s Local Food Delivery &amp; Multi-Storefront Network
+            Sign in with your mobile number or partner account
           </p>
         </div>
 
         {/* Card Container */}
         <div className="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 border border-gray-200/80 shadow-[0px_4px_25px_rgba(0,0,0,0.06)] space-y-6">
           {/* Method Tabs */}
-          <div className="grid grid-cols-3 bg-gray-100/80 p-1 rounded-2xl text-xs font-bold text-gray-600">
+          <div className={`grid ${showDemoTab ? 'grid-cols-3' : 'grid-cols-2'} bg-gray-100/80 p-1 rounded-2xl text-xs font-bold text-gray-600`}>
             <button
               onClick={() => {
                 setAuthMethod('pin')
                 setErrorMsg('')
                 setSuccessMsg('')
               }}
-              className={`py-2 rounded-xl transition-all tap-feedback cursor-pointer ${
+              className={`min-h-[40px] py-2 rounded-xl transition-all tap-feedback cursor-pointer ${
                 authMethod === 'pin' ? 'bg-white text-emerald-700 shadow-xs' : 'hover:text-gray-900'
               }`}
             >
-              Phone &amp; PIN
+              Mobile &amp; PIN
             </button>
-            <button
-              onClick={() => {
-                setAuthMethod('demo')
-                setErrorMsg('')
-                setSuccessMsg('')
-              }}
-              className={`py-2 rounded-xl transition-all tap-feedback cursor-pointer ${
-                authMethod === 'demo' ? 'bg-emerald-600 text-white shadow-xs' : 'hover:text-emerald-700'
-              }`}
-            >
-              1-Click Demo
-            </button>
+            {showDemoTab && (
+              <button
+                onClick={() => {
+                  setAuthMethod('demo')
+                  setErrorMsg('')
+                  setSuccessMsg('')
+                }}
+                className={`min-h-[40px] py-2 rounded-xl transition-all tap-feedback cursor-pointer ${
+                  authMethod === 'demo' ? 'bg-emerald-600 text-white shadow-xs' : 'hover:text-emerald-700'
+                }`}
+              >
+                Demo Switch
+              </button>
+            )}
             <button
               onClick={() => {
                 setAuthMethod('email')
                 setErrorMsg('')
                 setSuccessMsg('')
               }}
-              className={`py-2 rounded-xl transition-all tap-feedback cursor-pointer ${
+              className={`min-h-[40px] py-2 rounded-xl transition-all tap-feedback cursor-pointer ${
                 authMethod === 'email' ? 'bg-white text-emerald-700 shadow-xs' : 'hover:text-gray-900'
               }`}
             >
-              Staff Email
+              Partner Email
             </button>
           </div>
 
@@ -180,9 +197,8 @@ export default function LoginPage() {
                     setPin('')
                     setErrorMsg('')
                     setSuccessMsg('')
-                    if (!phoneNumber) setPhoneNumber('9900012345')
                   }}
-                  className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
+                  className={`flex-1 min-h-[40px] py-2 rounded-lg transition-all cursor-pointer ${
                     !isRegisterMode
                       ? 'bg-white text-emerald-800 shadow-2xs font-black'
                       : 'text-slate-500 hover:text-slate-800'
@@ -197,15 +213,14 @@ export default function LoginPage() {
                     setPin('')
                     setErrorMsg('')
                     setSuccessMsg('')
-                    if (phoneNumber === '9900012345') setPhoneNumber('')
                   }}
-                  className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
+                  className={`flex-1 min-h-[40px] py-2 rounded-lg transition-all cursor-pointer ${
                     isRegisterMode
                       ? 'bg-white text-emerald-800 shadow-2xs font-black'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  New Customer Sign-Up
+                  New Account
                 </button>
               </div>
 
@@ -303,8 +318,8 @@ export default function LoginPage() {
                   </div>
                   <p className="text-xs text-gray-500">
                     {isRegisterMode
-                      ? '🔒 Your 4-digit PIN is saved safely. Next time, just enter your phone number and PIN.'
-                      : 'Demo auto-pass: Enter 1234 or your registered 4-digit PIN.'}
+                      ? 'Create a 4-digit PIN (like an ATM PIN) — no SMS OTP delay.'
+                      : 'Enter your 4-digit account PIN to sign in quickly.'}
                   </p>
                 </div>
 
@@ -464,9 +479,9 @@ export default function LoginPage() {
           )}
 
           {/* Trust Footer */}
-          <div className="pt-4 border-t border-gray-100 flex items-center justify-center gap-2 text-gray-400 text-xs">
+          <div className="pt-4 border-t border-gray-100 flex items-center justify-center gap-2 text-gray-500 text-xs">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Secured by FoodLo Auth &amp; Supabase RLS</span>
+            <span>Private &amp; Secure FoodLo Account</span>
           </div>
         </div>
 
@@ -474,7 +489,7 @@ export default function LoginPage() {
         <div className="text-center">
           <Link
             href="/"
-            className="text-xs font-semibold text-gray-500 hover:text-emerald-700 transition-colors inline-flex items-center gap-1"
+            className="text-xs font-semibold text-gray-600 hover:text-emerald-700 transition-colors inline-flex items-center gap-1 min-h-[40px] px-3"
           >
             ← Back to FoodLo Storefront
           </Link>

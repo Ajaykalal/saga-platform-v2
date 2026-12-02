@@ -470,10 +470,14 @@ export function createNewOrder(payload: CreateOrderPayload): Order {
   const newOrderNumber = `FOODLO-${randomSuffix}`
   const deliveryOtp = String(Math.floor(1000 + Math.random() * 9000))
 
+  const isVerifiedOnlinePayment =
+    payload.payment_method === 'cashfree_upi' ||
+    Boolean(payload.payment_utr && /^\d{12}$/.test(payload.payment_utr.trim()))
+
   const newOrder: Order = {
     id: `e${randomSuffix}000-0000-4000-c000-${randomSuffix}00000000`,
     order_number: newOrderNumber,
-    customer_id: payload.customer_id || '88888888-8888-4888-a888-888888888888',
+    customer_id: payload.customer_id || `guest-${randomSuffix}`,
     cafe_id: payload.cafe_id,
     rider_id: null,
     items: payload.items,
@@ -487,7 +491,7 @@ export function createNewOrder(payload: CreateOrderPayload): Order {
     status: 'placed',
     delivery_address: payload.delivery_address,
     special_instructions: payload.special_instructions || null,
-    payment_status: payload.payment_method === 'cod' ? 'pending' : 'paid',
+    payment_status: isVerifiedOnlinePayment ? 'paid' : 'pending',
     payment_method: payload.payment_method,
     payment_order_id: payload.payment_order_id || null,
     payment_session_id: payload.payment_session_id || null,
@@ -497,6 +501,19 @@ export function createNewOrder(payload: CreateOrderPayload): Order {
     estimated_delivery_minutes: 25,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
+  }
+
+  // Record session-owned order ID so verified customers can track immediately
+  if (typeof window !== 'undefined') {
+    try {
+      const ownedRaw = localStorage.getItem('foodlo_session_order_ids_v1')
+      const ownedIds: string[] = ownedRaw ? JSON.parse(ownedRaw) : []
+      if (!ownedIds.includes(newOrder.id)) {
+        localStorage.setItem('foodlo_session_order_ids_v1', JSON.stringify([newOrder.id, ...ownedIds]))
+      }
+    } catch {
+      // ignore
+    }
   }
 
   const updatedOrders = [newOrder, ...currentOrders]

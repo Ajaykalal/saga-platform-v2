@@ -32,6 +32,7 @@ export default function MenuExplorerPage() {
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [selectedCafeId, setSelectedCafeId] = useState<string>('all')
   const [vegOnly, setVegOnly] = useState(false)
+  const [sortBy, setSortBy] = useState<'recommended' | 'price_asc' | 'price_desc'>('recommended')
 
   useEffect(() => {
     const sync = () => {
@@ -51,7 +52,7 @@ export default function MenuExplorerPage() {
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
-    return menuItems.filter((item) => {
+    const filtered = menuItems.filter((item) => {
       const parentCafe = cafes.find((c) => c.id === item.cafe_id)
       const matchesCat =
         selectedCategory === 'All' ||
@@ -67,13 +68,21 @@ export default function MenuExplorerPage() {
 
       return matchesCat && matchesCafe && matchesVeg && matchesSearch
     })
-  }, [menuItems, cafes, selectedCategory, selectedCafeId, vegOnly, searchQuery])
+    if (sortBy === 'price_asc') {
+      return [...filtered].sort((a, b) => a.price_inr - b.price_inr)
+    }
+    if (sortBy === 'price_desc') {
+      return [...filtered].sort((a, b) => b.price_inr - a.price_inr)
+    }
+    return filtered
+  }, [menuItems, cafes, selectedCategory, selectedCafeId, vegOnly, searchQuery, sortBy])
 
   const resetFilters = () => {
     setSearchQuery('')
     setSelectedCategory('All')
     setSelectedCafeId('all')
     setVegOnly(false)
+    setSortBy('recommended')
   }
 
   return (
@@ -106,14 +115,14 @@ export default function MenuExplorerPage() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search pizza, thali, maggi, cafe..."
+                placeholder="Search dishes or cafes..."
                 className="w-full h-11 pl-10 pr-14 bg-white border border-gray-200 rounded-xl text-base sm:text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-2xs"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-500 hover:text-gray-800 px-1.5 py-1 cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-500 hover:text-gray-800 px-2 min-h-[40px] cursor-pointer"
                 >
                   Clear
                 </button>
@@ -130,11 +139,37 @@ export default function MenuExplorerPage() {
               }`}
               aria-pressed={vegOnly}
             >
-              <span className="w-3.5 h-3.5 rounded-xs border border-emerald-600 flex items-center justify-center">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-              </span>
+              <VegBadge isVeg={true} />
               <span>Veg Only</span>
             </button>
+          </div>
+
+          {/* Kitchen Select + Price Sort Row */}
+          <div className="grid grid-cols-2 gap-2">
+            <select
+              value={selectedCafeId}
+              onChange={(e) => setSelectedCafeId(e.target.value)}
+              aria-label="Filter by cafe or kitchen"
+              className="h-10 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer truncate"
+            >
+              <option value="all">All Kitchens ({cafes.filter((c) => c.is_open).length} Open)</option>
+              {cafes.map((cafe) => (
+                <option key={cafe.id} value={cafe.id}>
+                  {cafe.name} {cafe.is_open ? '' : '(Closed)'}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as 'recommended' | 'price_asc' | 'price_desc')}
+              aria-label="Sort dishes"
+              className="h-10 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer"
+            >
+              <option value="recommended">Sort: Recommended</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+            </select>
           </div>
 
           {/* Dish Category Chips */}
@@ -159,39 +194,6 @@ export default function MenuExplorerPage() {
             })}
           </div>
 
-          {/* Optional Kitchen Filter Strip */}
-          <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
-            <button
-              type="button"
-              onClick={() => setSelectedCafeId('all')}
-              className={`px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                selectedCafeId === 'all'
-                  ? 'bg-slate-900 text-white'
-                  : 'bg-white text-slate-600 border border-slate-200 hover:border-slate-300'
-              }`}
-            >
-              All Kitchens ({cafes.filter((c) => c.is_open).length} Open)
-            </button>
-            {cafes.map((cafe) => (
-              <button
-                key={cafe.id}
-                type="button"
-                onClick={() => setSelectedCafeId(cafe.id)}
-                className={`px-3 py-1.5 min-h-[34px] rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer flex items-center gap-1.5 transition-colors ${
-                  selectedCafeId === cafe.id
-                    ? 'bg-emerald-700 text-white font-bold'
-                    : 'bg-white text-slate-600 border border-slate-200 hover:border-emerald-300'
-                }`}
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    cafe.is_open ? 'bg-emerald-500' : 'bg-rose-400'
-                  }`}
-                />
-                <span>{cafe.name}</span>
-              </button>
-            ))}
-          </div>
         </section>
 
         {/* Dish Grid */}

@@ -56,30 +56,15 @@ export default function InstallPwaPrompt() {
       }
     }
 
-    // 4. Capture native Android / Chrome beforeinstallprompt event
+    // 4. Capture native Android / Chrome beforeinstallprompt event cleanly (shown after user engages / orders)
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault()
       setDeferredPrompt(e as BeforeInstallPromptEvent)
-      // Delay showing prompt slightly (2.5 seconds) for natural user experience
-      setTimeout(() => {
-        setShowPrompt(true)
-      }, 2500)
     }
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall)
 
-    // 5. For iOS Safari, show prompt after 4 seconds if not dismissed
-    if (isIosDevice) {
-      const iosTimer = setTimeout(() => {
-        setShowPrompt(true)
-      }, 4000)
-      return () => {
-        clearTimeout(iosTimer)
-        window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
-      }
-    }
-
-    // Custom event listener so any button in the app can open the install prompt
+    // Custom event listener so Profile / Order Success buttons open the install prompt on user intent
     const handleManualOpen = () => setShowPrompt(true)
     window.addEventListener('foodlo:open-install-prompt', handleManualOpen)
 

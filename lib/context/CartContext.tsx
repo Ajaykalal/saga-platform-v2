@@ -63,7 +63,7 @@ interface CartContextType {
   closeCart: () => void
   activeCafe: { id: string; name: string; slug: string } | null
   // User Address & Distance-based delivery
-  activeAddress: UserAddress
+  activeAddress: UserAddress | null
   switchAddress: (addressId: string) => void
   refreshAddress: () => void
   deliveryInfo: DeliveryCalculation
@@ -90,7 +90,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [hasHydrated, setHasHydrated] = useState<boolean>(false)
 
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false)
-  const [activeAddress, setActiveAddressState] = useState<UserAddress>(INITIAL_USER_ADDRESSES[0])
+  const [activeAddress, setActiveAddressState] = useState<UserAddress | null>(null)
   const [platformConfig, setPlatformConfig] = useState<DynamicPlatformConfig>(DEFAULT_PLATFORM_CONFIG)
   const [appliedCoupon, setAppliedCoupon] = useState<PromoCoupon | null>(null)
   const [couponFeedback, setCouponFeedback] = useState<{ text: string; isError: boolean } | null>(null)

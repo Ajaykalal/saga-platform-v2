@@ -7,7 +7,7 @@ import { useCart } from '@/lib/context/CartContext'
 
 export default function FloatingCartBar() {
   const pathname = usePathname()
-  const { totalItems, subtotal, grandTotal, openCart, activeCafe, minOrderValue, isBelowMinimumOrder, amountNeededForMinimum } = useCart()
+  const { totalItems, subtotal, deliveryFee, platformFee, grandTotal, openCart, activeCafe, minOrderValue, isBelowMinimumOrder, amountNeededForMinimum } = useCart()
 
   // Cleanly hide floating cart bar on portal views, tracking screens, and login
   const isPortal =
@@ -48,7 +48,7 @@ export default function FloatingCartBar() {
                 ₹{grandTotal.toFixed(0)}
               </span>
               <span className="text-xs text-emerald-100/90 font-medium whitespace-nowrap">
-                (Items ₹{subtotal.toFixed(0)})
+                (₹{subtotal.toFixed(0)} + ₹{(deliveryFee + platformFee).toFixed(0)} fees)
               </span>
             </div>
           </div>

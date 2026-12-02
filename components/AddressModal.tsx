@@ -53,8 +53,8 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
 
   // Form state
   const [label, setLabel] = useState<'Home' | 'Work' | 'Hostel' | 'Other'>('Home')
-  const [recipientName, setRecipientName] = useState(user?.full_name || 'Ajay Kalal')
-  const [phone, setPhone] = useState(user?.phone || '+91 99000 12345')
+  const [recipientName, setRecipientName] = useState(user?.full_name || '')
+  const [phone, setPhone] = useState(user?.phone || '')
   const [flatHouseNo, setFlatHouseNo] = useState('')
   const [buildingName, setBuildingName] = useState('')
   const [areaStreet, setAreaStreet] = useState('')
@@ -118,15 +118,15 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
       const updated = getStoredAddresses()
       setAddresses(updated)
       const currentActive = getActiveAddress()
-      setActiveAddressId(currentActive?.id || updated[0].id)
+      setActiveAddressId(currentActive?.id || updated[0]?.id || '')
     }
   }
 
   const handleOpenAdd = () => {
     setEditingId(null)
     setLabel('Home')
-    setRecipientName(user?.full_name || 'Ajay Kalal')
-    setPhone(user?.phone || '+91 99000 12345')
+    setRecipientName(user?.full_name || '')
+    setPhone(user?.phone || '')
     setFlatHouseNo('')
     setBuildingName('')
     setAreaStreet('Nursery Mode')
@@ -300,7 +300,27 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
               </div>
 
               <div className="space-y-2.5">
-                {addresses.map((addr) => {
+                {addresses.length === 0 ? (
+                  <div className="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-6 text-center space-y-3">
+                    <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                      <MapPin className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <p className="text-sm font-bold text-slate-900">No saved delivery address yet</p>
+                      <p className="text-xs text-slate-500">
+                        Add your Sagwara house, shop, or hostel address for accurate delivery fees.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleOpenAdd}
+                      className="min-h-[44px] px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Add Delivery Address</span>
+                    </button>
+                  </div>
+                ) : addresses.map((addr) => {
                   const isSelected = addr.id === activeAddressId
                   const calc = calculateDeliveryFee(addr.distance_km)
 
@@ -325,17 +345,17 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                                 {addr.label}
                               </span>
                               {addr.is_default && (
-                                <span className="text-[11px] font-bold bg-gray-100 text-gray-700 px-2 py-0.5 rounded">
+                                <span className="text-xs font-bold bg-gray-100 text-gray-700 px-2 py-0.5 rounded">
                                   Default
                                 </span>
                               )}
                               {calc.isDeliverable ? (
-                                <span className="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                                  <Navigation className="w-2.5 h-2.5" />
+                                <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                  <Navigation className="w-3 h-3" />
                                   {addr.distance_km} km • ₹{calc.fee} fee
                                 </span>
                               ) : (
-                                <span className="text-[11px] font-bold bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
+                                <span className="text-xs font-bold bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
                                   {addr.distance_km} km • Beyond 10 km
                                 </span>
                               )}
@@ -566,7 +586,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                   className="w-full accent-emerald-600 cursor-pointer h-6"
                 />
 
-                <div className="flex justify-between text-[11px] text-gray-500">
+                <div className="flex justify-between text-xs text-gray-500">
                   <span>0.5 km</span>
                   <span>5 km (Flat ₹25)</span>
                   <span>10 km (Max)</span>

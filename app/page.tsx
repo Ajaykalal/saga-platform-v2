@@ -145,7 +145,7 @@ export default function Home() {
       const matchesCategory =
         selectedCategory === 'All' || item.category.toLowerCase() === selectedCategory.toLowerCase()
       const matchesVeg = !vegOnly || item.is_veg
-      const matchesFast = !fastDeliveryOnly || (parentCafe ? parentCafe.delivery_time_min <= 25 : true)
+      const matchesFast = !fastDeliveryOnly || (parentCafe ? parentCafe.delivery_time_min <= 15 : true)
       const matchesRating = !topRatedOnly || (parentCafe ? parentCafe.rating >= 4.4 : true)
       const matchesSearch =
         !q ||
@@ -157,20 +157,26 @@ export default function Home() {
     })
   }, [menuItems, cafes, selectedCategory, vegOnly, fastDeliveryOnly, topRatedOnly, searchQuery])
 
-  // Filter cafes by search query + Swiggy/Zomato quick chips
+  // Filter cafes by search query + category + veg + quick filter pills
   const filteredCafes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     return cafes.filter((cafe) => {
-      const matchesFast = !fastDeliveryOnly || cafe.delivery_time_min <= 25
+      const cafeDishes = menuItems.filter((item) => item.cafe_id === cafe.id)
+      const matchesCategory =
+        selectedCategory === 'All' ||
+        cafeDishes.some((item) => item.category.toLowerCase() === selectedCategory.toLowerCase())
+      const matchesVeg = !vegOnly || cafeDishes.some((item) => item.is_veg)
+      const matchesFast = !fastDeliveryOnly || cafe.delivery_time_min <= 15
       const matchesRating = !topRatedOnly || cafe.rating >= 4.4
       const matchesSearch =
         !q ||
         cafe.name.toLowerCase().includes(q) ||
         cafe.tagline?.toLowerCase().includes(q) ||
-        cafe.address.toLowerCase().includes(q)
-      return matchesFast && matchesRating && matchesSearch
+        cafe.address.toLowerCase().includes(q) ||
+        cafeDishes.some((item) => item.name.toLowerCase().includes(q))
+      return matchesCategory && matchesVeg && matchesFast && matchesRating && matchesSearch
     })
-  }, [cafes, searchQuery, fastDeliveryOnly, topRatedOnly])
+  }, [cafes, menuItems, searchQuery, selectedCategory, vegOnly, fastDeliveryOnly, topRatedOnly])
 
   // Best Sellers (only shown cleanly on unfiltered Home or filtered matching set)
   const bestSellers = useMemo(() => {
@@ -206,7 +212,7 @@ export default function Home() {
             <button
               type="button"
               onClick={resetFilters}
-              className="text-xs font-bold text-emerald-700 hover:text-emerald-800 underline cursor-pointer shrink-0"
+              className="text-xs font-bold text-emerald-700 hover:text-emerald-800 underline cursor-pointer shrink-0 min-h-[40px] px-2 flex items-center"
             >
               Reset
             </button>
@@ -483,7 +489,7 @@ export default function Home() {
         {/* Fixed-Height Swiggy/Zomato-Style Dynamic Feature Banner Carousel */}
         <section
           aria-label="Featured Offers & Announcements"
-          className={`relative h-[184px] sm:h-[204px] overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r ${heroThemeClass} text-white p-5 sm:p-7 shadow-md flex flex-col justify-between transition-all`}
+          className={`relative h-[168px] sm:h-[196px] overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r ${heroThemeClass} text-white px-4 py-4 sm:p-6 shadow-md flex flex-col justify-between transition-all`}
         >
           {currentHero.imageUrl && (
             <>
@@ -499,7 +505,7 @@ export default function Home() {
 
           {/* Top Row: Compact Badge + Optional Promo Chip */}
           <div className="relative z-10 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/15 backdrop-blur-md text-emerald-50 text-xs font-bold rounded-full border border-white/15 whitespace-nowrap truncate max-w-[65%]">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/15 backdrop-blur-md text-emerald-50 text-xs font-bold rounded-full border border-white/15 whitespace-nowrap truncate max-w-[60%]">
               {currentHero.promoCode ? (
                 <BadgePercent className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               ) : (
@@ -512,16 +518,16 @@ export default function Home() {
               <button
                 type="button"
                 onClick={() => handleCopyHeroPromo(currentHero.promoCode!)}
-                className="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 border border-white/25 text-white text-xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                className="min-h-[36px] px-3 py-1 rounded-xl bg-white/20 hover:bg-white/30 border border-white/25 text-white text-xs font-mono font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
               >
                 {copiedPromo === currentHero.promoCode ? (
                   <>
-                    <Check className="w-3 h-3 text-emerald-300" />
+                    <Check className="w-3.5 h-3.5 text-emerald-300" />
                     <span>Copied</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3 h-3" />
+                    <Copy className="w-3.5 h-3.5" />
                     <span>{currentHero.promoCode}</span>
                   </>
                 )}
@@ -529,9 +535,9 @@ export default function Home() {
             )}
           </div>
 
-          {/* Middle Row: Tight Fixed-Space Headline & 1-Line Subtitle */}
-          <div className="relative z-10 max-w-xl space-y-1 my-auto py-1">
-            <h1 className="text-lg sm:text-2xl font-black tracking-tight leading-snug line-clamp-2">
+          {/* Middle Row: Tight Fixed-Space Headline & Concise Subtitle */}
+          <div className="relative z-10 max-w-xl space-y-0.5 my-auto py-1">
+            <h1 className="text-base sm:text-2xl font-bold tracking-tight leading-snug line-clamp-2">
               {currentHero.title}
             </h1>
             <p className="text-white/90 text-xs sm:text-sm font-normal line-clamp-1">
@@ -539,18 +545,18 @@ export default function Home() {
             </p>
           </div>
 
-          {/* Bottom Row: Compact CTA + Pagination Dots */}
+          {/* Bottom Row: Compact CTA + Accessible 40px Pagination Dots */}
           <div className="relative z-10 flex items-center justify-between gap-3">
             <Link
               href={currentHero.ctaHref || '/menu'}
-              className="min-h-[38px] px-4 py-1.5 rounded-xl bg-white text-slate-900 hover:bg-emerald-50 text-xs font-black inline-flex items-center gap-1.5 shadow-sm transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-4 py-2 rounded-xl bg-white text-slate-900 hover:bg-emerald-50 text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors whitespace-nowrap shrink-0"
             >
               <span>{currentHero.ctaLabel || 'Order Now'}</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
 
             {activeHeroBanners.length > 1 && (
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1 shrink-0">
                 <button
                   type="button"
                   onClick={() =>
@@ -559,28 +565,32 @@ export default function Home() {
                     )
                   }
                   aria-label="Previous banner"
-                  className="hidden sm:flex w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 items-center justify-center text-white cursor-pointer"
+                  className="hidden sm:flex w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 items-center justify-center text-white cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center">
                   {activeHeroBanners.map((b, idx) => (
                     <button
                       key={b.id}
                       type="button"
                       onClick={() => setHeroIndex(idx)}
                       aria-label={`Show banner ${idx + 1}: ${b.title}`}
-                      className={`h-2 rounded-full transition-all cursor-pointer ${
-                        idx === heroIndex ? 'w-5 bg-white' : 'w-2 bg-white/40'
-                      }`}
-                    />
+                      className="min-w-[36px] min-h-[40px] flex items-center justify-center cursor-pointer"
+                    >
+                      <span
+                        className={`h-2 rounded-full transition-all block ${
+                          idx === heroIndex ? 'w-5 bg-white' : 'w-2 bg-white/45'
+                        }`}
+                      />
+                    </button>
                   ))}
                 </div>
                 <button
                   type="button"
                   onClick={() => setHeroIndex((prev) => (prev + 1) % activeHeroBanners.length)}
                   aria-label="Next banner"
-                  className="hidden sm:flex w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 items-center justify-center text-white cursor-pointer"
+                  className="hidden sm:flex w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 items-center justify-center text-white cursor-pointer"
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -593,19 +603,19 @@ export default function Home() {
         <section className="space-y-2.5">
           <div className="flex items-center gap-2">
             <div className="relative flex-1 group">
-              <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition-colors" />
+              <Search className="w-5 h-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition-colors" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search dishes, pizza, thali, or cafes..."
-                className="w-full h-12 pl-12 pr-14 bg-white border border-gray-200/90 rounded-2xl text-base sm:text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-xs transition-all"
+                placeholder="Search dishes or cafes..."
+                className="w-full h-12 pl-10 pr-14 bg-white border border-gray-200/90 rounded-2xl text-base sm:text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-xs transition-all"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-500 hover:text-gray-800 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-500 hover:text-gray-800 cursor-pointer min-h-[40px] px-2"
                 >
                   Clear
                 </button>
@@ -637,20 +647,20 @@ export default function Home() {
               type="button"
               onClick={() => setFastDeliveryOnly(!fastDeliveryOnly)}
               aria-pressed={fastDeliveryOnly}
-              className={`px-3 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`px-3 py-2 min-h-[40px] rounded-xl border text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 fastDeliveryOnly
                   ? 'bg-slate-900 text-white border-slate-900'
                   : 'bg-white text-gray-700 border-gray-200 hover:border-emerald-400'
               }`}
             >
               <Zap className="w-3.5 h-3.5 text-amber-500" />
-              <span>Under 25 mins</span>
+              <span>Under 15 mins</span>
             </button>
             <button
               type="button"
               onClick={() => setTopRatedOnly(!topRatedOnly)}
               aria-pressed={topRatedOnly}
-              className={`px-3 py-1.5 min-h-[36px] rounded-xl border text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              className={`px-3 py-2 min-h-[40px] rounded-xl border text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                 topRatedOnly
                   ? 'bg-slate-900 text-white border-slate-900'
                   : 'bg-white text-gray-700 border-gray-200 hover:border-emerald-400'
@@ -687,11 +697,11 @@ export default function Home() {
           <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#F9FAFB] to-transparent sm:hidden" />
         </section>
 
-        {/* Promote Matching Dishes FIRST when searching or filtering */}
+        {/* Promote Matching Dishes FIRST when searching or filtering, and keep matching Cafes visible */}
         {hasActiveFilter ? (
           <>
             {renderDishesSection()}
-            {(searchQuery.trim() || fastDeliveryOnly || topRatedOnly) && renderCafesSection()}
+            {renderCafesSection()}
           </>
         ) : (
           <>
@@ -707,7 +717,7 @@ export default function Home() {
                     </div>
                     <h2 className="text-lg font-bold text-gray-900">Best Sellers</h2>
                   </div>
-                  <Link href="/menu" className="text-xs font-bold text-emerald-700 hover:underline flex items-center gap-1">
+                  <Link href="/menu" className="text-xs font-bold text-emerald-700 hover:underline flex items-center gap-1 min-h-[40px] px-2">
                     <span>Full Menu</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </Link>
@@ -746,7 +756,10 @@ export default function Home() {
                                 ₹{item.price_inr}
                               </span>
                             </div>
-                            <p className="text-xs text-gray-500 line-clamp-1 mt-1">
+                            <p className="text-xs font-medium text-emerald-700 truncate mt-0.5">
+                              {parentCafe.name}
+                            </p>
+                            <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">
                               {item.description}
                             </p>
                           </div>

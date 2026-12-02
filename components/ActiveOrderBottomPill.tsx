@@ -45,7 +45,7 @@ export default function ActiveOrderBottomPill() {
     }
   }, [user])
 
-  if (!activeOrder || isHidden) return null
+  if (!activeOrder || isHidden || totalItems > 0) return null
 
   // Dynamic status text and icon
   const getStatusInfo = () => {

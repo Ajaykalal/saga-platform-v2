@@ -32,6 +32,7 @@ import {
 } from 'lucide-react'
 import { SAGA_PAYMENT_CONFIG } from '@/lib/config/paymentConfig'
 import { useAuth } from '@/lib/context/AuthContext'
+import PortalAuthGate from '@/components/PortalAuthGate'
 import { SEED_CAFES, SEED_WALLETS } from '@/lib/data/mockData'
 import {
   getStoredOrders,
@@ -54,6 +55,18 @@ import {
 import type { Order, Wallet as WalletType } from '@/lib/supabase/types'
 
 export default function RiderPage() {
+  return (
+    <PortalAuthGate
+      allowedRoles={['rider', 'admin', 'platform']}
+      portalTitle="Student Rider App"
+      portalSubtitle="Sign in with your rider mobile & PIN to view active deliveries."
+    >
+      <RiderDashboard />
+    </PortalAuthGate>
+  )
+}
+
+function RiderDashboard() {
   const { user } = useAuth()
 
   // Online / Offline Availability Toggle with persistence
@@ -1433,17 +1446,17 @@ export default function RiderPage() {
           </div>
         )}
 
-        {/* Demo Role Switcher quick footer */}
-        <div className="mt-8 p-3 rounded-xl bg-white border border-slate-200 text-xs flex items-center justify-between">
-          <div className="text-slate-500">
-            Testing role: <span className="font-bold text-slate-800">Student Rider</span>
+        {/* Partner Account Quick Switch Footer */}
+        <div className="mt-8 p-3.5 rounded-xl bg-white border border-slate-200 text-xs flex items-center justify-between gap-2">
+          <div className="text-slate-600">
+            Signed in as: <span className="font-bold text-slate-900">{user?.full_name || 'Student Rider'}</span>
           </div>
           <div className="flex items-center gap-2">
             <Link
-              href="/login"
-              className="text-emerald-700 font-bold hover:underline"
+              href="/login?partner=1"
+              className="text-emerald-700 font-bold hover:underline min-h-[40px] flex items-center px-2"
             >
-              Switch Role / Profile →
+              Switch Partner →
             </Link>
           </div>
         </div>

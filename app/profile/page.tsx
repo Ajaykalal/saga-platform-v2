@@ -397,6 +397,11 @@ export default function ProfilePage() {
                     {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                <p className="text-xs text-gray-500">
+                  {isRegisterMode
+                    ? 'Choose any 4-digit PIN (like an ATM PIN) — no waiting for SMS OTPs.'
+                    : 'Enter your 4-digit PIN (no SMS OTP needed).'}
+                </p>
               </div>
 
               {/* Submit CTA */}
@@ -425,7 +430,7 @@ export default function ProfilePage() {
                   setAuthError('')
                   setAuthSuccess('')
                 }}
-                className="text-xs font-bold text-gray-600 hover:text-emerald-700 transition-colors"
+                className="text-xs font-bold text-gray-600 hover:text-emerald-700 transition-colors min-h-[40px] px-3 inline-flex items-center"
               >
                 {isRegisterMode ? (
                   <span>
@@ -615,7 +620,7 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => setActiveSection(null)}
-                  className="text-xs font-bold text-emerald-700 hover:text-emerald-800 px-3 py-2 rounded-xl hover:bg-emerald-50 cursor-pointer shrink-0"
+                  className="text-xs font-bold text-emerald-700 hover:text-emerald-800 px-3 py-2 min-h-[40px] rounded-xl hover:bg-emerald-50 cursor-pointer shrink-0"
                 >
                   All Sections
                 </button>
@@ -814,7 +819,7 @@ export default function ProfilePage() {
                         </button>
                       </div>
 
-                      <div ref={addrScrollRef} className="p-5 flex-1 min-h-0 overflow-y-auto space-y-4">
+                      <div ref={addrScrollRef} className="p-5 pb-8 flex-1 min-h-0 overflow-y-auto space-y-4">
                         {addrError && (
                           <p className="text-xs text-rose-700 bg-rose-50 p-3 rounded-xl border border-rose-200 font-medium">
                             {addrError}
@@ -996,12 +1001,12 @@ export default function ProfilePage() {
                             </span>
                             <span className="text-xs font-black text-gray-900">{addr.label}</span>
                             {addr.is_default && (
-                              <span className="text-[11px] font-bold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full whitespace-nowrap">
+                              <span className="text-xs font-bold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full whitespace-nowrap">
                                 Default
                               </span>
                             )}
                             {isSelected && (
-                              <span className="text-[11px] font-bold uppercase bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full inline-flex items-center gap-0.5 whitespace-nowrap">
+                              <span className="text-xs font-bold uppercase bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full inline-flex items-center gap-0.5 whitespace-nowrap">
                                 <Check className="w-3 h-3" /> Active for Cart
                               </span>
                             )}
@@ -1100,8 +1105,8 @@ export default function ProfilePage() {
               </div>
             )}
 
-            {/* CLEAN PARTNER PORTAL LINKS (shown cleanly on main Account Hub) */}
-            {activeSection === null && (
+            {/* PARTNER PORTALS (Shown ONLY to Staff/Admin Accounts, hidden from regular customers) */}
+            {activeSection === null && user.role !== 'customer' && (
             <div className="pt-4 border-t border-gray-200 space-y-3">
               <p className="text-xs font-bold uppercase tracking-wider text-gray-500 text-center">
                 FoodLo Partner Portals

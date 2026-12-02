@@ -12,6 +12,7 @@ import {
   Plus,
   Minus,
   Info,
+  AlertCircle,
 } from 'lucide-react'
 import { useCart } from '@/lib/context/CartContext'
 import {
@@ -92,15 +93,15 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
         {/* Closed Store Banner Alert */}
         {!liveCafe.is_open && (
           <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center gap-3 text-rose-900 shadow-xs animate-slideIn">
-            <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center font-bold text-base shrink-0">
-              🔴
+            <div className="w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center shrink-0">
+              <AlertCircle className="w-5 h-5" />
             </div>
             <div>
               <span className="font-extrabold text-sm block text-rose-950">
                 Kitchen is Currently Closed
               </span>
               <span className="text-xs text-rose-800">
-                {liveCafe.name} is not taking orders right now. You can browse the menu; ordering resumes when the kitchen opens.
+                {liveCafe.name} is not taking orders right now. Ordering resumes when the kitchen opens.
               </span>
             </div>
           </div>
@@ -132,7 +133,7 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
                     liveCafe.is_open ? 'bg-white animate-pulse' : 'bg-rose-400'
                   }`}
                 />
-                {liveCafe.is_open ? 'Open Now • 25 min' : 'Closed for Orders'}
+                {liveCafe.is_open ? 'Open Now' : 'Closed for Orders'}
               </span>
             </div>
 
@@ -185,7 +186,7 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={`Search in ${liveCafe.name}...`}
+                placeholder="Search menu items..."
                 className="w-full h-11 pl-10 pr-4 bg-white border border-gray-200 rounded-xl text-base sm:text-xs font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all shadow-2xs"
               />
             </div>
@@ -200,9 +201,7 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
               }`}
               aria-pressed={vegOnly}
             >
-              <span className="w-3.5 h-3.5 rounded-xs border border-emerald-600 flex items-center justify-center">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-              </span>
+              <VegBadge isVeg={true} />
               <span>Veg Only</span>
             </button>
           </div>
@@ -289,24 +288,22 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
                         <VegBadge isVeg={item.is_veg} size="md" />
                       </div>
 
-                      {/* Tags */}
-                      {item.tags && item.tags.length > 0 && (
-                        <div className="absolute top-3 left-3 flex flex-wrap gap-1 z-10 pr-12">
-                          {item.tags.map((tag) => (
-                            <span
-                              key={tag}
-                              className="px-2 py-0.5 bg-emerald-900/80 backdrop-blur-xs text-emerald-100 text-[11px] font-bold rounded-md"
-                            >
-                              {tag}
+                      {/* Clean Single Highlight Tag (Suppress unverified 'Save ₹...' claims without MRP) */}
+                      {(() => {
+                        const visibleTag = item.tags?.find((t) => !/^save\s/i.test(t))
+                        return visibleTag ? (
+                          <div className="absolute top-3 left-3 z-10 pr-12">
+                            <span className="px-2.5 py-0.5 bg-emerald-900/85 backdrop-blur-xs text-emerald-50 text-xs font-bold rounded-md">
+                              {visibleTag}
                             </span>
-                          ))}
-                        </div>
-                      )}
+                          </div>
+                        ) : null
+                      })()}
 
-                      {/* Out of Stock Overlay matching user screenshot */}
+                      {/* Out of Stock Overlay */}
                       {!isItemAvailable && (
                         <div className="absolute inset-0 bg-black/55 backdrop-blur-[1px] flex items-center justify-center">
-                          <span className="bg-rose-600 text-white text-[11px] font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full shadow-lg border border-rose-300">
+                          <span className="bg-rose-600 text-white text-xs font-black uppercase tracking-wider px-3.5 py-1.5 rounded-full shadow-lg border border-rose-300">
                             Out Of Stock
                           </span>
                         </div>
@@ -332,7 +329,7 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
                           <span className="text-base font-black text-emerald-700">
                             ₹{item.price_inr}
                           </span>
-                          <span className="text-[11px] text-gray-500">
+                          <span className="text-xs text-gray-500">
                             Prep: ~{item.preparation_time_min} mins
                           </span>
                         </div>

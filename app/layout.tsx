@@ -1,13 +1,26 @@
 import type { Metadata, Viewport } from 'next'
+import { Noto_Sans, Roboto } from 'next/font/google'
 import './globals-compiled.css'
 import Providers from '@/components/Providers'
+
+const notoSans = Noto_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-noto-sans',
+  display: 'swap',
+})
+
+const roboto = Roboto({
+  subsets: ['latin'],
+  weight: ['400', '500', '700'],
+  variable: '--font-roboto',
+  display: 'swap',
+})
 
 export const viewport: Viewport = {
   themeColor: '#10B981',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 }
 
 export const metadata: Metadata = {
@@ -51,7 +64,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className="h-full antialiased overflow-x-hidden">
+    <html lang="en" className={`${notoSans.variable} ${roboto.variable} h-full antialiased overflow-x-hidden`}>
       <body className="min-h-full flex flex-col font-sans bg-[#F9FAFB] text-[#151C27] overflow-x-hidden w-full max-w-full">
         <Providers>{children}</Providers>
       </body>

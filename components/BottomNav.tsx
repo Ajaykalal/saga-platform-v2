@@ -129,9 +129,7 @@ export default function BottomNav() {
           }`}
         >
           <User className="w-5 h-5" />
-          <span className="text-xs mt-0.5">
-            {user ? 'Account' : 'Sign In'}
-          </span>
+          <span className="text-xs mt-0.5">Account</span>
         </Link>
       </div>
     </nav>

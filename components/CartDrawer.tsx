@@ -36,7 +36,7 @@ import AddressModal from '@/components/AddressModal'
 
 export default function CartDrawer() {
   const router = useRouter()
-  const { user } = useAuth()
+  const { user, registerWithPhonePin, loginWithPhonePin, isPhoneRegistered } = useAuth()
   const {
     items,
     updateQuantity,
@@ -71,6 +71,10 @@ export default function CartDrawer() {
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null)
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false)
   const [couponInput, setCouponInput] = useState('')
+  const [guestName, setGuestName] = useState('')
+  const [guestPhone, setGuestPhone] = useState('')
+  const [guestPin, setGuestPin] = useState('')
+  const [guestAuthError, setGuestAuthError] = useState('')
 
   // Lock body scroll & close on Escape while CartDrawer is open
   React.useEffect(() => {
@@ -141,6 +145,7 @@ export default function CartDrawer() {
   }
 
   const handleCheckout = async () => {
+    setGuestAuthError('')
     if (
       !activeCafe ||
       items.length === 0 ||
@@ -150,13 +155,62 @@ export default function CartDrawer() {
       hasOutOfStock
     )
       return
+
+    if (!activeAddress) {
+      setIsAddressModalOpen(true)
+      return
+    }
+
+    let orderCustomerId = user?.id
+    let orderCustomerName = user?.full_name || activeAddress.recipient_name
+    let orderCustomerPhone = user?.phone || activeAddress.phone
+
+    // Require 1-step Customer Verification when logged out
+    if (!user) {
+      const cleanPhone = guestPhone.replace(/\D/g, '')
+      const cleanPin = guestPin.replace(/\D/g, '')
+      const alreadyRegistered = cleanPhone.length >= 10 && isPhoneRegistered(cleanPhone)
+
+      if (cleanPhone.length < 10) {
+        setGuestAuthError('Enter your 10-digit mobile number to track order & receive OTP.')
+        return
+      }
+      if (!/^\d{4}$/.test(cleanPin)) {
+        setGuestAuthError('Enter a 4-digit PIN (like an ATM PIN) for quick sign-in.')
+        return
+      }
+
+      if (alreadyRegistered) {
+        const res = await loginWithPhonePin(cleanPhone, cleanPin, { skipRedirect: true })
+        if (!res.success) {
+          setGuestAuthError(res.message || 'Incorrect PIN for this number.')
+          return
+        }
+        orderCustomerPhone = `+91${cleanPhone.slice(-10)}`
+      } else {
+        if (guestName.trim().length < 2) {
+          setGuestAuthError('Enter your full name to complete signup.')
+          return
+        }
+        const res = await registerWithPhonePin(guestName.trim(), cleanPhone, cleanPin, {
+          skipRedirect: true,
+        })
+        if (!res.success) {
+          setGuestAuthError(res.message || 'Could not create account.')
+          return
+        }
+        orderCustomerName = guestName.trim()
+        orderCustomerPhone = `+91${cleanPhone.slice(-10)}`
+      }
+    }
+
     setIsPlacingOrder(true)
 
     try {
       // Create persistent Order in FoodLo system directly with UPI / COD and user's selected address
       const newOrder = createNewOrder({
         cafe_id: activeCafe.id,
-        customer_id: user?.id,
+        customer_id: orderCustomerId,
         items: items.map((i) => ({
           menu_item_id: i.id,
           name: i.name,
@@ -172,8 +226,8 @@ export default function CartDrawer() {
         coupon_code: appliedCoupon ? appliedCoupon.code : undefined,
         discount_amount_inr: discountAmount > 0 ? discountAmount : undefined,
         delivery_address: {
-          recipient_name: user?.full_name || activeAddress.recipient_name,
-          phone: user?.phone || activeAddress.phone,
+          recipient_name: orderCustomerName,
+          phone: orderCustomerPhone,
           street: activeAddress.area_street,
           building: `${activeAddress.flat_house_no}, ${activeAddress.building_name}`,
           landmark: activeAddress.landmark,
@@ -189,7 +243,7 @@ export default function CartDrawer() {
         special_instructions: specialInstructions,
         payment_method: paymentMethod,
         payment_utr: enteredUtr.trim() || undefined,
-        payment_collected_by: paymentMethod === 'upi_direct' ? 'online' : null,
+        payment_collected_by: paymentMethod === 'cod' ? null : 'online',
       })
 
       if (appliedCoupon) {
@@ -283,12 +337,12 @@ export default function CartDrawer() {
             </p>
 
             {/* Handover OTP card */}
-            <div className="w-full bg-emerald-50/70 rounded-2xl p-4 border border-emerald-200 mb-3 text-left flex items-center justify-between">
+            <div className="w-full bg-emerald-50/70 rounded-2xl p-4 border border-emerald-200 mb-3 text-left flex items-center justify-between gap-2">
               <div>
                 <span className="text-xs font-bold text-emerald-900 block">
                   Delivery Handover OTP
                 </span>
-                <span className="text-[11px] text-emerald-700">
+                <span className="text-xs text-emerald-700">
                   Share with rider upon arrival
                 </span>
               </div>
@@ -298,13 +352,17 @@ export default function CartDrawer() {
             </div>
 
             {/* Non-Cancellable Fresh Order Alert */}
-            <div className="w-full bg-slate-50 rounded-xl p-2.5 border border-slate-200 mb-5 text-left text-[11px] text-slate-600 flex items-center justify-between">
+            <div className="w-full bg-slate-50 rounded-xl p-2.5 border border-slate-200 mb-5 text-left text-xs text-slate-600 flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 font-medium">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>Fresh Cooking in Progress • Cannot be cancelled</span>
+                <span>Fresh Cooking Active • Non-cancellable</span>
               </span>
-              <span className="font-mono font-bold text-xs text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
-                {createdOrder.payment_method === 'cod' ? 'PAY ON DELIVERY' : 'PAID VIA UPI'}
+              <span className="font-mono font-bold text-xs text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded whitespace-nowrap shrink-0">
+                {createdOrder.payment_method === 'cod'
+                  ? 'PAY ON DELIVERY'
+                  : createdOrder.payment_status === 'paid'
+                  ? 'UPI REF SAVED'
+                  : 'UPI PENDING'}
               </span>
             </div>
 
@@ -347,47 +405,69 @@ export default function CartDrawer() {
           /* Cart Items & Bill Details */
           <div className="flex-1 overflow-y-auto p-5 space-y-4">
             {/* Delivery Address Card with 1-Click Change */}
-            <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                    <MapPin className="w-3.5 h-3.5" />
+            {activeAddress ? (
+              <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                      <MapPin className="w-3.5 h-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs uppercase font-bold text-slate-500 tracking-wider block">
+                        Delivery Address
+                      </span>
+                      <span className="text-xs font-black text-slate-900 flex items-center gap-1.5 truncate">
+                        <span>{activeAddress.label}</span>
+                        <span className="text-slate-300">•</span>
+                        <span className="text-slate-600 font-medium truncate">
+                          {activeAddress.recipient_name}
+                        </span>
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-xs uppercase font-bold text-slate-500 tracking-wider block">
-                      Delivery Address
-                    </span>
-                    <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
-                      <span>{activeAddress.label}</span>
-                      <span className="text-slate-300">•</span>
-                      <span className="text-slate-600 font-medium">{activeAddress.recipient_name}</span>
-                    </span>
-                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsAddressModalOpen(true)}
+                    className="px-3.5 py-2 min-h-[40px] text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-white border border-emerald-300 hover:border-emerald-400 rounded-xl shadow-2xs transition-colors cursor-pointer shrink-0"
+                  >
+                    Change
+                  </button>
                 </div>
 
+                <p className="text-xs text-slate-600 line-clamp-1">
+                  {activeAddress.flat_house_no}, {activeAddress.building_name}, {activeAddress.area_street}
+                </p>
+
+                <div className="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-1.5 text-xs">
+                  <span className="text-slate-600 flex items-center gap-1 font-medium">
+                    <Navigation className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>{activeAddress.distance_km} km from kitchen</span>
+                  </span>
+                  <span className="font-bold text-emerald-800">
+                    ₹{deliveryFee} delivery fee
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="text-xs font-black text-amber-950 block">
+                    Delivery Address Required
+                  </span>
+                  <span className="text-xs text-amber-800">
+                    Set where in Sagwara we should deliver your order.
+                  </span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setIsAddressModalOpen(true)}
-                  className="px-3 py-2 min-h-[38px] text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-white border border-emerald-300 hover:border-emerald-400 rounded-xl shadow-2xs transition-colors cursor-pointer shrink-0"
+                  className="px-3.5 py-2.5 min-h-[42px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shrink-0 cursor-pointer"
                 >
-                  Change
+                  Add Address
                 </button>
               </div>
-
-              <p className="text-xs text-slate-600 line-clamp-1">
-                {activeAddress.flat_house_no}, {activeAddress.building_name}, {activeAddress.area_street}
-              </p>
-
-              <div className="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-1.5 text-xs">
-                <span className="text-slate-600 flex items-center gap-1 font-medium">
-                  <Navigation className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                  <span>{activeAddress.distance_km} km from kitchen</span>
-                </span>
-                <span className="font-bold text-emerald-800">
-                  {deliveryInfo.breakdown}
-                </span>
-              </div>
-            </div>
+            )}
 
             {/* Closed Kitchen Warning Alert */}
             {isStoreClosed && (
@@ -493,7 +573,7 @@ export default function CartDrawer() {
                         <div className="flex items-center border border-gray-200 rounded-xl bg-gray-50 overflow-hidden">
                           <button
                             onClick={() => updateQuantity(cartItem.id, -1)}
-                            className="w-9 h-9 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors tap-feedback cursor-pointer"
+                            className="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors tap-feedback cursor-pointer"
                             aria-label="Decrease quantity"
                           >
                             <Minus className="w-3.5 h-3.5" />
@@ -504,7 +584,7 @@ export default function CartDrawer() {
                           <button
                             onClick={() => updateQuantity(cartItem.id, 1)}
                             disabled={isItemOutOfStock}
-                            className="w-9 h-9 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors tap-feedback cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                            className="w-10 h-10 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors tap-feedback cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                             aria-label="Increase quantity"
                           >
                             <Plus className="w-3.5 h-3.5" />
@@ -517,7 +597,7 @@ export default function CartDrawer() {
 
                         <button
                           onClick={() => removeItem(cartItem.id)}
-                          className="w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
+                          className="w-10 h-10 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
                           aria-label="Remove item"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -689,6 +769,66 @@ export default function CartDrawer() {
               </div>
             )}
 
+            {/* Quick Customer Verification when logged out */}
+            {!user && (
+              <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
+                <div>
+                  <span className="text-xs font-black text-emerald-950 block">
+                    Quick Mobile Details (For Live Tracking &amp; OTP)
+                  </span>
+                  <span className="text-xs text-emerald-800">
+                    Use any 4-digit PIN (like an ATM PIN) — no SMS OTP delay.
+                  </span>
+                </div>
+
+                {guestAuthError && (
+                  <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                    {guestAuthError}
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    value={guestPhone}
+                    onChange={(e) => {
+                      setGuestPhone(e.target.value.replace(/\D/g, '').slice(0, 10))
+                      setGuestAuthError('')
+                    }}
+                    placeholder="10-digit Mobile Number"
+                    className="w-full h-11 text-base sm:text-xs bg-white border border-slate-200 rounded-xl px-3 text-slate-900 placeholder-slate-400 focus:outline-emerald-500"
+                  />
+                  <input
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={guestPin}
+                    onChange={(e) => {
+                      setGuestPin(e.target.value.replace(/\D/g, '').slice(0, 4))
+                      setGuestAuthError('')
+                    }}
+                    placeholder="4-digit PIN (e.g. 2580)"
+                    className="w-full h-11 text-base sm:text-xs bg-white border border-slate-200 rounded-xl px-3 text-slate-900 placeholder-slate-400 focus:outline-emerald-500"
+                  />
+                </div>
+
+                {!(guestPhone.length >= 10 && isPhoneRegistered(guestPhone)) && (
+                  <input
+                    type="text"
+                    value={guestName}
+                    onChange={(e) => {
+                      setGuestName(e.target.value)
+                      setGuestAuthError('')
+                    }}
+                    placeholder="Your Full Name (for delivery rider)"
+                    className="w-full h-11 text-base sm:text-xs bg-white border border-slate-200 rounded-xl px-3 text-slate-900 placeholder-slate-400 focus:outline-emerald-500"
+                  />
+                )}
+              </div>
+            )}
+
             {/* PAYMENT METHOD SELECTOR */}
             <div className="space-y-3">
               <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider">
@@ -699,7 +839,7 @@ export default function CartDrawer() {
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('upi_direct')}
-                  className={`p-3 rounded-xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
+                  className={`p-3 min-h-[76px] rounded-xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
                     paymentMethod === 'upi_direct'
                       ? 'border-emerald-600 bg-emerald-50/60 ring-1 ring-emerald-500'
                       : 'border-gray-200 bg-white hover:border-gray-300'
@@ -707,22 +847,22 @@ export default function CartDrawer() {
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <QrCode className="w-4 h-4 text-emerald-600" />
-                    <span className="text-[11px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">
+                    <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">
                       Direct UPI
                     </span>
                   </div>
                   <span className="text-xs font-bold text-gray-900 block leading-tight">
                     Paytm / GPay / QR
                   </span>
-                  <span className="text-[11px] text-gray-500 mt-0.5">
-                    To Ajay Kalal
+                  <span className="text-xs text-gray-500 mt-0.5">
+                    To FoodLo Sagwara
                   </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setPaymentMethod('cod')}
-                  className={`p-3 rounded-xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
+                  className={`p-3 min-h-[76px] rounded-xl border text-left flex flex-col justify-between transition-all cursor-pointer ${
                     paymentMethod === 'cod'
                       ? 'border-emerald-600 bg-emerald-50/60 ring-1 ring-emerald-500'
                       : 'border-gray-200 bg-white hover:border-gray-300'
@@ -730,14 +870,14 @@ export default function CartDrawer() {
                 >
                   <div className="flex items-center justify-between mb-1.5">
                     <Banknote className="w-4 h-4 text-emerald-600" />
-                    <span className="text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+                    <span className="text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
                       Pay at Door
                     </span>
                   </div>
                   <span className="text-xs font-bold text-gray-900 block leading-tight">
                     Cash on Delivery
                   </span>
-                  <span className="text-[11px] text-gray-500 mt-0.5">
+                  <span className="text-xs text-gray-500 mt-0.5">
                     Cash or UPI on drop
                   </span>
                 </button>
@@ -746,19 +886,19 @@ export default function CartDrawer() {
               {/* Instant UPI Details Card */}
               {paymentMethod === 'upi_direct' ? (
                 <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
                       <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 block">
                         Direct Merchant UPI
                       </span>
-                      <span className="text-xs font-black text-slate-900">
-                        {SAGA_PAYMENT_CONFIG.merchantName} ({SAGA_PAYMENT_CONFIG.upiId})
+                      <span className="text-xs font-black text-slate-900 block truncate">
+                        FoodLo ({SAGA_PAYMENT_CONFIG.upiId})
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={handleCopyUpiId}
-                      className="flex items-center gap-1 text-[11px] font-bold bg-white text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-lg hover:bg-emerald-100 transition-colors cursor-pointer"
+                      className="flex items-center gap-1 text-xs font-bold bg-white text-emerald-800 border border-emerald-300 px-3 py-2 min-h-[40px] rounded-xl hover:bg-emerald-100 transition-colors cursor-pointer shrink-0"
                     >
                       {copiedUpi ? (
                         <>
@@ -872,14 +1012,16 @@ export default function CartDrawer() {
                   )}
                 </span>
               </div>
-              <div className={`text-xs px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 ${
-                isDeliverable ? 'text-emerald-800 bg-emerald-50' : 'text-rose-800 bg-rose-50'
-              }`}>
-                <span>{deliveryInfo.breakdown}</span>
-                <span className="font-bold shrink-0">
-                  {!isDeliverable ? 'Out of Range' : deliveryInfo.distanceKm <= 5 ? 'Flat ₹25' : `+₹${deliveryInfo.extraFee}`}
-                </span>
-              </div>
+              {(!isDeliverable || deliveryInfo.extraFee > 0) && (
+                <div className={`text-xs px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 ${
+                  isDeliverable ? 'text-emerald-800 bg-emerald-50' : 'text-rose-800 bg-rose-50'
+                }`}>
+                  <span>{deliveryInfo.breakdown}</span>
+                  <span className="font-bold shrink-0">
+                    {!isDeliverable ? 'Out of Range' : `+₹${deliveryInfo.extraFee}`}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between items-center text-xs text-gray-600">
                 <span>Platform Fee</span>
                 <span>₹{platformFee.toFixed(2)}</span>
@@ -933,7 +1075,7 @@ export default function CartDrawer() {
             >
               <div className="flex flex-col text-left">
                 <span
-                  className={`text-[11px] uppercase font-bold tracking-wider ${
+                  className={`text-xs uppercase font-bold tracking-wider ${
                     isCheckoutDisabled ? 'text-slate-600' : 'text-emerald-100'
                   }`}
                 >
@@ -941,6 +1083,8 @@ export default function CartDrawer() {
                     ? 'Kitchen Closed'
                     : hasOutOfStock
                     ? 'Unavailable Dish in Cart'
+                    : !activeAddress
+                    ? 'Set Address First'
                     : isBelowMinimumOrder
                     ? 'Min Order Value ₹200'
                     : !isDeliverable
@@ -958,6 +1102,8 @@ export default function CartDrawer() {
                     ? 'Kitchen Closed'
                     : hasOutOfStock
                     ? 'Remove Unavailable'
+                    : !activeAddress
+                    ? 'Add Address'
                     : isBelowMinimumOrder
                     ? `Add ₹${amountNeededForMinimum.toFixed(0)} More`
                     : !isDeliverable

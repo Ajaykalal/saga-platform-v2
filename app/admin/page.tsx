@@ -87,8 +87,21 @@ import {
   FOODLO_CAFE_EVENT,
 } from '@/lib/services/cafeService'
 import type { Cafe, Wallet, KycStatus, Order } from '@/lib/supabase/types'
+import PortalAuthGate from '@/components/PortalAuthGate'
 
 export default function AdminPage() {
+  return (
+    <PortalAuthGate
+      allowedRoles={['admin', 'platform']}
+      portalTitle="FoodLo Admin Control Center"
+      portalSubtitle="Authorized FoodLo operations login required."
+    >
+      <AdminDashboard />
+    </PortalAuthGate>
+  )
+}
+
+function AdminDashboard() {
   const { user } = useAuth()
 
   // Active navigation tab with SSR-safe initialization + localStorage persistence
@@ -606,23 +619,23 @@ export default function AdminPage() {
           <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <Link
               href="/"
-              className="text-[11px] sm:text-xs font-semibold text-slate-300 hover:text-white px-2 sm:px-3 py-1.5 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap"
+              className="text-xs font-semibold text-slate-300 hover:text-white px-2.5 sm:px-3 py-2 min-h-[40px] rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap flex items-center"
             >
               <span className="hidden sm:inline">Customer Storefront →</span>
               <span className="sm:hidden">Store →</span>
             </Link>
             <Link
-              href="/login"
-              className="text-[11px] sm:text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 sm:px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap"
+              href="/login?partner=1"
+              className="text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 min-h-[40px] rounded-lg transition-colors whitespace-nowrap flex items-center"
             >
-              Switch Role
+              Switch Account
             </Link>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="bg-slate-950/90 border-t border-slate-800 w-full overflow-hidden relative">
-          <div className="max-w-7xl mx-auto px-2 sm:px-6 flex space-x-1 sm:space-x-2 overflow-x-auto hide-scrollbar scroll-smooth w-full pr-8 sm:pr-2">
+        {/* Navigation Tabs — wraps cleanly on mobile so zero words slice mid-character */}
+        <div className="bg-slate-950/90 border-t border-slate-800 w-full">
+          <div className="max-w-7xl mx-auto px-2 sm:px-6 py-1 flex flex-wrap gap-1 sm:gap-2 w-full">
             <button
               onClick={() => setActiveTab('cafes')}
               className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
@@ -712,8 +725,6 @@ export default function AdminPage() {
               )}
             </button>
           </div>
-          {/* Subtle Right Edge Fade Indicator to signify horizontal swipe on mobile */}
-          <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-slate-950 to-transparent sm:hidden" />
         </div>
       </header>
 

@@ -25,6 +25,8 @@ import {
 } from 'lucide-react'
 import { getOrderById, normalizeOrderForFoodLo, SAGA_ORDERS_EVENT } from '@/lib/services/orderService'
 import { getOrderRating, submitOrderRating, type OrderRating } from '@/lib/services/ratingService'
+import { useAuth } from '@/lib/context/AuthContext'
+import { getPaymentConfig } from '@/lib/config/paymentConfig'
 import { SEED_CAFES } from '@/lib/data/mockData'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client'
 import { sounds } from '@/lib/utils/soundEffects'
@@ -36,9 +38,11 @@ interface OrderTrackingViewProps {
 }
 
 export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
+  const { user } = useAuth()
   const [order, setOrder] = useState<Order | null>(null)
   const [isHydrating, setIsHydrating] = useState<boolean>(true)
   const [isLiveConnected, setIsLiveConnected] = useState(false)
+  const [isSessionOwned, setIsSessionOwned] = useState(false)
   const prevStatusRef = React.useRef<OrderStatus | null>(null)
 
   // Customer Rating & Review State
@@ -49,6 +53,15 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
     setOrder(local)
     prevStatusRef.current = local?.status || null
     setRatingData(getOrderRating(orderId))
+    try {
+      const ownedRaw = localStorage.getItem('foodlo_session_order_ids_v1')
+      const ownedIds: string[] = ownedRaw ? JSON.parse(ownedRaw) : []
+      if (local && ownedIds.includes(local.id)) {
+        setIsSessionOwned(true)
+      }
+    } catch {
+      // ignore
+    }
     if (local || !isSupabaseConfigured()) {
       setIsHydrating(false)
     }
@@ -173,7 +186,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
           </p>
           <Link
             href="/orders"
-            className="px-6 py-2.5 rounded-full bg-emerald-600 text-white font-bold text-xs shadow-md hover:bg-emerald-700 transition-colors inline-block"
+            className="px-6 py-2.5 min-h-[44px] rounded-full bg-emerald-600 text-white font-bold text-xs shadow-md hover:bg-emerald-700 transition-colors inline-flex items-center"
           >
             View All Orders
           </Link>
@@ -182,7 +195,51 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
     )
   }
 
+  const userPhoneSuffix = (user?.phone || '').replace(/\D/g, '').slice(-10)
+  const orderPhoneSuffix = (order.delivery_address?.phone || '').replace(/\D/g, '').slice(-10)
+  const canViewOrder =
+    isSessionOwned ||
+    Boolean(
+      user &&
+        (['admin', 'platform', 'cafe_owner', 'rider'].includes(user.role) ||
+          order.customer_id === user.id ||
+          (userPhoneSuffix && orderPhoneSuffix && userPhoneSuffix === orderPhoneSuffix))
+    )
+
+  if (!canViewOrder) {
+    return (
+      <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-28">
+        <Navbar />
+        <main className="max-w-md mx-auto px-4 py-16 text-center space-y-4">
+          <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto text-emerald-600">
+            <ShieldCheck className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl font-black text-slate-900">Sign In to Track This Order</h2>
+          <p className="text-xs text-slate-600 max-w-xs mx-auto">
+            For your privacy, delivery addresses, phone numbers, and handover OTPs are visible only to the account that placed the order.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2.5 pt-2">
+            <Link
+              href="/profile"
+              className="px-6 py-3 min-h-[44px] rounded-full bg-emerald-600 text-white font-bold text-xs shadow-sm hover:bg-emerald-700 inline-flex items-center"
+            >
+              Sign In with Mobile &amp; PIN
+            </Link>
+            <Link
+              href="/"
+              className="px-5 py-3 min-h-[44px] rounded-full bg-white border border-slate-200 text-slate-700 font-bold text-xs inline-flex items-center"
+            >
+              Back to Home
+            </Link>
+          </div>
+        </main>
+      </div>
+    )
+  }
+
   const cafe = SEED_CAFES.find((c) => c.id === order.cafe_id)
+  const totalDishCount = order.items.reduce((s, i) => s + i.quantity, 0)
+  const supportWhatsApp = getPaymentConfig().supportWhatsApp
 
   const handleSubmitRating = () => {
     if (!order) return
@@ -275,7 +332,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
         <div className="max-w-2xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link
             href="/orders"
-            className="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900"
+            className="flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 min-h-[40px] pr-2"
           >
             <ChevronLeft className="w-4 h-4" />
             <span>All Orders</span>
@@ -306,6 +363,14 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
               <>
                 Arriving in <span className="text-emerald-600">8–12 mins</span>
               </>
+            ) : order.status === 'ready_for_pickup' ? (
+              <>
+                Packed • <span className="text-emerald-600">12–15 mins</span>
+              </>
+            ) : order.status === 'preparing' || order.status === 'confirmed' ? (
+              <>
+                Cooking • <span className="text-emerald-600">15–20 mins</span>
+              </>
             ) : (
               <>
                 Arriving in <span className="text-emerald-600">20–25 mins</span>
@@ -313,21 +378,20 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
             )}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500">
-            {cafe?.name || 'FoodLo Cafe'} • {order.items.reduce((s, i) => s + i.quantity, 0)} items
+            {cafe?.name || 'FoodLo Cafe'} • {totalDishCount} {totalDishCount === 1 ? 'item' : 'items'}
           </p>
         </div>
 
         {/* Hero Visual Banner */}
-        <div className="relative w-full h-44 sm:h-52 rounded-2xl overflow-hidden shadow-sm">
-          <Image
+        <div className="relative w-full h-44 sm:h-52 rounded-2xl overflow-hidden shadow-sm bg-slate-900">
+          <img
             src={
               order.items[0]?.image_url ||
               cafe?.banner_url ||
-              'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800'
+              'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=800&auto=format&fit=crop&q=80'
             }
-            alt="FoodLo Order Photo"
-            fill
-            className="object-cover"
+            alt="FoodLo Order Preview"
+            className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent" />
           <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-white text-xs">
@@ -338,7 +402,11 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                   ? 'Delivered successfully! Enjoy your meal!'
                   : order.status === 'out_for_delivery'
                   ? 'Rider is on the way to your door'
-                  : 'Kitchen is cooking your food fresh'}
+                  : order.status === 'ready_for_pickup'
+                  ? 'Packed fresh and awaiting rider pickup'
+                  : order.status === 'preparing' || order.status === 'confirmed'
+                  ? 'Kitchen is preparing your order fresh'
+                  : 'Order received by kitchen'}
               </span>
             </div>
           </div>
@@ -617,7 +685,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
           )
         )}
 
-        {/* Free Live GPS Delivery Route Map & Google Maps Navigation */}
+        {/* Sagwara Delivery Route Card & Google Maps Navigation */}
         <LiveDeliveryMap
           cafeName={cafe?.name || 'FoodLo Cafe'}
           cafeAddress={cafe?.address || 'Nursery Mode, Sagwara'}
@@ -629,13 +697,14 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
           customerCoordinates={{ lat: 23.6821, lng: 74.0215 }}
           orderStatus={order.status}
           riderName="Vikram Singh"
+          distanceKm={order.delivery_address.distance_km || 1.8}
         />
 
         {/* Student Rider Delivery Handover OTP */}
         {order.status !== 'delivered' && (
-          <div className="bg-emerald-50 border-2 border-emerald-500/40 rounded-2xl p-4 flex items-center justify-between shadow-xs">
+          <div className="bg-emerald-50 border-2 border-emerald-500/40 rounded-2xl p-4 flex items-center justify-between gap-2 shadow-xs">
             <div>
-              <span className="text-[11px] font-black uppercase tracking-wider text-emerald-800 block">
+              <span className="text-xs font-black uppercase tracking-wider text-emerald-800 block">
                 Handover Verification OTP
               </span>
               <p className="text-xs text-emerald-700 mt-0.5">
@@ -657,8 +726,12 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                 Fresh cooking active • Orders cannot be cancelled
               </span>
             </div>
-            <span className="text-[11px] font-black uppercase tracking-wider bg-white px-2.5 py-0.5 rounded border border-slate-200 text-slate-600 whitespace-nowrap shrink-0">
-              {order.payment_method === 'cod' ? 'COD' : 'Paytm UPI'}
+            <span className="text-xs font-black uppercase tracking-wider bg-white px-2.5 py-0.5 rounded border border-slate-200 text-slate-700 whitespace-nowrap shrink-0">
+              {order.payment_method === 'cod'
+                ? 'COD'
+                : order.payment_status === 'paid'
+                ? 'UPI Verified'
+                : 'UPI Pending'}
             </span>
           </div>
         )}
@@ -677,10 +750,10 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
 
               return (
                 <div key={step.key} className="flex items-start gap-3.5 relative">
-                  {/* Connecting Line */}
+                  {/* Connecting Line — ends cleanly above the next step bubble */}
                   {idx < statusSteps.length - 1 && (
                     <div
-                      className={`absolute left-3 top-7 w-0.5 h-10 -ml-[1px] transition-colors ${
+                      className={`absolute left-3 top-6 w-0.5 h-6 -ml-[1px] transition-colors ${
                         idx < currentStepIndex ? 'bg-emerald-600' : 'bg-slate-200'
                       }`}
                     />
@@ -853,23 +926,23 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
               <h4 className="font-black text-emerald-950 text-xs">
                 Get WhatsApp Delivery Updates
               </h4>
-              <p className="text-[11px] text-emerald-800 mt-0.5">
-                Receive live rider location & invoice via WhatsApp
+              <p className="text-xs text-emerald-800 mt-0.5">
+                Message FoodLo support for rider status &amp; invoice
               </p>
             </div>
           </div>
 
           <a
             href={createWhatsAppUrl(
-              order.delivery_address.phone,
-              `Hello FoodLo Support! I'm tracking order #${order.order_number}. Please keep me updated on WhatsApp.`
+              supportWhatsApp,
+              `Hello FoodLo Support! I'm tracking order #${order.order_number}. Please share an update on WhatsApp.`
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shadow-xs transition-colors shrink-0 cursor-pointer"
+            className="px-3.5 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors shrink-0 cursor-pointer"
           >
             <span>Updates</span>
-            <ExternalLink className="w-3 h-3" />
+            <ExternalLink className="w-3.5 h-3.5" />
           </a>
         </div>
 

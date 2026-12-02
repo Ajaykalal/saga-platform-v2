@@ -161,7 +161,7 @@ export default function OrdersPage() {
             </div>
             <div className="flex flex-wrap justify-center gap-3 pt-1">
               <Link
-                href="/login"
+                href="/profile"
                 className="px-6 py-2.5 min-h-[44px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-colors inline-flex items-center"
               >
                 Sign In to FoodLo
