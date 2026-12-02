@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
       customer_id,
       customer_phone,
       customer_name,
-      customer_email = 'customer@sagacafe.in',
+      customer_email = 'customer@foodlo.in',
     } = body
 
     if (!order_id || !order_amount) {

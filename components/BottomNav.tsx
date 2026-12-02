@@ -6,11 +6,11 @@ import { usePathname } from 'next/navigation'
 import { Home, UtensilsCrossed, ShoppingBag, ReceiptText, User } from 'lucide-react'
 import { useCart } from '@/lib/context/CartContext'
 import { useAuth } from '@/lib/context/AuthContext'
-import { getStoredOrders, SAGA_ORDERS_EVENT } from '@/lib/services/orderService'
+import { getOrdersForUser, SAGA_ORDERS_EVENT } from '@/lib/services/orderService'
 
 export default function BottomNav() {
   const pathname = usePathname()
-  const { totalItems, openCart, activeCafe } = useCart()
+  const { totalItems, openCart } = useCart()
   const { user } = useAuth()
   const [hasActiveOrder, setHasActiveOrder] = useState(false)
 
@@ -23,7 +23,7 @@ export default function BottomNav() {
 
   useEffect(() => {
     const checkActiveOrders = () => {
-      const orders = getStoredOrders()
+      const orders = getOrdersForUser(user)
       const active = orders.some((o) =>
         ['placed', 'confirmed', 'preparing', 'ready_for_pickup', 'out_for_delivery'].includes(o.status)
       )
@@ -38,23 +38,23 @@ export default function BottomNav() {
       window.removeEventListener(SAGA_ORDERS_EVENT, checkActiveOrders)
       window.removeEventListener('storage', checkActiveOrders)
     }
-  }, [])
+  }, [user])
 
   if (isPortal) return null
 
   const isHome = pathname === '/'
-  const isMenu = pathname.startsWith('/cafe/')
+  const isMenu = pathname === '/menu' || pathname.startsWith('/cafe/')
   const isOrders = pathname.startsWith('/orders')
   const isProfile = pathname === '/profile' || pathname === '/login'
 
-  // Target for Menu tab: current cafe or default to Meesaavi Cafe (Sagwara)
-  const menuHref = activeCafe ? `/cafe/${activeCafe.slug}` : '/cafe/meesaavi-cafe'
+  // Always open dedicated all-cafes Dish Explorer for Menu tab
+  const menuHref = '/menu'
 
   // Dedicated Customer Profile Page
   const profileHref = '/profile'
 
   return (
-    <nav className="fixed bottom-0 left-0 w-full z-40 bg-white/95 backdrop-blur-md border-t border-gray-100 shadow-[0px_-4px_20px_rgba(0,0,0,0.04)] px-2 py-1.5 sm:py-2 max-w-full overflow-hidden">
+    <nav className="md:hidden fixed bottom-0 left-0 w-full z-40 bg-white/95 backdrop-blur-md border-t border-gray-100 shadow-[0px_-4px_20px_rgba(0,0,0,0.04)] px-2 py-1.5 sm:py-2 max-w-full overflow-hidden">
       <div className="max-w-md mx-auto flex items-center justify-around w-full">
         {/* Home */}
         <Link

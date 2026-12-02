@@ -92,6 +92,7 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 const AUTH_STORAGE_KEY = 'saga_auth_user_v2'
+const AUTH_LOGGED_OUT_KEY = 'foodlo_logged_out_v1'
 export const REGISTERED_USERS_KEY = 'saga_registered_users_v1'
 export const SUPPORT_REQUESTS_STORAGE_KEY = 'saga_support_requests_v1'
 
@@ -157,6 +158,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
+      const isLoggedOut = localStorage.getItem(AUTH_LOGGED_OUT_KEY) === 'true'
+      if (isLoggedOut) {
+        setUser(null)
+        return
+      }
       const stored = localStorage.getItem(AUTH_STORAGE_KEY)
       if (stored) {
         setUser(JSON.parse(stored))
@@ -172,6 +178,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!hasHydrated) return
     try {
       if (user) {
+        localStorage.removeItem(AUTH_LOGGED_OUT_KEY)
         localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user))
       } else {
         localStorage.removeItem(AUTH_STORAGE_KEY)
@@ -242,9 +249,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!cleanName || cleanName.length < 2) {
       return { success: false, message: 'Please enter your full name' }
     }
-    const cleanPin = pin.trim()
-    if (cleanPin.length < 4) {
-      return { success: false, message: 'PIN must be at least 4 digits' }
+    const cleanPin = pin.replace(/\D/g, '').trim()
+    if (!/^\d{4}$/.test(cleanPin)) {
+      return { success: false, message: 'PIN must be exactly 4 digits' }
     }
 
     const phoneSuffix = cleanPhone.slice(-10)
@@ -311,9 +318,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (cleanPhone.length < 10) {
       return { success: false, message: 'Please enter a valid 10-digit mobile number' }
     }
-    const cleanPin = pin.trim()
-    if (!cleanPin) {
-      return { success: false, message: 'Please enter your 4-digit PIN' }
+    const cleanPin = pin.replace(/\D/g, '').trim()
+    if (!/^\d{4}$/.test(cleanPin)) {
+      return { success: false, message: 'Please enter your 4-digit security PIN' }
     }
 
     const phoneSuffix = cleanPhone.slice(-10)
@@ -437,7 +444,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         id: 'user-' + Date.now(),
         role: 'customer',
         full_name: fullName?.trim() || 'Verified Customer',
-        email: `user.${cleanPhone.slice(-4)}@sagacafe.in`,
+        email: `user.${cleanPhone.slice(-4)}@foodlo.in`,
         phone: cleanPhone.startsWith('+91') ? cleanPhone : `+91${phoneSuffix}`,
         whatsapp_number: cleanPhone.startsWith('+91') ? cleanPhone : `+91${phoneSuffix}`,
       }
@@ -497,6 +504,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   const logout = () => {
+    try {
+      localStorage.setItem(AUTH_LOGGED_OUT_KEY, 'true')
+      localStorage.removeItem(AUTH_STORAGE_KEY)
+    } catch {
+      // ignore
+    }
     setUser(null)
     router.push('/login')
   }

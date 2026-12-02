@@ -87,7 +87,7 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
         showBack={true}
       />
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-52 sm:pb-44 space-y-6">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-4 pb-48 md:pb-16 space-y-6">
         {/* Closed Store Banner Alert */}
         {!liveCafe.is_open && (
           <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-center gap-3 text-rose-900 shadow-xs animate-slideIn">
@@ -239,12 +239,23 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
           </div>
 
           {filteredItems.length === 0 ? (
-            <div className="bg-white rounded-2xl p-10 text-center border border-gray-200">
-              <Info className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-              <p className="text-sm font-semibold text-gray-700">No dishes found</p>
-              <p className="text-xs text-gray-400 mt-1">
-                Try searching for another keyword or change category.
+            <div className="bg-white rounded-2xl p-8 text-center border border-gray-200 space-y-3">
+              <Info className="w-8 h-8 text-gray-400 mx-auto" />
+              <p className="text-sm font-semibold text-gray-800">No dishes found</p>
+              <p className="text-xs text-gray-500">
+                Try searching for another keyword or reset category &amp; Veg filters.
               </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCategory('All')
+                  setVegOnly(false)
+                  setSearchQuery('')
+                }}
+                className="px-4 py-2 min-h-[44px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Reset Filters
+              </button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -350,25 +361,25 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
                                   slug: liveCafe.slug,
                                 })
                               }
-                              className="w-full min-h-[40px] bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-4 rounded-xl text-xs font-bold transition-all shadow-xs tap-feedback flex items-center justify-center gap-1 cursor-pointer"
+                              className="w-full min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white py-2 px-4 rounded-xl text-xs font-bold transition-all shadow-xs tap-feedback flex items-center justify-center gap-1 cursor-pointer"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               ADD
                             </button>
                           ) : (
-                            <div className="flex items-center justify-between bg-emerald-600 text-white rounded-xl px-1.5 py-0.5 min-h-[40px] shadow-xs">
+                            <div className="flex items-center justify-between bg-emerald-600 text-white rounded-xl px-1 py-0.5 min-h-[44px] shadow-xs">
                               <button
                                 onClick={() => updateQuantity(item.id, -1)}
-                                className="w-9 h-9 flex items-center justify-center font-bold text-sm tap-feedback cursor-pointer rounded-lg hover:bg-emerald-700"
-                                aria-label="Decrease quantity"
+                                className="w-10 h-10 flex items-center justify-center font-bold text-sm tap-feedback cursor-pointer rounded-lg hover:bg-emerald-700"
+                                aria-label={`Decrease quantity of ${item.name}`}
                               >
                                 <Minus className="w-3.5 h-3.5" />
                               </button>
                               <span className="px-2 text-xs font-extrabold">{qty}</span>
                               <button
                                 onClick={() => updateQuantity(item.id, 1)}
-                                className="w-9 h-9 flex items-center justify-center font-bold text-sm tap-feedback cursor-pointer rounded-lg hover:bg-emerald-700"
-                                aria-label="Increase quantity"
+                                className="w-10 h-10 flex items-center justify-center font-bold text-sm tap-feedback cursor-pointer rounded-lg hover:bg-emerald-700"
+                                aria-label={`Increase quantity of ${item.name}`}
                               >
                                 <Plus className="w-3.5 h-3.5" />
                               </button>

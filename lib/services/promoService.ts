@@ -103,7 +103,7 @@ export const SEED_COUPONS: PromoCoupon[] = [
   },
 ]
 
-export const PROMO_STORAGE_KEY = 'saga_promo_coupons_v1'
+export const PROMO_STORAGE_KEY = 'foodlo_promo_coupons_v2'
 export const SAGA_PROMO_EVENT = 'saga:promo:updated'
 
 /**
@@ -210,6 +210,7 @@ export function validateAndApplyCoupon(
   }
 
   // 3. Category / Specific Meal Check (e.g. Pizza, Burger, Maggi, Beverages)
+  let applicableSubtotal = subtotal
   if (
     coupon.applicableCategory &&
     coupon.applicableCategory !== 'All' &&
@@ -217,17 +218,22 @@ export function validateAndApplyCoupon(
     cartItems.length > 0
   ) {
     const targetCategory = coupon.applicableCategory.toLowerCase()
-    const hasCategoryItem = cartItems.some(
+    const matchingItems = cartItems.filter(
       (item) => item.category && item.category.toLowerCase().includes(targetCategory)
     )
 
-    if (!hasCategoryItem) {
+    if (matchingItems.length === 0) {
       return {
         valid: false,
         discountAmount: 0,
         message: `Coupon "${cleanCode}" is only valid for "${coupon.applicableCategory}" items. Add a ${coupon.applicableCategory} to qualify!`,
       }
     }
+
+    applicableSubtotal = matchingItems.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0
+    )
   }
 
   // 4. Minimum Order Value Check
@@ -239,19 +245,19 @@ export function validateAndApplyCoupon(
     }
   }
 
-  // 5. Calculate discount
+  // 5. Calculate discount strictly against eligible subtotal
   let discount = 0
   if (coupon.discountType === 'flat') {
     discount = coupon.discountValue
   } else {
-    discount = Math.round((subtotal * coupon.discountValue) / 100)
+    discount = Math.round((applicableSubtotal * coupon.discountValue) / 100)
     if (coupon.maxDiscountAmount && discount > coupon.maxDiscountAmount) {
       discount = coupon.maxDiscountAmount
     }
   }
 
-  // Discount cannot exceed subtotal
-  discount = Math.min(discount, subtotal)
+  // Discount cannot exceed eligible subtotal
+  discount = Math.min(discount, applicableSubtotal)
 
   return {
     valid: true,

@@ -177,9 +177,12 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => {
                     setIsRegisterMode(false)
+                    setPin('')
                     setErrorMsg('')
+                    setSuccessMsg('')
+                    if (!phoneNumber) setPhoneNumber('9900012345')
                   }}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${
+                  className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
                     !isRegisterMode
                       ? 'bg-white text-emerald-800 shadow-2xs font-black'
                       : 'text-slate-500 hover:text-slate-800'
@@ -191,9 +194,12 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => {
                     setIsRegisterMode(true)
+                    setPin('')
                     setErrorMsg('')
+                    setSuccessMsg('')
+                    if (phoneNumber === '9900012345') setPhoneNumber('')
                   }}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${
+                  className={`flex-1 py-2 rounded-lg transition-all cursor-pointer ${
                     isRegisterMode
                       ? 'bg-white text-emerald-800 shadow-2xs font-black'
                       : 'text-slate-500 hover:text-slate-800'
@@ -203,11 +209,11 @@ export default function LoginPage() {
                 </button>
               </div>
 
-              <form onSubmit={handlePhonePinSubmit} className="space-y-4">
+              <form onSubmit={handlePhonePinSubmit} noValidate className="space-y-4">
                 {/* Full Name for New Customer Registration */}
                 {isRegisterMode && (
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
                       Your Full Name
                     </label>
                     <div className="relative">
@@ -218,7 +224,6 @@ export default function LoginPage() {
                         onChange={(e) => setFullName(e.target.value)}
                         placeholder="e.g. Ajay Kalal"
                         className="w-full h-12 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
-                        required={isRegisterMode}
                       />
                     </div>
                   </div>
@@ -227,11 +232,11 @@ export default function LoginPage() {
                 {/* Mobile Number */}
                 <div className="space-y-1.5">
                   <div className="flex justify-between items-center">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
                       10-Digit Mobile Number
                     </label>
                     {cleanNum.length === 10 && (
-                      <span className={`text-[10px] font-bold ${isExistingNumber ? 'text-emerald-700' : 'text-blue-600'}`}>
+                      <span className={`text-xs font-bold ${isExistingNumber ? 'text-emerald-700' : 'text-blue-600'}`}>
                         {isExistingNumber ? '✓ Registered Account' : '★ New Number'}
                       </span>
                     )}
@@ -244,12 +249,12 @@ export default function LoginPage() {
                       <Phone className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                       <input
                         type="tel"
+                        inputMode="numeric"
                         maxLength={10}
                         value={phoneNumber}
-                        onChange={(e) => setPhoneNumber(e.target.value)}
+                        onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                         placeholder="98294 35386"
                         className="w-full h-12 pl-9 pr-4 bg-gray-50 border border-gray-200 rounded-r-xl text-base sm:text-sm font-bold tracking-wide focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-mono"
-                        required
                       />
                     </div>
                   </div>
@@ -258,7 +263,7 @@ export default function LoginPage() {
                 {/* 4-Digit Security PIN */}
                 <div className="space-y-1.5">
                   <div className="flex justify-between items-center">
-                    <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                    <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
                       {isRegisterMode ? 'Create 4-Digit Security PIN' : 'Enter 4-Digit Security PIN'}
                     </label>
                     {!isRegisterMode && (
@@ -267,9 +272,9 @@ export default function LoginPage() {
                         onClick={() => recordSupportRequest(cleanNum, 'forgot_pin')}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-[11px] text-emerald-600 hover:text-emerald-800 font-bold flex items-center gap-1"
+                        className="text-xs text-emerald-700 hover:text-emerald-800 font-bold flex items-center gap-1"
                       >
-                        <MessageCircle className="w-3 h-3 text-emerald-600" />
+                        <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
                         <span>Forgot PIN?</span>
                       </a>
                     )}
@@ -278,26 +283,28 @@ export default function LoginPage() {
                     <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                     <input
                       type={showPin ? 'text' : 'password'}
-                      maxLength={6}
+                      inputMode="numeric"
+                      pattern="\d{4}"
+                      maxLength={4}
                       value={pin}
-                      onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                      onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                       placeholder={isRegisterMode ? 'e.g. 4829' : 'Enter 4 digits'}
                       className="w-full h-12 pl-10 pr-10 bg-gray-50 border border-gray-200 rounded-xl text-lg font-bold tracking-widest focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-mono"
-                      required
                     />
                     <button
                       type="button"
                       onClick={() => setShowPin(!showPin)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 p-2 min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
+                      aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
                       title={showPin ? 'Hide PIN' : 'Show PIN'}
                     >
                       {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
-                  <p className="text-[11px] text-gray-400">
+                  <p className="text-xs text-gray-500">
                     {isRegisterMode
-                      ? '🔒 Your PIN is saved safely. Next time, just enter your phone number and PIN.'
-                      : 'Demo auto-pass: Enter 1234 or your registered PIN.'}
+                      ? '🔒 Your 4-digit PIN is saved safely. Next time, just enter your phone number and PIN.'
+                      : 'Demo auto-pass: Enter 1234 or your registered 4-digit PIN.'}
                   </p>
                 </div>
 
@@ -412,7 +419,7 @@ export default function LoginPage() {
           {authMethod === 'email' && (
             <form onSubmit={handleEmailLogin} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
                   Staff Email Address
                 </label>
                 <div className="relative">
@@ -422,14 +429,14 @@ export default function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@foodlo.in"
-                    className="w-full h-12 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                    className="w-full h-12 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
                     required
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
                   Password
                 </label>
                 <div className="relative">
@@ -439,7 +446,7 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full h-12 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-xl text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                    className="w-full h-12 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
                     required
                   />
                 </div>

@@ -4,8 +4,8 @@ import type { UserAddress } from '@/lib/supabase/types'
 import { createBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client'
 import { getDynamicConfig } from '@/lib/services/configService'
 
-export const ADDRESS_STORAGE_KEY = 'saga_user_addresses_v1'
-export const ACTIVE_ADDRESS_KEY = 'saga_active_address_id_v1'
+export const ADDRESS_STORAGE_KEY = 'foodlo_user_addresses_v2'
+export const ACTIVE_ADDRESS_KEY = 'foodlo_active_address_id_v2'
 export const SAGA_ADDRESS_EVENT = 'saga:address-updated'
 
 // Platform Delivery Fee & Minimum Order Configuration Fallbacks
@@ -195,7 +195,10 @@ export function saveUserAddress(
       id,
       created_at: new Date().toISOString(),
     }
-    updatedAddresses = addresses.map((a) => (a.id === id ? savedAddress : a))
+    updatedAddresses = addresses.map((a) => {
+      if (a.id === id) return savedAddress
+      return payload.is_default ? { ...a, is_default: false } : a
+    })
   } else {
     savedAddress = {
       ...payload,

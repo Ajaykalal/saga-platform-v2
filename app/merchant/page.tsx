@@ -26,6 +26,7 @@ import {
 import { sounds } from '@/lib/utils/soundEffects'
 import { exportDailySalesCsv } from '@/lib/services/exportService'
 import {
+  DEFAULT_PLATFORM_CONFIG,
   getDynamicConfig,
   SAGA_CONFIG_EVENT,
   type DynamicPlatformConfig,
@@ -40,6 +41,7 @@ import {
 import {
   SEED_CAFES,
   SEED_MENU_ITEMS,
+  SEED_ORDERS,
   SEED_WALLETS,
   SEED_WALLET_TRANSACTIONS,
 } from '@/lib/data/mockData'
@@ -51,6 +53,7 @@ import {
   getStoredTransactions,
 } from '@/lib/services/orderService'
 import {
+  CAFE_BANK_REGISTRY,
   getCafeBankDetails,
   saveCafeBankDetails,
   requestWalletWithdrawal,
@@ -82,9 +85,10 @@ export default function MerchantPage() {
   const [activeTab, setActiveTab] = useState<'pos' | 'kyc' | 'menu' | 'wallet' | 'promos'>('pos')
   const [hasHydratedTab, setHasHydratedTab] = useState(false)
 
-  // Dynamic config for Pro Feature permissions
-  const [dynamicConfig, setDynamicConfig] = useState<DynamicPlatformConfig>(() => getDynamicConfig())
+  // Dynamic config for Pro Feature permissions (SSR-safe init, hydrated in useEffect)
+  const [dynamicConfig, setDynamicConfig] = useState<DynamicPlatformConfig>(DEFAULT_PLATFORM_CONFIG)
   const [showProFeatureModal, setShowProFeatureModal] = useState<boolean>(false)
+  const [allCafes, setAllCafes] = useState<Cafe[]>(SEED_CAFES)
 
   // Store Promos & Offers State
   const [coupons, setCoupons] = useState<PromoCoupon[]>([])
@@ -92,11 +96,22 @@ export default function MerchantPage() {
 
   useEffect(() => {
     const stored = getStoredCafes()
+    setAllCafes(stored)
+    let activeCafeObj = SEED_CAFES.find((c) => c.slug === 'meesaavi-cafe') || SEED_CAFES[0]
     const savedCafeId = localStorage.getItem('foodlo_merchant_active_cafe_id')
     if (savedCafeId) {
       const found = stored.find((c) => c.id === savedCafeId)
-      if (found) setCafe(found)
+      if (found) activeCafeObj = found
     }
+    setCafe(activeCafeObj)
+    const liveCafeState = getCafeById(activeCafeObj.id)
+    setIsOpen(liveCafeState ? liveCafeState.is_open : activeCafeObj.is_open)
+    setOrders(getStoredOrders())
+    setMenuItems(getStoredMenuItems(activeCafeObj.id))
+    setWallets(getStoredWallets())
+    setTransactions(getStoredTransactions())
+    setBankDetails(getCafeBankDetails(activeCafeObj.id))
+
     const savedTab = localStorage.getItem('foodlo_merchant_active_tab')
     if (savedTab && ['pos', 'kyc', 'menu', 'wallet', 'promos'].includes(savedTab)) {
       setActiveTab(savedTab as 'pos' | 'kyc' | 'menu' | 'wallet' | 'promos')
@@ -119,34 +134,28 @@ export default function MerchantPage() {
   const [newCouponDesc, setNewCouponDesc] = useState<string>('')
 
   // Cafe Operating Open/Closed toggle (live synced with customer storefront & admin)
-  const [isOpen, setIsOpen] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      const live = getCafeById(cafe.id)
-      if (live) return live.is_open
-    }
-    return cafe.is_open
-  })
+  const [isOpen, setIsOpen] = useState<boolean>(cafe.is_open)
 
-  // Live Orders state from centralized service
-  const [orders, setOrders] = useState<Order[]>(() => getStoredOrders())
+  // Live Orders state from centralized service (SSR-safe init)
+  const [orders, setOrders] = useState<Order[]>(SEED_ORDERS)
   const [soundAlertEnabled, setSoundAlertEnabled] = useState<boolean>(true)
   const [hasNewAlert, setHasNewAlert] = useState<boolean>(true)
   const prevPlacedCountRef = React.useRef<number>(
-    orders.filter((o) => o.status === 'placed').length
+    SEED_ORDERS.filter((o) => o.status === 'placed').length
   )
 
-  // Menu Items state (live synced with availability and out-of-stock switches)
-  const [menuItems, setMenuItems] = useState<MenuItem[]>(() => {
-    if (typeof window !== 'undefined') {
-      return getStoredMenuItems(cafe.id)
-    }
-    return SEED_MENU_ITEMS.filter((item) => item.cafe_id === cafe.id)
-  })
+  // Menu Items state (SSR-safe init, hydrated in useEffect)
+  const [menuItems, setMenuItems] = useState<MenuItem[]>(() =>
+    SEED_MENU_ITEMS.filter((item) => item.cafe_id === cafe.id)
+  )
 
   // KYC Form state
   const [fssaiNum, setFssaiNum] = useState(cafe.fssai_number || '11223344556677')
   const [gstinNum, setGstinNum] = useState(cafe.gstin_number || '29ABCDE1234F1Z5')
   const [kycDocUploaded, setKycDocUploaded] = useState(true)
+  const [kycFileName, setKycFileName] = useState('Certificate_fssai_gstin_meesaavi.pdf')
+  const [kycFileUrl, setKycFileUrl] = useState<string | null>(null)
+  const kycInputRef = React.useRef<HTMLInputElement>(null)
   const [kycMessage, setKycMessage] = useState('')
 
   // Add Item Modal
@@ -158,21 +167,20 @@ export default function MerchantPage() {
   const [newItemVeg, setNewItemVeg] = useState(true)
   const [newItemImg, setNewItemImg] = useState('')
 
-  // Merchant Wallet & Bank Details State
-  const [wallets, setWallets] = useState<Wallet[]>(() => {
-    if (typeof window !== 'undefined') return getStoredWallets()
-    return SEED_WALLETS
-  })
-  const [transactions, setTransactions] = useState<WalletTransaction[]>(() => {
-    if (typeof window !== 'undefined') return getStoredTransactions()
-    return SEED_WALLET_TRANSACTIONS
-  })
+  // Merchant Wallet & Bank Details State (SSR-safe init)
+  const [wallets, setWallets] = useState<Wallet[]>(SEED_WALLETS)
+  const [transactions, setTransactions] = useState<WalletTransaction[]>(SEED_WALLET_TRANSACTIONS)
   const merchantWallet = wallets.find((w) => w.cafe_id === cafe.id) || SEED_WALLETS[1]
   const walletBalance = merchantWallet.balance_inr
-  const onHoldBalance = merchantWallet.on_hold_balance_inr
+  const heldFromLedger = transactions
+    .filter((t) => t.wallet_id === merchantWallet.id && t.status === 'held')
+    .reduce((sum, t) => sum + t.amount_inr, 0)
+  const onHoldBalance = heldFromLedger > 0 ? heldFromLedger : merchantWallet.on_hold_balance_inr
 
-  // Bank Details State
-  const [bankDetails, setBankDetails] = useState<CafeBankDetails>(() => getCafeBankDetails(cafe.id))
+  // Bank Details State (SSR-safe init)
+  const [bankDetails, setBankDetails] = useState<CafeBankDetails>(
+    CAFE_BANK_REGISTRY['c1111111-1111-4111-b111-111111111111']
+  )
   const [isBankModalOpen, setIsBankModalOpen] = useState(false)
   const [bankFormHolder, setBankFormHolder] = useState('')
   const [bankFormName, setBankFormName] = useState('')
@@ -556,13 +564,13 @@ export default function MerchantPage() {
                 <select
                   value={cafe.id}
                   onChange={(e) => {
-                    const allCafes = getStoredCafes()
                     const selected = allCafes.find((c) => c.id === e.target.value) || SEED_CAFES.find((c) => c.id === e.target.value)
                     if (selected) handleSwitchCafe(selected)
                   }}
+                  aria-label="Select Active Kitchen"
                   className="text-lg sm:text-xl font-extrabold text-gray-900 bg-transparent border-b-2 border-emerald-500/40 hover:border-emerald-600 focus:outline-none cursor-pointer py-0.5 pr-2"
                 >
-                  {getStoredCafes().map((c) => (
+                  {allCafes.map((c) => (
                     <option key={c.id} value={c.id} className="text-sm font-semibold text-gray-900">
                       {c.name}
                     </option>
@@ -578,7 +586,7 @@ export default function MerchantPage() {
                   KYC: {cafe.kyc_status.toUpperCase()}
                 </span>
               </div>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <p className="text-base sm:text-xs text-gray-500 mt-0.5">
                 Merchant POS &amp; Kitchen Display • Commission Rate: {cafe.commission_rate}%
               </p>
             </div>
@@ -709,7 +717,7 @@ export default function MerchantPage() {
                       : 'text-gray-600 hover:text-emerald-700 bg-gray-100 hover:bg-gray-200'
                   }`}
                 >
-                  {cafe.name} ({orders.filter((o) => o.cafe_id === cafe.id && o.status !== 'delivered').length})
+                  {cafe.name} ({orders.filter((o) => o.cafe_id === cafe.id).length} total • {orders.filter((o) => o.cafe_id === cafe.id && o.status !== 'delivered').length} active)
                 </button>
                 <button
                   type="button"
@@ -720,7 +728,7 @@ export default function MerchantPage() {
                       : 'text-gray-600 hover:text-emerald-700 bg-gray-100 hover:bg-gray-200'
                   }`}
                 >
-                  All Network Cafes ({orders.filter((o) => o.status !== 'delivered').length})
+                  All Network Cafes ({orders.length} total)
                 </button>
               </div>
 
@@ -771,8 +779,8 @@ export default function MerchantPage() {
                       </span>
                     </div>
                     <div>
-                      <span className="text-[11px] font-black uppercase tracking-wider bg-black/25 px-2.5 py-0.5 rounded-full inline-block">
-                        🚨 {activePlacedOrders.length} New Kitchen Order Received
+                      <span className="text-xs font-black uppercase tracking-wider bg-black/25 px-2.5 py-0.5 rounded-full inline-block">
+                        🚨 {activePlacedOrders.length} New Kitchen {activePlacedOrders.length === 1 ? 'Order' : 'Orders'} Received
                       </span>
                       <h3 className="text-lg font-black leading-tight mt-1">
                         Chef Action Required: Accept &amp; Start Preparing
@@ -921,7 +929,7 @@ export default function MerchantPage() {
                               <ShieldCheck className="w-3 h-3 text-emerald-600" />
                               <span>Paid to Ajay Kalal (Paytm)</span>
                               {order.payment_utr && (
-                                <span className="font-mono text-[9px] bg-white px-1 rounded text-emerald-900">
+                                <span className="font-mono text-xs bg-white px-1 rounded text-emerald-900">
                                   UTR: {order.payment_utr}
                                 </span>
                               )}
@@ -1047,7 +1055,7 @@ export default function MerchantPage() {
                     value={fssaiNum}
                     onChange={(e) => setFssaiNum(e.target.value)}
                     placeholder="11223344556677"
-                    className="w-full h-11 px-3.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                    className="w-full h-11 px-3.5 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-xs font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                     required
                   />
                 </div>
@@ -1062,27 +1070,54 @@ export default function MerchantPage() {
                     value={gstinNum}
                     onChange={(e) => setGstinNum(e.target.value)}
                     placeholder="29ABCDE1234F1Z5"
-                    className="w-full h-11 px-3.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium uppercase focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                    className="w-full h-11 px-3.5 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-xs font-medium uppercase focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                     required
                   />
                 </div>
               </div>
 
-              {/* Upload document simulation */}
-              <div className="p-4 rounded-2xl border-2 border-dashed border-gray-200 text-center space-y-2">
+              {/* Upload document with real file picker & preview */}
+              <div className="p-4 rounded-2xl border-2 border-dashed border-gray-200 text-center space-y-2.5">
                 <FileCheck className="w-8 h-8 text-emerald-600 mx-auto" />
-                <div className="text-xs font-medium text-gray-700">
+                <div className="text-xs font-medium text-gray-700 break-all">
                   {kycDocUploaded
-                    ? '✓ Certificate_fssai_gstin_meesaavi.pdf uploaded (Verified)'
-                    : 'Click to upload FSSAI Certificate & GST Registration'}
+                    ? `✓ ${kycFileName} uploaded (Verified)`
+                    : 'Click to upload FSSAI Certificate & GST Registration (PDF / Image)'}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setKycDocUploaded(true)}
-                  className="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs font-bold text-gray-700 tap-feedback cursor-pointer"
-                >
-                  {kycDocUploaded ? 'Replace Document' : 'Select PDF / Image'}
-                </button>
+                <input
+                  ref={kycInputRef}
+                  type="file"
+                  accept=".pdf,image/*"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0]
+                    if (!file) return
+                    setKycFileName(file.name)
+                    setKycFileUrl(URL.createObjectURL(file))
+                    setKycDocUploaded(true)
+                    setKycMessage(`Document "${file.name}" attached cleanly. Click Save & Update KYC to submit.`)
+                  }}
+                />
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => kycInputRef.current?.click()}
+                    className="px-3.5 py-2 min-h-[38px] bg-gray-100 hover:bg-gray-200 rounded-lg text-base sm:text-xs font-bold text-gray-700 tap-feedback cursor-pointer"
+                  >
+                    {kycDocUploaded ? 'Replace Document' : 'Select PDF / Image'}
+                  </button>
+                  {kycDocUploaded && kycFileUrl && (
+                    <a
+                      href={kycFileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-3.5 py-2 min-h-[38px] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg text-xs font-bold inline-flex items-center gap-1"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Preview / Download</span>
+                    </a>
+                  )}
+                </div>
               </div>
 
               <div className="flex items-center justify-between pt-2">
@@ -1259,7 +1294,7 @@ export default function MerchantPage() {
                     Customer safety escrow. Releases to Available balance automatically after 72 hours.
                   </p>
                 </div>
-                <div className="pt-2 text-[10px] font-bold text-amber-900 bg-amber-100/60 px-3 py-1.5 rounded-lg border border-amber-200/60">
+                <div className="pt-2 text-xs font-bold text-amber-900 bg-amber-100/60 px-3 py-1.5 rounded-lg border border-amber-200/60">
                   🔒 Dispute & Quality Safeguard Active
                 </div>
               </div>
@@ -1295,7 +1330,7 @@ export default function MerchantPage() {
                       <h3 className="text-base font-extrabold text-gray-900">
                         Registered Bank Account
                       </h3>
-                      <span className="text-[10px] font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200">
+                      <span className="text-xs font-black uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full border border-emerald-200">
                         Direct NEFT / IMPS Active
                       </span>
                     </div>
@@ -1317,24 +1352,24 @@ export default function MerchantPage() {
               {/* Account Details Pill Grid */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Account Holder</span>
+                  <span className="text-xs font-bold text-slate-400 uppercase block">Account Holder</span>
                   <span className="text-xs font-extrabold text-slate-900 block truncate mt-0.5">{bankDetails.ownerName}</span>
                 </div>
 
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Bank Name</span>
+                  <span className="text-xs font-bold text-slate-400 uppercase block">Bank Name</span>
                   <span className="text-xs font-extrabold text-slate-900 block truncate mt-0.5">{bankDetails.bankName}</span>
                 </div>
 
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">Account Number</span>
+                  <span className="text-xs font-bold text-slate-400 uppercase block">Account Number</span>
                   <span className="text-xs font-mono font-extrabold text-slate-900 block mt-0.5">
                     {bankDetails.accountNumber.slice(-4).padStart(bankDetails.accountNumber.length, '•')}
                   </span>
                 </div>
 
                 <div className="p-3 bg-slate-50 rounded-xl border border-slate-100">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase block">IFSC Code &amp; UPI</span>
+                  <span className="text-xs font-bold text-slate-400 uppercase block">IFSC Code &amp; UPI</span>
                   <span className="text-xs font-mono font-extrabold text-slate-900 block mt-0.5 truncate">
                     {bankDetails.ifscCode}
                   </span>
@@ -1365,8 +1400,14 @@ export default function MerchantPage() {
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="px-2 py-0.5 bg-white border border-slate-200 text-slate-600 rounded-md font-mono text-[11px]">
-                          {tx.type}
+                        <span className="px-2.5 py-0.5 bg-white border border-slate-200 text-slate-700 rounded-md text-xs font-bold">
+                          {tx.type === 'merchant_credit'
+                            ? 'Order Payout'
+                            : tx.type === 'merchant_payout'
+                            ? 'Bank Withdrawal'
+                            : tx.type === 'rider_earning'
+                            ? 'Rider Payout'
+                            : 'Platform Fee'}
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded-full font-bold text-[11px] uppercase ${
@@ -1403,8 +1444,14 @@ export default function MerchantPage() {
                             {tx.description}
                           </td>
                           <td className="py-3 px-3">
-                            <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded-md font-mono text-[11px]">
-                              {tx.type}
+                            <span className="px-2.5 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-semibold">
+                              {tx.type === 'merchant_credit'
+                                ? 'Order Payout'
+                                : tx.type === 'merchant_payout'
+                                ? 'Bank Withdrawal'
+                                : tx.type === 'rider_earning'
+                                ? 'Rider Payout'
+                                : 'Platform Fee'}
                             </span>
                           </td>
                           <td className={`py-3 px-3 font-extrabold ${tx.type === 'merchant_payout' ? 'text-rose-600' : 'text-emerald-700'}`}>
@@ -1412,7 +1459,7 @@ export default function MerchantPage() {
                           </td>
                           <td className="py-3 px-3">
                             <span
-                              className={`px-2 py-0.5 rounded-full font-bold text-[10px] uppercase ${
+                              className={`px-2 py-0.5 rounded-full font-bold text-xs uppercase ${
                                 tx.status === 'settled' || tx.status === 'withdrawn'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : 'bg-amber-100 text-amber-800'
@@ -1481,7 +1528,7 @@ export default function MerchantPage() {
                             {cpn.code}
                           </span>
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                            className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                               isExclusive
                                 ? 'bg-purple-100 text-purple-800'
                                 : 'bg-slate-100 text-slate-700'
@@ -1504,12 +1551,12 @@ export default function MerchantPage() {
                           {/* Day of Week & Meal Category Badges */}
                           <div className="flex flex-wrap gap-1.5 pt-1.5">
                             {cpn.applicableCategory && cpn.applicableCategory !== 'All' && (
-                              <span className="text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md">
+                              <span className="text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md">
                                 🍕 Valid on: {cpn.applicableCategory}
                               </span>
                             )}
                             {cpn.validDays && !cpn.validDays.includes('All Days') && (
-                              <span className="text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded-md">
+                              <span className="text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 px-2 py-0.5 rounded-md">
                                 📅 Days: {cpn.validDays.join(', ')}
                               </span>
                             )}
@@ -1537,7 +1584,7 @@ export default function MerchantPage() {
                             {cpn.isActive ? 'Active' : 'Inactive'}
                           </button>
                         ) : (
-                          <span className="text-[10px] text-slate-400 italic">Managed by FoodLo Admin</span>
+                          <span className="text-xs text-slate-400 italic">Managed by FoodLo Admin</span>
                         )}
                       </div>
                     </div>
@@ -1644,7 +1691,7 @@ export default function MerchantPage() {
                   onChange={(e) => setNewItemVeg(e.target.checked)}
                   className="w-5 h-5 text-emerald-600 rounded-sm"
                 />
-                <label htmlFor="isVegCheck" className="text-xs font-bold text-gray-700 cursor-pointer">
+                <label htmlFor="isVegCheck" className="text-base sm:text-xs font-bold text-gray-700 cursor-pointer">
                   Vegetarian Dish
                 </label>
               </div>
@@ -1830,7 +1877,12 @@ export default function MerchantPage() {
 
       {/* WITHDRAW MONEY MODAL */}
       {isWithdrawModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Withdraw Payout Funds"
+        >
           <div className="bg-white rounded-3xl p-6 sm:p-7 w-full max-w-md shadow-2xl space-y-4 my-8 animate-scaleIn">
             <div className="flex justify-between items-center border-b border-gray-100 pb-3">
               <div className="flex items-center gap-2.5">
@@ -1841,14 +1893,15 @@ export default function MerchantPage() {
                   <h3 className="text-base font-extrabold text-gray-900">
                     Withdraw Payout Funds
                   </h3>
-                  <p className="text-[11px] text-gray-400">
+                  <p className="text-xs text-gray-500">
                     Direct transfer to verified cafe bank account
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsWithdrawModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 transition-colors cursor-pointer"
+                aria-label="Close withdraw modal"
+                className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1857,7 +1910,7 @@ export default function MerchantPage() {
             {/* Available Balance Header */}
             <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between">
               <div>
-                <span className="text-[10px] font-bold text-emerald-800 uppercase block">Available for Withdrawal</span>
+                <span className="text-xs font-bold text-emerald-800 uppercase block">Available for Withdrawal</span>
                 <span className="text-xl font-black text-emerald-900">
                   ₹{walletBalance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                 </span>
@@ -1922,14 +1975,14 @@ export default function MerchantPage() {
 
               {/* Destination Bank Summary */}
               <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-1.5">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                   Destination Account
                 </span>
                 <div className="flex items-center justify-between">
                   <span className="font-extrabold text-slate-900 text-xs">
                     {bankDetails.bankName} · {bankDetails.accountNumber.slice(-4).padStart(bankDetails.accountNumber.length, '•')}
                   </span>
-                  <span className="text-[10px] font-mono font-bold text-emerald-700 bg-emerald-100/60 px-2 py-0.5 rounded">
+                  <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-100/60 px-2 py-0.5 rounded">
                     {bankDetails.ifscCode}
                   </span>
                 </div>
@@ -1954,7 +2007,7 @@ export default function MerchantPage() {
                     }`}
                   >
                     <span className="text-xs font-bold block">Bank NEFT / IMPS</span>
-                    <span className="text-[10px] text-gray-500 block">Next clearing cycle</span>
+                    <span className="text-xs text-gray-500 block">Next clearing cycle</span>
                   </button>
 
                   <button
@@ -1967,7 +2020,7 @@ export default function MerchantPage() {
                     }`}
                   >
                     <span className="text-xs font-bold block">Instant UPI VPA</span>
-                    <span className="text-[10px] text-gray-500 block">Immediate 24x7</span>
+                    <span className="text-xs text-gray-500 block">Immediate 24x7</span>
                   </button>
                 </div>
               </div>
@@ -2006,7 +2059,7 @@ export default function MerchantPage() {
             </div>
 
             <div>
-              <span className="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
+              <span className="text-xs font-black uppercase tracking-wider bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">
                 FoodLo Pro Feature
               </span>
               <h3 className="text-lg font-black text-slate-900 mt-2">
@@ -2088,7 +2141,8 @@ export default function MerchantPage() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateMerchantCoupon} className="p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-4 overflow-y-auto">
+            <form onSubmit={handleCreateMerchantCoupon} className="flex-1 min-h-0 flex flex-col">
+              <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-4">
               <div>
                 <label className="text-xs font-bold text-slate-700 block mb-1">
                   Coupon Code (e.g. SPECIAL50, FEAST20)
@@ -2215,8 +2269,9 @@ export default function MerchantPage() {
                   FoodLo keeps your honest counter prices (e.g. ₹120 Pizza, ₹60 Cold Coffee). Minimum Order Value (₹{newCouponMinOrder}) encourages 2–3 items per order.
                 </p>
               </div>
+              </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2">
+              <div className="px-5 sm:px-6 py-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-slate-100 bg-white flex items-center justify-end gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setShowMerchantCouponModal(false)}

@@ -23,6 +23,64 @@ const TRANSACTIONS_STORAGE_KEY = 'saga_platform_transactions_v3'
 // Event name for reactive cross-component synchronization
 export const SAGA_ORDERS_EVENT = 'saga:orders-updated'
 
+/**
+ * Normalize legacy SAGA / Bengaluru strings coming from older Supabase DB rows
+ */
+export function normalizeOrderForFoodLo(order: Order): Order {
+  const normalizedNum = (order.order_number || '').replace(/^SAGA-/i, 'FOODLO-')
+  const addr = order.delivery_address
+  const addrStr = `${addr?.street || ''} ${addr?.building || ''} ${addr?.city || ''} ${addr?.postal_code || ''}`
+  const isLegacyBengaluru = /koramangala|bengaluru|bangalore|salarpuria|palm grove|5600\d{2}/i.test(addrStr)
+
+  const normalizedAddress = isLegacyBengaluru
+    ? {
+        ...addr,
+        street: 'Near Keval Kirana, Dungarpur Road',
+        building: addr?.building?.includes('Salarpuria')
+          ? 'Gamleshwar Complex'
+          : addr?.building?.includes('Palm Grove')
+          ? 'Punarvas Colony'
+          : 'Sagwara Locality',
+        city: 'Sagwara',
+        postal_code: '314025',
+      }
+    : addr
+
+  return {
+    ...order,
+    order_number: normalizedNum,
+    delivery_address: normalizedAddress,
+  }
+}
+
+/**
+ * Scope orders cleanly per user role & account:
+ * - Demo users & staff see showcase/all orders
+ * - Newly registered customers see only their own orders (empty initially)
+ * - Logged-out visitors get [] on profile / orders
+ */
+export function getOrdersForUser(
+  user: { id: string; role: string; phone?: string } | null
+): Order[] {
+  const all = getStoredOrders()
+  if (!user) return []
+
+  const isCustomRegisteredUser =
+    user.id.startsWith('usr-') || user.id.startsWith('user-') || user.id.startsWith('custom-')
+  if (!isCustomRegisteredUser) {
+    return all
+  }
+
+  const phoneSuffix = (user.phone || '').replace(/\D/g, '').slice(-10)
+  return all.filter((o) => {
+    if (o.customer_id === user.id) return true
+    if (phoneSuffix && o.delivery_address?.phone) {
+      return o.delivery_address.phone.replace(/\D/g, '').endsWith(phoneSuffix)
+    }
+    return false
+  })
+}
+
 let realtimeChannelInitialized = false
 
 /**
@@ -46,9 +104,10 @@ export async function initSupabaseRealtimeSync(): Promise<void> {
         .order('created_at', { ascending: false })
 
       if (remoteOrders && remoteOrders.length > 0) {
-        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(remoteOrders))
+        const sanitizedOrders = (remoteOrders as Order[]).map(normalizeOrderForFoodLo)
+        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(sanitizedOrders))
         window.dispatchEvent(
-          new CustomEvent(SAGA_ORDERS_EVENT, { detail: { orders: remoteOrders } })
+          new CustomEvent(SAGA_ORDERS_EVENT, { detail: { orders: sanitizedOrders } })
         )
       }
     } catch {
@@ -94,7 +153,7 @@ export async function initSupabaseRealtimeSync(): Promise<void> {
         (payload) => {
           const current = getStoredOrders()
           if (payload.eventType === 'INSERT') {
-            const newOrder = payload.new as Order
+            const newOrder = normalizeOrderForFoodLo(payload.new as Order)
             if (!current.some((o) => o.id === newOrder.id)) {
               const updated = [newOrder, ...current]
               localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(updated))
@@ -103,7 +162,7 @@ export async function initSupabaseRealtimeSync(): Promise<void> {
               )
             }
           } else if (payload.eventType === 'UPDATE') {
-            const updatedOrder = payload.new as Order
+            const updatedOrder = normalizeOrderForFoodLo(payload.new as Order)
             const updated = current.map((o) =>
               o.id === updatedOrder.id ? updatedOrder : o
             )
@@ -277,7 +336,7 @@ export function getStoredOrders(): Order[] {
       localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(SEED_ORDERS))
       return SEED_ORDERS
     }
-    const parsed = JSON.parse(raw) as Order[]
+    const parsed = (JSON.parse(raw) as Order[]).map(normalizeOrderForFoodLo)
     // Ensure all 9 Sagwara cafe seed orders are present so new orders display immediately
     const existingIds = new Set(parsed.map((o) => o.id))
     const missingSeedOrders = SEED_ORDERS.filter((o) => !existingIds.has(o.id))

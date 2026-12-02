@@ -199,6 +199,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
     }
     setIsFormOpen(false)
     setEditingId(null)
+    onClose()
   }
 
   const deliveryCalc = calculateDeliveryFee(distanceKm)
@@ -557,10 +558,11 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                 <input
                   type="range"
                   min="0.5"
-                  max="12"
+                  max="10"
                   step="0.1"
-                  value={distanceKm}
+                  value={Math.min(10, distanceKm)}
                   onChange={(e) => setDistanceKm(parseFloat(e.target.value))}
+                  aria-label="Distance from cafe in kilometers"
                   className="w-full accent-emerald-600 cursor-pointer h-6"
                 />
 

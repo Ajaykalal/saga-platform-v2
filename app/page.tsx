@@ -9,9 +9,15 @@ import {
   Clock,
   MapPin,
   ChevronRight,
+  ChevronLeft,
   Plus,
+  Minus,
   Sparkles,
   Flame,
+  Copy,
+  Check,
+  RotateCcw,
+  UtensilsCrossed,
 } from 'lucide-react'
 import { SEED_CAFES, SEED_MENU_ITEMS, CATEGORIES } from '@/lib/data/mockData'
 import { useCart } from '@/lib/context/CartContext'
@@ -22,18 +28,32 @@ import {
   FOODLO_MENU_EVENT,
 } from '@/lib/services/cafeService'
 import {
+  DEFAULT_HERO_BANNERS,
   DEFAULT_PLATFORM_CONFIG,
+  fetchDynamicConfigFromSupabase,
   getDynamicConfig,
   SAGA_CONFIG_EVENT,
   type DynamicPlatformConfig,
+  type HeroBannerTheme,
 } from '@/lib/services/configService'
 import type { Cafe, MenuItem } from '@/lib/supabase/types'
+
+const HERO_THEME_CLASSES: Record<HeroBannerTheme, string> = {
+  emerald: 'from-emerald-900 via-emerald-800 to-teal-700',
+  amber: 'from-amber-800 via-orange-700 to-amber-600',
+  violet: 'from-indigo-900 via-purple-800 to-violet-700',
+  slate: 'from-slate-900 via-slate-800 to-emerald-900',
+  rose: 'from-rose-900 via-rose-800 to-orange-700',
+}
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
+  const [vegOnly, setVegOnly] = useState(false)
   const { addItem, getItemQuantity, updateQuantity } = useCart()
   const [platformConfig, setPlatformConfig] = useState<DynamicPlatformConfig>(DEFAULT_PLATFORM_CONFIG)
+  const [heroIndex, setHeroIndex] = useState(0)
+  const [copiedPromo, setCopiedPromo] = useState<string | null>(null)
 
   // Dynamic Cafes & Menu Items state (SSR-safe initializers, hydrated on mount)
   const [cafes, setCafes] = useState<Cafe[]>(SEED_CAFES)
@@ -61,6 +81,8 @@ export default function Home() {
   useEffect(() => {
     const handleConfig = () => setPlatformConfig(getDynamicConfig())
     handleConfig()
+    fetchDynamicConfigFromSupabase()
+
     window.addEventListener(SAGA_CONFIG_EVENT, handleConfig)
     window.addEventListener('storage', handleConfig)
     return () => {
@@ -69,52 +91,345 @@ export default function Home() {
     }
   }, [])
 
+  const activeHeroBanners = useMemo(() => {
+    const configured = (platformConfig.heroBanners || []).filter((b) => b.enabled)
+    return configured.length > 0 ? configured : [DEFAULT_HERO_BANNERS[0]]
+  }, [platformConfig.heroBanners])
 
-  // Filter menu items by search & category
+  useEffect(() => {
+    if (heroIndex >= activeHeroBanners.length) {
+      setHeroIndex(0)
+    }
+  }, [activeHeroBanners.length, heroIndex])
+
+  useEffect(() => {
+    if (activeHeroBanners.length <= 1) return
+    const timer = setInterval(() => {
+      setHeroIndex((prev) => (prev + 1) % activeHeroBanners.length)
+    }, 6500)
+    return () => clearInterval(timer)
+  }, [activeHeroBanners.length])
+
+  const currentHero = activeHeroBanners[heroIndex] || activeHeroBanners[0]
+  const heroThemeClass = HERO_THEME_CLASSES[currentHero.theme] || HERO_THEME_CLASSES.emerald
+
+  const handleCopyHeroPromo = (code: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(code).catch(() => {})
+    }
+    setCopiedPromo(code)
+    setTimeout(() => setCopiedPromo(null), 2000)
+  }
+
+  const hasActiveFilter =
+    searchQuery.trim().length > 0 || selectedCategory !== 'All' || vegOnly
+
+  // Filter menu items by search, category & veg toggle
   const filteredMenuItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
     return menuItems.filter((item) => {
+      const parentCafe = cafes.find((c) => c.id === item.cafe_id)
       const matchesCategory =
         selectedCategory === 'All' || item.category.toLowerCase() === selectedCategory.toLowerCase()
+      const matchesVeg = !vegOnly || item.is_veg
       const matchesSearch =
-        item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.category.toLowerCase().includes(searchQuery.toLowerCase())
-      return matchesCategory && matchesSearch
+        !q ||
+        item.name.toLowerCase().includes(q) ||
+        (item.description || '').toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q) ||
+        (parentCafe?.name || '').toLowerCase().includes(q)
+      return matchesCategory && matchesVeg && matchesSearch
     })
-  }, [menuItems, selectedCategory, searchQuery])
+  }, [menuItems, cafes, selectedCategory, vegOnly, searchQuery])
 
   // Filter cafes by search query
   const filteredCafes = useMemo(() => {
-    if (!searchQuery) return cafes
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return cafes
     return cafes.filter(
       (cafe) =>
-        cafe.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        cafe.tagline?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        cafe.address.toLowerCase().includes(searchQuery.toLowerCase())
+        cafe.name.toLowerCase().includes(q) ||
+        cafe.tagline?.toLowerCase().includes(q) ||
+        cafe.address.toLowerCase().includes(q)
     )
   }, [cafes, searchQuery])
 
-  // Best Sellers selection
+  // Best Sellers (only shown cleanly on unfiltered Home or filtered matching set)
   const bestSellers = useMemo(() => {
-    return menuItems.filter((item) => item.tags.includes('Bestseller')).slice(0, 5)
-  }, [menuItems])
+    const base = hasActiveFilter ? filteredMenuItems : menuItems
+    return base.filter((item) => item.tags.includes('Bestseller')).slice(0, 4)
+  }, [menuItems, filteredMenuItems, hasActiveFilter])
 
-  const handleAddBestSeller = (item: MenuItem) => {
-    const cafe = cafes.find((c) => c.id === item.cafe_id) || SEED_CAFES[0]
+  const handleAddItemFromHome = (item: MenuItem) => {
+    const cafe = cafes.find((c) => c.id === item.cafe_id) || cafes[0]
     addItem(item, { id: cafe.id, name: cafe.name, slug: cafe.slug })
   }
+
+  const resetFilters = () => {
+    setSearchQuery('')
+    setSelectedCategory('All')
+    setVegOnly(false)
+  }
+
+  const renderDishesSection = () => (
+    <section className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <h2 className="text-lg sm:text-xl font-bold text-gray-900 truncate">
+            {selectedCategory !== 'All'
+              ? `${selectedCategory} Dishes`
+              : searchQuery.trim()
+              ? `Matching Dishes`
+              : 'Popular Food & Drinks'}
+          </h2>
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="text-xs font-bold text-emerald-700 hover:text-emerald-800 underline cursor-pointer shrink-0"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+        <span className="text-xs font-semibold text-gray-500 whitespace-nowrap shrink-0">
+          {filteredMenuItems.length} {filteredMenuItems.length === 1 ? 'item' : 'items'}
+        </span>
+      </div>
+
+      {filteredMenuItems.length === 0 ? (
+        <div className="bg-white rounded-2xl p-8 text-center border border-gray-200 space-y-3">
+          <UtensilsCrossed className="w-8 h-8 text-gray-400 mx-auto" />
+          <p className="text-sm font-bold text-gray-900">
+            No dishes found{searchQuery.trim() ? ` for "${searchQuery.trim()}"` : ''}
+          </p>
+          <p className="text-xs text-gray-500 max-w-sm mx-auto">
+            Try another dish name, clear category selection, or view the full menu explorer.
+          </p>
+          <div className="flex flex-wrap justify-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="min-h-[44px] px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Filters</span>
+            </button>
+            <Link
+              href="/menu"
+              className="min-h-[44px] px-5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center"
+            >
+              Open Full Menu
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          {filteredMenuItems.map((item) => {
+            const qty = getItemQuantity(item.id)
+            const cafe = cafes.find((c) => c.id === item.cafe_id) || cafes[0]
+            const isStoreClosed = !cafe.is_open
+            const isOutOfStock = item.is_available === false
+
+            return (
+              <div
+                key={item.id}
+                className="bg-white rounded-2xl p-3 border border-gray-200/70 shadow-xs flex gap-3.5 items-center hover:border-emerald-200 transition-all"
+              >
+                <div className="relative w-22 h-22 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
+                  <img
+                    src={item.image_url}
+                    alt={item.name}
+                    className={`w-full h-full object-cover ${isStoreClosed || isOutOfStock ? 'grayscale-[40%]' : ''}`}
+                  />
+                  <div className="absolute top-1.5 left-1.5 bg-white/90 p-0.5 rounded-xs">
+                    <div
+                      className={`w-2 h-2 rounded-full ${
+                        item.is_veg ? 'bg-emerald-600' : 'bg-red-600'
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-1">
+                    <h4 className="text-sm font-bold text-gray-900 truncate">{item.name}</h4>
+                    <span className="text-sm font-extrabold text-emerald-700 whitespace-nowrap">
+                      ₹{item.price_inr}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">
+                    {item.description}
+                  </p>
+
+                  <div className="flex items-center justify-between gap-2 mt-2.5">
+                    <Link
+                      href={`/cafe/${cafe.slug}`}
+                      className="text-xs text-gray-500 hover:text-emerald-700 truncate flex-1 min-w-0"
+                    >
+                      {cafe.name}
+                    </Link>
+
+                    {isStoreClosed ? (
+                      <span className="px-3 py-2 bg-gray-100 text-gray-500 rounded-xl text-xs font-bold border border-gray-200 shrink-0">
+                        Closed
+                      </span>
+                    ) : isOutOfStock ? (
+                      <span className="px-3 py-2 bg-rose-50 text-rose-600 rounded-xl text-xs font-bold border border-rose-200 shrink-0">
+                        Out Of Stock
+                      </span>
+                    ) : qty === 0 ? (
+                      <button
+                        type="button"
+                        onClick={() => handleAddItemFromHome(item)}
+                        className="min-h-[42px] px-4 py-2 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 hover:border-emerald-600 rounded-xl text-xs font-bold transition-all tap-feedback cursor-pointer shrink-0"
+                      >
+                        + ADD
+                      </button>
+                    ) : (
+                      <div className="flex items-center border border-emerald-300 bg-emerald-50 rounded-xl px-1 py-0.5 min-h-[42px] shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.id, -1)}
+                          className="w-9 h-9 flex items-center justify-center font-bold text-emerald-800 text-sm cursor-pointer rounded-lg hover:bg-emerald-100"
+                          aria-label={`Decrease quantity of ${item.name}`}
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="px-2 text-xs font-bold text-emerald-900">{qty}</span>
+                        <button
+                          type="button"
+                          onClick={() => updateQuantity(item.id, 1)}
+                          className="w-9 h-9 flex items-center justify-center font-bold text-emerald-800 text-sm cursor-pointer rounded-lg hover:bg-emerald-100"
+                          aria-label={`Increase quantity of ${item.name}`}
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </section>
+  )
+
+  const renderCafesSection = () => (
+    <section className="space-y-4">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-lg sm:text-xl font-bold text-gray-900">
+            Top Cafes &amp; Restaurants
+          </h2>
+          <p className="text-xs text-gray-500">
+            Order fresh food from your favorite spots in Sagwara
+          </p>
+        </div>
+        <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
+          {filteredCafes.length} {filteredCafes.length === 1 ? 'Cafe' : 'Cafes'}
+        </span>
+      </div>
+
+      {filteredCafes.length === 0 ? (
+        <div className="bg-white rounded-2xl p-6 text-center border border-gray-200 space-y-2">
+          <p className="text-sm font-bold text-gray-800">
+            No cafes matched &quot;{searchQuery.trim()}&quot;
+          </p>
+          <p className="text-xs text-gray-500">
+            Check the dishes section above or reset your search to view all 9 Sagwara kitchens.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filteredCafes.map((cafe) => (
+            <Link
+              key={cafe.id}
+              href={`/cafe/${cafe.slug}`}
+              className="group bg-white rounded-2xl overflow-hidden border border-gray-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all tap-feedback flex flex-col justify-between"
+            >
+              {/* Banner image */}
+              <div className="relative h-40 w-full overflow-hidden bg-gray-100">
+                <img
+                  src={cafe.banner_url || ''}
+                  alt={cafe.name}
+                  className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
+                />
+                {/* Status Badges */}
+                <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-xs font-bold backdrop-blur-md flex items-center gap-1.5 ${
+                      cafe.is_open
+                        ? 'bg-white/95 text-emerald-700 shadow-xs'
+                        : 'bg-rose-950/85 text-rose-200 border border-rose-500/30'
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full ${
+                        cafe.is_open ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
+                      }`}
+                    />
+                    {cafe.is_open ? 'Open Now' : 'Closed • Opens Soon'}
+                  </span>
+                </div>
+
+                {/* Rating badge */}
+                <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full text-xs font-extrabold text-gray-900 flex items-center gap-1 shadow-xs">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+                  <span>{cafe.rating.toFixed(1)}</span>
+                  <span className="text-gray-400 font-normal">({cafe.rating_count})</span>
+                </div>
+
+                {/* Delivery time pill */}
+                <div className="absolute bottom-3 right-3 bg-gray-900/80 backdrop-blur-md text-white text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1">
+                  <Clock className="w-3 h-3 text-emerald-400" />
+                  <span>{cafe.delivery_time_min} mins</span>
+                </div>
+              </div>
+
+              {/* Cafe Meta */}
+              <div className="p-4 flex-1 flex flex-col justify-between">
+                <div>
+                  <h3 className="text-base font-extrabold text-gray-900 group-hover:text-emerald-700 transition-colors">
+                    {cafe.name}
+                  </h3>
+                  <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">{cafe.tagline}</p>
+                  <p className="text-xs text-gray-500 flex items-center gap-1 mt-1 truncate">
+                    <MapPin className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                    {cafe.address}
+                  </p>
+                </div>
+
+                <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between">
+                  <span className="text-xs font-semibold text-gray-500">
+                    Min Order ₹{platformConfig.minOrderAmountInr || cafe.min_order_amount_inr || 200}
+                  </span>
+                  <span className="text-xs font-bold text-emerald-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                    View Menu
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  )
 
   return (
     <div className="min-h-screen bg-[#F9FAFB]">
       {/* Top Navbar */}
       <Navbar />
 
-      <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-56 sm:pb-44 space-y-6 overflow-x-hidden">
-
+      <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-48 md:pb-16 space-y-6 overflow-x-hidden">
         {/* Dynamic Admin Announcement Banner */}
         {platformConfig.announcementBanner?.enabled && (
           <div
-            className={`p-3.5 sm:p-4 rounded-2xl flex items-center justify-between gap-3 shadow-xs border transition-all animate-fadeIn ${
+            className={`p-3.5 sm:p-4 rounded-2xl flex items-start sm:items-center justify-between gap-3 shadow-xs border transition-all animate-fadeIn ${
               platformConfig.announcementBanner.type === 'alert'
                 ? 'bg-rose-50 text-rose-900 border-rose-200'
                 : platformConfig.announcementBanner.type === 'warning'
@@ -124,58 +439,163 @@ export default function Home() {
                 : 'bg-blue-50 text-blue-900 border-blue-200'
             }`}
           >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Sparkles className="w-5 h-5 shrink-0 text-current animate-pulse" />
-              <span className="text-xs sm:text-sm font-bold truncate">
+            <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+              <Sparkles className="w-5 h-5 shrink-0 text-current animate-pulse mt-0.5 sm:mt-0" />
+              <span className="text-xs sm:text-sm font-bold leading-snug">
                 {platformConfig.announcementBanner.message}
               </span>
             </div>
-            <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/5 shrink-0">
-              Live Update
+            <span className="text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-black/5 whitespace-nowrap shrink-0">
+              Live
             </span>
           </div>
         )}
 
-        {/* Hero Banner Section */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-700 text-white p-6 sm:p-8 shadow-md">
+        {/* Dynamic Feature Hero Banner Carousel (Managed from Admin -> Controls) */}
+        <section
+          aria-label="Featured Offers & Announcements"
+          className={`relative overflow-hidden rounded-3xl bg-gradient-to-r ${heroThemeClass} text-white p-6 sm:p-8 shadow-md transition-all`}
+        >
+          {currentHero.imageUrl && (
+            <>
+              <img
+                src={currentHero.imageUrl}
+                alt={currentHero.title}
+                className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/40 to-transparent pointer-events-none" />
+            </>
+          )}
           <div className="absolute top-0 right-0 w-80 h-80 bg-white/5 rounded-full blur-2xl transform translate-x-20 -translate-y-20 pointer-events-none" />
-          <div className="relative z-10 max-w-lg space-y-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/15 backdrop-blur-md text-emerald-200 text-xs font-semibold rounded-full border border-white/10">
-              <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
-              FoodLo Express Delivery
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-              Sagwara&apos;s Favorite Cafes &amp; Street Bites
-            </h1>
-            <p className="text-emerald-100/90 text-xs sm:text-sm font-normal">
-              Direct express delivery from Sagwara&apos;s top cafes, thali points, and street corners with live GPS tracking.
-            </p>
-          </div>
-        </div>
 
-        {/* Search Input Bar (Matching Stitch home_screen line 139) */}
-        <section>
-          <div className="relative group">
-            <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition-colors" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search dishes, pizza, or cafes..."
-              className="w-full h-12 pl-12 pr-4 bg-white border border-gray-200/90 rounded-2xl text-base sm:text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-xs transition-all"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400 hover:text-gray-600"
-              >
-                Clear
-              </button>
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="max-w-lg space-y-2.5">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white/15 backdrop-blur-md text-emerald-100 text-xs font-semibold rounded-full border border-white/15">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-200" />
+                {currentHero.badge}
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+                {currentHero.title}
+              </h1>
+              <p className="text-white/90 text-xs sm:text-sm font-normal leading-relaxed">
+                {currentHero.subtitle}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {currentHero.ctaLabel && (
+                  <Link
+                    href={currentHero.ctaHref || '/menu'}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-white text-slate-900 hover:bg-emerald-50 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition-colors"
+                  >
+                    <span>{currentHero.ctaLabel}</span>
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </Link>
+                )}
+                {currentHero.promoCode && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopyHeroPromo(currentHero.promoCode!)}
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-mono font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    {copiedPromo === currentHero.promoCode ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-300" />
+                        <span>Copied {currentHero.promoCode}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Code: {currentHero.promoCode}</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Carousel Controls if >1 active feature banners */}
+            {activeHeroBanners.length > 1 && (
+              <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setHeroIndex(
+                      (prev) => (prev - 1 + activeHeroBanners.length) % activeHeroBanners.length
+                    )
+                  }
+                  aria-label="Previous banner"
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <div className="flex items-center gap-1.5">
+                  {activeHeroBanners.map((b, idx) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => setHeroIndex(idx)}
+                      aria-label={`Show banner ${idx + 1}: ${b.title}`}
+                      className={`h-2 rounded-full transition-all cursor-pointer ${
+                        idx === heroIndex ? 'w-5 bg-white' : 'w-2 bg-white/40'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHeroIndex((prev) => (prev + 1) % activeHeroBanners.length)}
+                  aria-label="Next banner"
+                  className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
             )}
           </div>
         </section>
 
-        {/* Category Horizontal Chips (Matching Stitch home_screen line 146) */}
+        {/* Search Input + Veg Toggle */}
+        <section>
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1 group">
+              <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition-colors" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search dishes, pizza, or cafes..."
+                className="w-full h-12 pl-12 pr-14 bg-white border border-gray-200/90 rounded-2xl text-base sm:text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-xs transition-all"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-500 hover:text-gray-800 cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setVegOnly(!vegOnly)}
+              aria-pressed={vegOnly}
+              className={`h-12 px-3.5 rounded-2xl border text-xs font-bold flex items-center gap-1.5 transition-all tap-feedback cursor-pointer whitespace-nowrap shrink-0 shadow-xs ${
+                vegOnly
+                  ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                  : 'bg-white border-gray-200/90 text-gray-700 hover:border-emerald-400'
+              }`}
+            >
+              <span className="w-3.5 h-3.5 rounded-xs border border-emerald-600 flex items-center justify-center">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+              </span>
+              <span>Veg Only</span>
+            </button>
+          </div>
+        </section>
+
+        {/* Category Horizontal Chips */}
         <section className="relative w-full max-w-full overflow-hidden py-1">
           <div className="flex gap-2 overflow-x-auto hide-scrollbar scroll-smooth px-1 pr-6 sm:pr-1 w-full">
             {CATEGORIES.map((cat) => {
@@ -183,8 +603,9 @@ export default function Home() {
               return (
                 <button
                   key={cat}
+                  type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-4 py-2.5 min-h-[40px] rounded-full text-xs font-bold transition-all tap-feedback cursor-pointer shrink-0 ${
+                  className={`px-4 py-2.5 min-h-[42px] rounded-full text-xs font-bold transition-all tap-feedback cursor-pointer shrink-0 ${
                     isActive
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'bg-white border border-gray-200 text-gray-600 hover:border-emerald-400 hover:text-emerald-700'
@@ -195,332 +616,132 @@ export default function Home() {
               )
             })}
           </div>
-          {/* Edge fade mask on mobile */}
           <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#F9FAFB] to-transparent sm:hidden" />
         </section>
 
-        {/* Multi-Cafe Storefront Directory (Requirement 3: Multi-Cafe Storefront) */}
-        <section className="space-y-4">
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900">
-                Top Cafes &amp; Restaurants
-              </h2>
-              <p className="text-xs text-gray-500">
-                Order fresh food from your favorite spots in Sagwara
-              </p>
-            </div>
-            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full whitespace-nowrap shrink-0">
-              {filteredCafes.length} Cafes
-            </span>
-          </div>
+        {/* Promote Matching Dishes FIRST when searching or filtering by category/Veg */}
+        {hasActiveFilter ? (
+          <>
+            {renderDishesSection()}
+            {searchQuery.trim() && renderCafesSection()}
+          </>
+        ) : (
+          <>
+            {renderCafesSection()}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {filteredCafes.map((cafe) => (
-              <Link
-                key={cafe.id}
-                href={`/cafe/${cafe.slug}`}
-                className="group bg-white rounded-2xl overflow-hidden border border-gray-200/80 shadow-xs hover:shadow-md hover:border-emerald-300 transition-all tap-feedback flex flex-col justify-between"
-              >
-                {/* Banner image */}
-                <div className="relative h-40 w-full overflow-hidden bg-gray-100">
-                  <img
-                    src={cafe.banner_url || ''}
-                    alt={cafe.name}
-                    className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-500"
-                  />
-                  {/* Status Badges */}
-                  <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-[11px] font-bold backdrop-blur-md flex items-center gap-1.5 ${
-                        cafe.is_open
-                          ? 'bg-white/95 text-emerald-700 shadow-xs'
-                          : 'bg-rose-950/85 text-rose-200 border border-rose-500/30'
-                      }`}
-                    >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          cafe.is_open ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
-                        }`}
-                      />
-                      {cafe.is_open ? 'Open Now' : 'Closed • Opens Soon'}
-                    </span>
+            {/* Best Sellers (Horizontal Scroll on Mobile, Clean 4-Col Grid on Desktop) */}
+            {bestSellers.length > 0 && (
+              <section className="space-y-3 w-full max-w-full overflow-hidden">
+                <div className="flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <div className="w-6 h-6 rounded-md bg-amber-100 text-amber-700 flex items-center justify-center">
+                      <Flame className="w-4 h-4" />
+                    </div>
+                    <h2 className="text-lg font-bold text-gray-900">Best Sellers</h2>
                   </div>
-
-                  {/* Rating badge */}
-                  <div className="absolute top-3 right-3 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-full text-xs font-extrabold text-gray-900 flex items-center gap-1 shadow-xs">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-                    <span>{cafe.rating.toFixed(1)}</span>
-                    <span className="text-gray-400 font-normal">({cafe.rating_count})</span>
-                  </div>
-
-                  {/* Delivery time pill */}
-                  <div className="absolute bottom-3 right-3 bg-gray-900/80 backdrop-blur-md text-white text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-emerald-400" />
-                    <span>{cafe.delivery_time_min} mins</span>
-                  </div>
+                  <Link href="/menu" className="text-xs font-bold text-emerald-700 hover:underline">
+                    View Full Menu →
+                  </Link>
                 </div>
 
-                {/* Cafe Meta */}
-                <div className="p-4 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h3 className="text-base font-extrabold text-gray-900 group-hover:text-emerald-700 transition-colors">
-                      {cafe.name}
-                    </h3>
-                    <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">
-                      {cafe.tagline}
-                    </p>
-                    <p className="text-[11px] text-gray-400 flex items-center gap-1 mt-1 truncate">
-                      <MapPin className="w-3 h-3 text-emerald-500 flex-shrink-0" />
-                      {cafe.address}
-                    </p>
-                  </div>
+                <div className="flex gap-4 overflow-x-auto hide-scrollbar w-full py-1 lg:grid lg:grid-cols-4 lg:overflow-visible">
+                  {bestSellers.map((item) => {
+                    const qty = getItemQuantity(item.id)
+                    const parentCafe = cafes.find((c) => c.id === item.cafe_id) || cafes[0]
+                    const isStoreClosed = !parentCafe.is_open
+                    const isOutOfStock = item.is_available === false
 
-                  <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between">
-                    <span className="text-xs font-semibold text-gray-500">
-                      Min Order ₹{platformConfig.minOrderAmountInr || cafe.min_order_amount_inr || 200}
-                    </span>
-                    <span className="text-xs font-bold text-emerald-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                      View Menu
-                      <ChevronRight className="w-3.5 h-3.5" />
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* Best Sellers Horizontal Scroll */}
-        <section className="space-y-3 w-full max-w-full overflow-hidden">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-md bg-amber-100 text-amber-700 flex items-center justify-center">
-                <Flame className="w-4 h-4" />
-              </div>
-              <h2 className="text-lg font-bold text-gray-900">Best Sellers</h2>
-            </div>
-            <span className="text-xs font-semibold text-emerald-700">Top Rated</span>
-          </div>
-
-          <div className="flex gap-4 overflow-x-auto hide-scrollbar w-full py-1">
-            {bestSellers.map((item) => {
-              const qty = getItemQuantity(item.id)
-              return (
-                <div
-                  key={item.id}
-                  className="w-[240px] sm:w-[260px] bg-white rounded-2xl overflow-hidden border border-gray-200/80 shadow-xs flex-shrink-0 flex flex-col justify-between"
-                >
-                  <div className="h-38 w-full relative bg-gray-100 overflow-hidden">
-                    <img
-                      src={item.image_url}
-                      alt={item.name}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-2.5 right-2.5 bg-white/90 backdrop-blur-xs p-1 rounded-sm border border-emerald-500/20">
-                      <div className="w-2.5 h-2.5 bg-emerald-600 rounded-full" />
-                    </div>
-                  </div>
-
-                  <div className="p-3.5 flex-1 flex flex-col justify-between">
-                    <div>
-                      <div className="flex justify-between items-start gap-1">
-                        <h3 className="text-sm font-bold text-gray-900 leading-snug line-clamp-1">
-                          {item.name}
-                        </h3>
-                        <span className="text-sm font-extrabold text-emerald-700 whitespace-nowrap">
-                          ₹{item.price_inr}
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-500 line-clamp-1 mt-1">
-                        {item.description}
-                      </p>
-                    </div>
-
-                    <div className="mt-3">
-                      {(() => {
-                        const parentCafe = cafes.find((c) => c.id === item.cafe_id) || SEED_CAFES[0]
-                        const isStoreClosed = !parentCafe.is_open
-                        const isOutOfStock = item.is_available === false
-
-                        if (isStoreClosed) {
-                          return (
-                            <button
-                              disabled
-                              className="w-full py-1.5 bg-gray-100 text-gray-400 rounded-xl text-xs font-bold cursor-not-allowed border border-gray-200"
-                            >
-                              Store Closed
-                            </button>
-                          )
-                        }
-                        if (isOutOfStock) {
-                          return (
-                            <span className="w-full py-1.5 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold block text-center">
-                              Out Of Stock
-                            </span>
-                          )
-                        }
-                        if (qty === 0) {
-                          return (
-                            <button
-                              onClick={() => handleAddBestSeller(item)}
-                              className="w-full min-h-[40px] py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors tap-feedback flex items-center justify-center gap-1 shadow-xs cursor-pointer"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              ADD TO CART
-                            </button>
-                          )
-                        }
-                        return (
-                          <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-1.5 py-0.5 min-h-[40px]">
-                            <button
-                              onClick={() => updateQuantity(item.id, -1)}
-                              className="w-9 h-9 flex items-center justify-center font-bold text-emerald-800 text-sm cursor-pointer rounded-lg hover:bg-emerald-100"
-                              aria-label="Decrease quantity"
-                            >
-                              -
-                            </button>
-                            <span className="text-xs font-bold text-emerald-900">
-                              {qty} added
-                            </span>
-                            <button
-                              onClick={() => updateQuantity(item.id, 1)}
-                              className="w-9 h-9 flex items-center justify-center font-bold text-emerald-800 text-sm cursor-pointer rounded-lg hover:bg-emerald-100"
-                              aria-label="Increase quantity"
-                            >
-                              +
-                            </button>
-                          </div>
-                        )
-                      })()}
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-
-        {/* Menu Items Directory / Preview (Matching Stitch home_screen line 222) */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg sm:text-xl font-bold text-gray-900">
-              {selectedCategory === 'All'
-                ? 'Popular Food & Drinks'
-                : selectedCategory}
-            </h2>
-            <span className="text-xs text-gray-500">
-              {filteredMenuItems.length} items
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {filteredMenuItems.map((item) => {
-              const qty = getItemQuantity(item.id)
-              const cafe =
-                SEED_CAFES.find((c) => c.id === item.cafe_id) || SEED_CAFES[0]
-
-              return (
-                <div
-                  key={item.id}
-                  className="bg-white rounded-2xl p-3 border border-gray-200/70 shadow-xs flex gap-3.5 items-center hover:border-emerald-200 transition-all"
-                >
-                  <div className="relative w-22 h-22 rounded-xl overflow-hidden flex-shrink-0 bg-gray-100">
-                    <img
-                      src={item.image_url}
-                      alt={item.name}
-                      className="w-full h-full object-cover"
-                    />
-                    <div className="absolute top-1.5 left-1.5 bg-white/90 p-0.5 rounded-xs">
-                      <div className="w-2 h-2 rounded-full bg-emerald-600" />
-                    </div>
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-1">
-                      <h4 className="text-sm font-bold text-gray-900 truncate">
-                        {item.name}
-                      </h4>
-                      <span className="text-sm font-extrabold text-emerald-700 whitespace-nowrap">
-                        ₹{item.price_inr}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-gray-500 line-clamp-1 mt-0.5">
-                      {item.description}
-                    </p>
-
-                    <div className="flex items-center justify-between gap-2 mt-2.5">
-                      <Link
-                        href={`/cafe/${cafe.slug}`}
-                        className="text-xs text-gray-500 hover:text-emerald-700 truncate flex-1 min-w-0"
+                    return (
+                      <div
+                        key={item.id}
+                        className="w-[240px] sm:w-[250px] lg:w-full min-w-0 bg-white rounded-2xl overflow-hidden border border-gray-200/80 shadow-xs flex-shrink-0 flex flex-col justify-between"
                       >
-                        {cafe.name}
-                      </Link>
-
-                      {(() => {
-                        const isStoreClosed = !cafe.is_open
-                        const isOutOfStock = item.is_available === false
-
-                        if (isStoreClosed) {
-                          return (
-                            <span className="px-3 py-1.5 bg-gray-100 text-gray-500 rounded-xl text-xs font-bold border border-gray-200 shrink-0">
-                              Closed
-                            </span>
-                          )
-                        }
-                        if (isOutOfStock) {
-                          return (
-                            <span className="px-3 py-1.5 bg-rose-50 text-rose-600 rounded-xl text-xs font-bold border border-rose-200 shrink-0">
-                              Out Of Stock
-                            </span>
-                          )
-                        }
-                        if (qty === 0) {
-                          return (
-                            <button
-                              onClick={() =>
-                                addItem(item, {
-                                  id: cafe.id,
-                                  name: cafe.name,
-                                  slug: cafe.slug,
-                                })
-                              }
-                              className="min-h-[38px] px-4 py-1.5 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 border border-emerald-200 hover:border-emerald-600 rounded-xl text-xs font-bold transition-all tap-feedback cursor-pointer shrink-0"
-                            >
-                              + ADD
-                            </button>
-                          )
-                        }
-                        return (
-                          <div className="flex items-center border border-emerald-300 bg-emerald-50 rounded-xl px-1 py-0.5 shrink-0">
-                            <button
-                              onClick={() => updateQuantity(item.id, -1)}
-                              className="w-8 h-8 flex items-center justify-center font-bold text-emerald-800 text-sm cursor-pointer rounded-lg hover:bg-emerald-100"
-                              aria-label="Decrease quantity"
-                            >
-                              -
-                            </button>
-                            <span className="px-2 text-xs font-bold text-emerald-900">
-                              {qty}
-                            </span>
-                            <button
-                              onClick={() => updateQuantity(item.id, 1)}
-                              className="w-8 h-8 flex items-center justify-center font-bold text-emerald-800 text-sm cursor-pointer rounded-lg hover:bg-emerald-100"
-                              aria-label="Increase quantity"
-                            >
-                              +
-                            </button>
+                        <div className="h-38 w-full relative bg-gray-100 overflow-hidden">
+                          <img
+                            src={item.image_url}
+                            alt={item.name}
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute top-2.5 right-2.5 bg-white/90 backdrop-blur-xs p-1 rounded-sm border border-emerald-500/20">
+                            <div
+                              className={`w-2.5 h-2.5 rounded-full ${
+                                item.is_veg ? 'bg-emerald-600' : 'bg-red-600'
+                              }`}
+                            />
                           </div>
-                        )
-                      })()}
-                    </div>
-                  </div>
+                        </div>
+
+                        <div className="p-3.5 flex-1 flex flex-col justify-between">
+                          <div>
+                            <div className="flex justify-between items-start gap-1">
+                              <h3 className="text-sm font-bold text-gray-900 leading-snug line-clamp-1">
+                                {item.name}
+                              </h3>
+                              <span className="text-sm font-extrabold text-emerald-700 whitespace-nowrap">
+                                ₹{item.price_inr}
+                              </span>
+                            </div>
+                            <p className="text-xs text-gray-500 line-clamp-1 mt-1">
+                              {item.description}
+                            </p>
+                          </div>
+
+                          <div className="mt-3">
+                            {isStoreClosed ? (
+                              <button
+                                disabled
+                                className="w-full min-h-[42px] py-2 bg-gray-100 text-gray-500 rounded-xl text-xs font-bold cursor-not-allowed border border-gray-200"
+                              >
+                                Store Closed
+                              </button>
+                            ) : isOutOfStock ? (
+                              <span className="w-full min-h-[42px] py-2 bg-rose-50 text-rose-600 border border-rose-200 rounded-xl text-xs font-bold flex items-center justify-center">
+                                Out Of Stock
+                              </span>
+                            ) : qty === 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => handleAddItemFromHome(item)}
+                                className="w-full min-h-[42px] py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors tap-feedback flex items-center justify-center gap-1 shadow-xs cursor-pointer"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                                ADD TO CART
+                              </button>
+                            ) : (
+                              <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl px-1.5 py-0.5 min-h-[42px]">
+                                <button
+                                  type="button"
+                                  onClick={() => updateQuantity(item.id, -1)}
+                                  className="w-9 h-9 flex items-center justify-center font-bold text-emerald-800 text-sm cursor-pointer rounded-lg hover:bg-emerald-100"
+                                  aria-label={`Decrease quantity of ${item.name}`}
+                                >
+                                  <Minus className="w-3.5 h-3.5" />
+                                </button>
+                                <span className="text-xs font-bold text-emerald-900">
+                                  {qty} added
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => updateQuantity(item.id, 1)}
+                                  className="w-9 h-9 flex items-center justify-center font-bold text-emerald-800 text-sm cursor-pointer rounded-lg hover:bg-emerald-100"
+                                  aria-label={`Increase quantity of ${item.name}`}
+                                >
+                                  <Plus className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
-              )
-            })}
-          </div>
-        </section>
+              </section>
+            )}
+
+            {renderDishesSection()}
+          </>
+        )}
       </main>
     </div>
   )

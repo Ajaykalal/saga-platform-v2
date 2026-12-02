@@ -37,7 +37,7 @@ export default function FloatingCartBar() {
             <span className="text-xs text-emerald-100 font-medium truncate">
               {isBelowMinimumOrder ? (
                 <span className="text-amber-200 font-bold">
-                  Add ₹{amountNeededForMinimum.toFixed(0)} more (Min ₹{minOrderValue})
+                  Add ₹{amountNeededForMinimum.toFixed(0)} for min ₹{minOrderValue}
                 </span>
               ) : (
                 `${activeCafe?.name || 'FoodLo'} • ${totalItems} ${totalItems === 1 ? 'item' : 'items'}`
@@ -47,7 +47,7 @@ export default function FloatingCartBar() {
               <span className="text-base font-extrabold tracking-tight">
                 ₹{grandTotal.toFixed(0)}
               </span>
-              <span className="text-[11px] text-emerald-100/90 font-medium whitespace-nowrap">
+              <span className="text-xs text-emerald-100/90 font-medium whitespace-nowrap">
                 (Items ₹{subtotal.toFixed(0)})
               </span>
             </div>

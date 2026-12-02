@@ -15,20 +15,22 @@ import {
   Store,
   Bike,
 } from 'lucide-react'
-import { getStoredOrders, SAGA_ORDERS_EVENT } from '@/lib/services/orderService'
+import { getOrdersForUser, SAGA_ORDERS_EVENT } from '@/lib/services/orderService'
+import { useAuth } from '@/lib/context/AuthContext'
 import { SEED_CAFES } from '@/lib/data/mockData'
 import { useCart } from '@/lib/context/CartContext'
 import type { Order } from '@/lib/supabase/types'
 
 export default function OrdersPage() {
+  const { user, isAuthenticated } = useAuth()
   const [orders, setOrders] = useState<Order[]>([])
   const [filter, setFilter] = useState<'all' | 'active' | 'delivered'>('all')
-  const { addItem, openCart } = useCart()
+  const { addMultipleItems, openCart } = useCart()
 
   useEffect(() => {
     // Hydrate & reactively listen to live updates across tabs or status changes
     const handleUpdate = () => {
-      setOrders(getStoredOrders())
+      setOrders(getOrdersForUser(user))
     }
     handleUpdate()
 
@@ -39,7 +41,7 @@ export default function OrdersPage() {
       window.removeEventListener(SAGA_ORDERS_EVENT, handleUpdate)
       window.removeEventListener('storage', handleUpdate)
     }
-  }, [])
+  }, [user])
 
   // Partition into Active vs Completed so active orders are never shown twice
   const activeOrders = orders.filter((o) =>
@@ -62,28 +64,33 @@ export default function OrdersPage() {
 
   const handleRepeatOrder = (order: Order) => {
     const cafe = SEED_CAFES.find((c) => c.id === order.cafe_id)
-    if (cafe) {
-      order.items.forEach((item) => {
-        addItem(
-          {
-            id: item.menu_item_id,
-            cafe_id: order.cafe_id,
-            name: item.name,
-            description: '',
-            price_inr: item.price_inr,
-            category: 'Popular',
-            image_url: item.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
-            is_veg: item.is_veg ?? true,
-            is_available: true,
-            preparation_time_min: 15,
-            tags: [],
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          },
-          cafe
-        )
+    if (cafe && order.items.length > 0) {
+      const entries = order.items.map((item) => ({
+        item: {
+          id: item.menu_item_id,
+          cafe_id: order.cafe_id,
+          name: item.name,
+          description: '',
+          price_inr: item.price_inr,
+          category: 'Popular',
+          image_url: item.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
+          is_veg: item.is_veg ?? true,
+          is_available: true,
+          preparation_time_min: 15,
+          tags: [],
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+        },
+        quantity: item.quantity,
+      }))
+      const addedDirectly = addMultipleItems(entries, {
+        id: cafe.id,
+        name: cafe.name,
+        slug: cafe.slug,
       })
-      openCart()
+      if (addedDirectly) {
+        openCart()
+      }
     }
   }
 
@@ -129,17 +136,46 @@ export default function OrdersPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-52 sm:pb-44">
+    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans pb-48 md:pb-16">
       <Navbar />
 
-      <main className="max-w-2xl mx-auto px-4 py-6 space-y-6">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* Title & Page Header */}
         <div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">Your Orders</h1>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
             Track live cooking, delivery rider arrival, and past orders.
           </p>
         </div>
+
+        {!isAuthenticated ? (
+          <div className="bg-white rounded-3xl border border-slate-200 p-8 text-center shadow-xs space-y-4">
+            <div className="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto text-emerald-600">
+              <ShoppingBag className="w-8 h-8" />
+            </div>
+            <div className="space-y-1">
+              <h2 className="font-black text-slate-900 text-lg">Sign in to view your orders</h2>
+              <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto">
+                Log in with your 10-digit mobile number and 4-digit PIN to track active deliveries or repeat past orders.
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-3 pt-1">
+              <Link
+                href="/login"
+                className="px-6 py-2.5 min-h-[44px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-colors inline-flex items-center"
+              >
+                Sign In to FoodLo
+              </Link>
+              <Link
+                href="/menu"
+                className="px-6 py-2.5 min-h-[44px] rounded-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-colors inline-flex items-center"
+              >
+                Browse Menu
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <>
 
         {/* Filter Chips */}
         <div className="flex gap-2 overflow-x-auto hide-scrollbar py-1">
@@ -273,7 +309,8 @@ export default function OrdersPage() {
                 </Link>
               </div>
             ) : (
-              listOrders.map((order) => {
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {listOrders.map((order) => {
                 const cafe = SEED_CAFES.find((c) => c.id === order.cafe_id)
                 const firstItem = order.items[0]
                 const itemsCount = order.items.reduce((s, i) => s + i.quantity, 0)
@@ -285,7 +322,7 @@ export default function OrdersPage() {
                 return (
                   <div
                     key={order.id}
-                    className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-sm transition-all"
+                    className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs hover:shadow-sm transition-all flex flex-col justify-between"
                   >
                     <div className="p-4 flex gap-4">
                       {/* Thumbnail */}
@@ -306,7 +343,7 @@ export default function OrdersPage() {
                       <div className="flex flex-col justify-between flex-1 min-w-0">
                         <div>
                           <div className="flex justify-between items-start gap-2">
-                            <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
                               {dateStr}
                             </span>
                             {getStatusBadge(order.status)}
@@ -314,7 +351,7 @@ export default function OrdersPage() {
                           <h3 className="font-extrabold text-slate-900 text-sm mt-1 leading-snug truncate">
                             {cafe?.name || 'FoodLo Cafe'}
                           </h3>
-                          <p className="text-xs text-slate-500 mt-0.5">
+                          <p className="text-xs text-slate-500 mt-0.5 truncate">
                             {itemsCount} {itemsCount === 1 ? 'item' : 'items'} • #{order.order_number}
                           </p>
                         </div>
@@ -331,15 +368,15 @@ export default function OrdersPage() {
                     <div className="bg-slate-50/70 px-4 py-2.5 flex justify-between items-center border-t border-slate-100 text-xs">
                       <Link
                         href={`/orders/${order.id}`}
-                        className="text-emerald-700 font-bold hover:underline flex items-center gap-1 py-1.5"
+                        className="text-emerald-700 font-bold hover:underline flex items-center gap-1 py-2 min-h-[40px]"
                       >
-                        <span>View Live Timeline</span>
+                        <span>{order.status === 'delivered' ? 'View Receipt & Rate' : 'View Live Timeline'}</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </Link>
 
                       <button
                         onClick={() => handleRepeatOrder(order)}
-                        className="px-4 py-2 min-h-[38px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 cursor-pointer tap-feedback"
+                        className="px-4 py-2 min-h-[40px] rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs flex items-center gap-1.5 cursor-pointer tap-feedback"
                       >
                         <RotateCw className="w-3.5 h-3.5" />
                         <span>Repeat Order</span>
@@ -347,9 +384,12 @@ export default function OrdersPage() {
                     </div>
                   </div>
                 )
-              })
+              })}
+              </div>
             )}
           </div>
+        )}
+          </>
         )}
       </main>
     </div>

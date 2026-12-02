@@ -24,8 +24,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     <AuthProvider>
       <CartProvider>
         {children}
-        {/* Non-overlapping Bottom Floating Stack above BottomNav */}
-        <div className="fixed bottom-[68px] sm:bottom-[76px] left-0 right-0 z-30 px-3 sm:px-6 flex flex-col gap-2 pointer-events-none">
+        {/* Non-overlapping Floating Stack: above BottomNav on mobile, bottom-right on desktop */}
+        <div className="fixed bottom-[64px] md:bottom-6 left-0 right-0 md:left-auto md:right-6 md:w-[390px] z-30 px-3 md:px-0 flex flex-col gap-1.5 pointer-events-none">
           <ActiveOrderBottomPill />
           <FloatingCartBar />
         </div>

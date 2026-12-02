@@ -2,6 +2,21 @@
 
 import { createBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client'
 
+export type HeroBannerTheme = 'emerald' | 'amber' | 'violet' | 'slate' | 'rose'
+
+export interface HeroFeatureBanner {
+  id: string
+  enabled: boolean
+  badge: string
+  title: string
+  subtitle: string
+  ctaLabel: string
+  ctaHref: string
+  promoCode?: string
+  theme: HeroBannerTheme
+  imageUrl?: string
+}
+
 export interface DynamicPlatformConfig {
   minOrderAmountInr: number
   platformFeeInr: number
@@ -23,7 +38,34 @@ export interface DynamicPlatformConfig {
     message: string
     type: 'info' | 'warning' | 'alert' | 'celebration'
   }
+  heroBanners: HeroFeatureBanner[]
 }
+
+export const DEFAULT_HERO_BANNERS: HeroFeatureBanner[] = [
+  {
+    id: 'hero-sagwara-express',
+    enabled: true,
+    badge: 'FoodLo Express Delivery',
+    title: "Sagwara's Favorite Cafes & Street Bites",
+    subtitle:
+      "Direct express delivery from Sagwara's top cafes, thali points, and street corners with live GPS tracking.",
+    ctaLabel: 'Explore Full Menu',
+    ctaHref: '/menu',
+    theme: 'emerald',
+  },
+  {
+    id: 'hero-foodlo50-offer',
+    enabled: true,
+    badge: 'Student Saver Deal',
+    title: 'Flat ₹50 OFF on Orders Above ₹250',
+    subtitle:
+      'Use promo code FOODLO50 in Cart for instant savings on pizzas, thalis, chaat & cold coffee.',
+    ctaLabel: 'Order with FOODLO50',
+    ctaHref: '/menu',
+    promoCode: 'FOODLO50',
+    theme: 'amber',
+  },
+]
 
 export const DEFAULT_PLATFORM_CONFIG: DynamicPlatformConfig = {
   minOrderAmountInr: 200,
@@ -46,10 +88,34 @@ export const DEFAULT_PLATFORM_CONFIG: DynamicPlatformConfig = {
     message: '🌧️ Monsoon Alert in Sagwara: Delivery may take 10–15 mins extra for rider safety.',
     type: 'warning',
   },
+  heroBanners: DEFAULT_HERO_BANNERS,
 }
 
-export const SAGA_CONFIG_STORAGE_KEY = 'saga_dynamic_config_v1'
+export const SAGA_CONFIG_STORAGE_KEY = 'foodlo_dynamic_config_v2'
 export const SAGA_CONFIG_EVENT = 'saga:config:updated'
+
+function sanitizeConfig(raw: Partial<DynamicPlatformConfig>): DynamicPlatformConfig {
+  const announcement = {
+    ...DEFAULT_PLATFORM_CONFIG.announcementBanner,
+    ...(raw.announcementBanner || {}),
+  }
+
+  // Clean legacy Bengaluru string if inherited from an older Supabase row
+  if (/koramangala|bengaluru/i.test(announcement.message)) {
+    announcement.message = DEFAULT_PLATFORM_CONFIG.announcementBanner.message
+  }
+
+  const rawBanners = Array.isArray(raw.heroBanners) && raw.heroBanners.length > 0
+    ? raw.heroBanners
+    : DEFAULT_HERO_BANNERS
+
+  return {
+    ...DEFAULT_PLATFORM_CONFIG,
+    ...raw,
+    announcementBanner: announcement,
+    heroBanners: rawBanners,
+  }
+}
 
 /**
  * Retrieve active dynamic configuration
@@ -63,17 +129,35 @@ export function getDynamicConfig(): DynamicPlatformConfig {
       return DEFAULT_PLATFORM_CONFIG
     }
     const parsed = JSON.parse(raw) as Partial<DynamicPlatformConfig>
-    return {
-      ...DEFAULT_PLATFORM_CONFIG,
-      ...parsed,
-      announcementBanner: {
-        ...DEFAULT_PLATFORM_CONFIG.announcementBanner,
-        ...(parsed.announcementBanner || {}),
-      },
-    }
+    return sanitizeConfig(parsed)
   } catch {
     return DEFAULT_PLATFORM_CONFIG
   }
+}
+
+/**
+ * Fetch latest platform_settings from Supabase so Admin banner & fee changes apply across devices
+ */
+export async function fetchDynamicConfigFromSupabase(): Promise<DynamicPlatformConfig | null> {
+  if (typeof window === 'undefined' || !isSupabaseConfigured()) return null
+  try {
+    const supabase = createBrowserClient()
+    const { data, error } = await supabase
+      .from('platform_settings')
+      .select('settings')
+      .eq('id', 'global-platform-config')
+      .single()
+
+    if (!error && data && typeof data === 'object' && 'settings' in data) {
+      const merged = sanitizeConfig((data as { settings: Partial<DynamicPlatformConfig> }).settings || {})
+      localStorage.setItem(SAGA_CONFIG_STORAGE_KEY, JSON.stringify(merged))
+      window.dispatchEvent(new CustomEvent(SAGA_CONFIG_EVENT, { detail: { config: merged } }))
+      return merged
+    }
+  } catch {
+    // Graceful fallback when platform_settings row or table is absent
+  }
+  return null
 }
 
 interface UpsertableTable {
@@ -85,9 +169,10 @@ interface UpsertableTable {
  */
 export function saveDynamicConfig(newConfig: DynamicPlatformConfig): void {
   if (typeof window === 'undefined') return
+  const cleanConfig = sanitizeConfig(newConfig)
   try {
-    localStorage.setItem(SAGA_CONFIG_STORAGE_KEY, JSON.stringify(newConfig))
-    window.dispatchEvent(new CustomEvent(SAGA_CONFIG_EVENT, { detail: { config: newConfig } }))
+    localStorage.setItem(SAGA_CONFIG_STORAGE_KEY, JSON.stringify(cleanConfig))
+    window.dispatchEvent(new CustomEvent(SAGA_CONFIG_EVENT, { detail: { config: cleanConfig } }))
 
     // Optional Supabase cloud synchronization
     if (isSupabaseConfigured()) {
@@ -95,7 +180,7 @@ export function saveDynamicConfig(newConfig: DynamicPlatformConfig): void {
         const supabase = createBrowserClient()
         const payload: Record<string, unknown> = {
           id: 'global-platform-config',
-          settings: newConfig,
+          settings: cleanConfig,
           updated_at: new Date().toISOString(),
         }
         const table = supabase.from('platform_settings') as unknown as UpsertableTable

@@ -23,7 +23,7 @@ import {
   Send,
   Sparkles,
 } from 'lucide-react'
-import { getOrderById, SAGA_ORDERS_EVENT } from '@/lib/services/orderService'
+import { getOrderById, normalizeOrderForFoodLo, SAGA_ORDERS_EVENT } from '@/lib/services/orderService'
 import { getOrderRating, submitOrderRating, type OrderRating } from '@/lib/services/ratingService'
 import { SEED_CAFES } from '@/lib/data/mockData'
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client'
@@ -59,6 +59,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
   const [customTipInput, setCustomTipInput] = useState<string>('')
   const [isCustomTip, setIsCustomTip] = useState<boolean>(false)
   const [reviewNotes, setReviewNotes] = useState<string>('')
+  const [tipError, setTipError] = useState<string>('')
   const [isSubmittingRating, setIsSubmittingRating] = useState<boolean>(false)
 
   // Fetch and subscribe to order updates
@@ -76,7 +77,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
         )
           .then(({ data, error }) => {
             if (data && !error) {
-              const remoteOrder = data as Order
+              const remoteOrder = normalizeOrderForFoodLo(data as Order)
               setOrder(remoteOrder)
               prevStatusRef.current = remoteOrder.status
             }
@@ -118,7 +119,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
           },
           (payload) => {
             if (payload.new) {
-              const newOrder = payload.new as Order
+              const newOrder = normalizeOrderForFoodLo(payload.new as Order)
               if (prevStatusRef.current && prevStatusRef.current !== newOrder.status) {
                 sounds.playNotificationChime()
               }
@@ -185,14 +186,25 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
 
   const handleSubmitRating = () => {
     if (!order) return
+    setTipError('')
+
+    let tipAmount = selectedTip
+    if (isCustomTip) {
+      const parsedTip = Number(customTipInput)
+      if (!customTipInput.trim() || !Number.isFinite(parsedTip) || parsedTip < 1 || parsedTip > 500) {
+        setTipError('Please enter a custom tip between ₹1 and ₹500.')
+        return
+      }
+      tipAmount = Math.round(parsedTip)
+    }
+
     setIsSubmittingRating(true)
-    const tipAmount = isCustomTip ? Math.max(0, Number(customTipInput) || 0) : selectedTip
 
     const submitted = submitOrderRating({
       orderId: order.id,
       orderNumber: order.order_number,
       cafeId: order.cafe_id,
-      cafeName: cafe?.name || 'Saga Cafe',
+      cafeName: cafe?.name || 'FoodLo Cafe',
       riderId: order.rider_id || '66666666-6666-4666-a666-666666666666',
       riderName: 'Vikram Singh',
       foodRating,
@@ -278,10 +290,10 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
         </div>
       </header>
 
-      <main className="max-w-md mx-auto px-4 py-5 space-y-5">
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-5 space-y-5">
         {/* Order Identity Banner */}
         <div className="space-y-1">
-          <span className="text-[11px] font-black uppercase tracking-widest text-slate-400 block">
+          <span className="text-xs font-black uppercase tracking-widest text-slate-500 block">
             ORDER #{order.order_number}
           </span>
           <h1 className="text-2xl font-black text-slate-900">
@@ -297,19 +309,20 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
               </>
             )}
           </h1>
-          <p className="text-xs text-slate-500">
-            {cafe?.name || 'Saga Cafe'} • {order.items.reduce((s, i) => s + i.quantity, 0)} items
+          <p className="text-xs sm:text-sm text-slate-500">
+            {cafe?.name || 'FoodLo Cafe'} • {order.items.reduce((s, i) => s + i.quantity, 0)} items
           </p>
         </div>
 
         {/* Hero Visual Banner */}
-        <div className="relative w-full h-44 rounded-2xl overflow-hidden shadow-sm">
+        <div className="relative w-full h-44 sm:h-52 rounded-2xl overflow-hidden shadow-sm">
           <Image
             src={
+              order.items[0]?.image_url ||
               cafe?.banner_url ||
               'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800'
             }
-            alt="Saga Cafe Food"
+            alt="FoodLo Order Photo"
             fill
             className="object-cover"
           />
@@ -338,7 +351,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">
+                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 block">
                       Feedback Submitted
                     </span>
                     <h3 className="text-sm font-black text-emerald-950">
@@ -346,14 +359,14 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                     </h3>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold bg-white text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-full shadow-2xs">
+                <span className="text-xs font-bold bg-white text-emerald-800 border border-emerald-300 px-2.5 py-1 rounded-full shadow-2xs whitespace-nowrap shrink-0">
                   Verified Review
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-emerald-200/60">
                 <div className="bg-white/80 rounded-xl p-3 border border-emerald-100">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase block">Food Taste & Freshness</span>
+                  <span className="text-xs font-bold text-slate-500 uppercase block">Food Taste & Freshness</span>
                   <div className="flex items-center gap-1 mt-1">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <Star
@@ -372,7 +385,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                 </div>
 
                 <div className="bg-white/80 rounded-xl p-3 border border-emerald-100">
-                  <span className="text-[10px] font-bold text-slate-500 uppercase block">Delivery Rider Experience</span>
+                  <span className="text-xs font-bold text-slate-500 uppercase block">Delivery Rider Experience</span>
                   <div className="flex items-center gap-1 mt-1">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <Star
@@ -397,7 +410,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                     <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
                     <span>₹{ratingData.riderTipInr} Tip Sent to Rider</span>
                   </span>
-                  <span className="text-[10px] font-bold bg-white px-2 py-0.5 rounded text-emerald-800">
+                  <span className="text-xs font-bold bg-white px-2 py-0.5 rounded text-emerald-800">
                     Credited to Vikram Singh
                   </span>
                 </div>
@@ -413,7 +426,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
             <div className="bg-white border-2 border-emerald-500/30 rounded-3xl p-5 shadow-md space-y-4 animate-fadeIn">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 block">
+                  <span className="text-xs font-black uppercase tracking-wider text-emerald-700 block">
                     Delivered • Rate Your Experience
                   </span>
                   <h3 className="text-base font-black text-slate-900">
@@ -447,7 +460,8 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                       key={star}
                       type="button"
                       onClick={() => setFoodRating(star)}
-                      className="p-1 rounded-lg hover:bg-white transition-transform active:scale-110 cursor-pointer"
+                      aria-label={`Rate food ${star} out of 5 stars`}
+                      className="p-1.5 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:bg-white transition-transform active:scale-110 cursor-pointer"
                     >
                       <Star
                         className={`w-7 h-7 ${
@@ -467,7 +481,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                   <span className="text-xs font-extrabold text-slate-800">
                     2. Delivery Partner Service (Vikram Singh)
                   </span>
-                  <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded whitespace-nowrap shrink-0">
+                  <span className="text-xs font-bold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded whitespace-nowrap shrink-0">
                     {riderRating === 5 ? 'Fast & Polite ⚡' : riderRating >= 4 ? 'Great Delivery 🛵' : 'Good Service'}
                   </span>
                 </div>
@@ -477,7 +491,8 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                       key={star}
                       type="button"
                       onClick={() => setRiderRating(star)}
-                      className="p-1 rounded-lg hover:bg-white transition-transform active:scale-110 cursor-pointer"
+                      aria-label={`Rate delivery partner ${star} out of 5 stars`}
+                      className="p-1.5 min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg hover:bg-white transition-transform active:scale-110 cursor-pointer"
                     >
                       <Star
                         className={`w-7 h-7 ${
@@ -493,13 +508,15 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                 {/* Optional Rider Tip Gratuity */}
                 <div className="pt-2 border-t border-slate-200 space-y-1.5">
                   <div className="flex justify-between items-center">
-                    <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1">
-                      <Heart className="w-3 h-3 text-rose-500" />
+                    <span className="text-xs font-bold text-slate-600 flex items-center gap-1">
+                      <Heart className="w-3.5 h-3.5 text-rose-500" />
                       <span>Add Rider Tip (100% goes to Vikram)</span>
                     </span>
-                    <span className="text-[10px] font-extrabold text-emerald-800">
+                    <span className="text-xs font-extrabold text-emerald-800">
                       {isCustomTip
-                        ? `₹${customTipInput || 0}`
+                        ? Number(customTipInput) >= 1 && Number(customTipInput) <= 500
+                          ? `₹${Math.round(Number(customTipInput))}`
+                          : '₹0'
                         : selectedTip > 0
                         ? `₹${selectedTip}`
                         : 'No Tip'}
@@ -515,9 +532,10 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                           type="button"
                           onClick={() => {
                             setIsCustomTip(false)
+                            setTipError('')
                             setSelectedTip(amt)
                           }}
-                          className={`px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer ${
+                          className={`px-3 py-2 min-h-[38px] text-xs font-bold rounded-xl border transition-all cursor-pointer ${
                             isSelected
                               ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
                               : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
@@ -530,8 +548,11 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
 
                     <button
                       type="button"
-                      onClick={() => setIsCustomTip(true)}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-xl border transition-all cursor-pointer ${
+                      onClick={() => {
+                        setIsCustomTip(true)
+                        setTipError('')
+                      }}
+                      className={`px-3 py-2 min-h-[38px] text-xs font-bold rounded-xl border transition-all cursor-pointer ${
                         isCustomTip
                           ? 'bg-emerald-600 text-white border-emerald-600 shadow-2xs'
                           : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300'
@@ -542,15 +563,25 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                   </div>
 
                   {isCustomTip && (
-                    <input
-                      type="number"
-                      min="1"
-                      max="500"
-                      value={customTipInput}
-                      onChange={(e) => setCustomTipInput(e.target.value)}
-                      placeholder="Enter custom tip amount (e.g. ₹40)"
-                      className="w-full text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-emerald-500"
-                    />
+                    <div className="space-y-1">
+                      <input
+                        type="number"
+                        inputMode="numeric"
+                        min="1"
+                        max="500"
+                        value={customTipInput}
+                        aria-label="Custom rider tip in Rupees (₹1 to ₹500)"
+                        onChange={(e) => {
+                          setCustomTipInput(e.target.value)
+                          setTipError('')
+                        }}
+                        placeholder="Enter tip ₹1 – ₹500 (e.g. 40)"
+                        className="w-full h-11 text-base sm:text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-800 placeholder-slate-400 focus:outline-emerald-500"
+                      />
+                      {tipError && (
+                        <p className="text-xs font-bold text-rose-600">{tipError}</p>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
@@ -736,7 +767,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                   Courier Parcel Proof Photos
                 </h3>
               </div>
-              <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1">
+              <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full flex items-center gap-1">
                 <ShieldCheck className="w-3 h-3" /> FoodLo Verified
               </span>
             </div>
@@ -755,7 +786,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                       className="object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                    <div className="absolute bottom-1 right-1 bg-black/70 text-white text-[9px] px-1.5 py-0.5 rounded font-mono">
+                    <div className="absolute bottom-1 right-1 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded font-mono">
                       {order.pickup_timestamp
                         ? new Date(order.pickup_timestamp).toLocaleTimeString([], {
                             hour: '2-digit',
@@ -768,7 +799,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
               ) : (
                 <div className="space-y-1 opacity-60">
                   <span className="text-[11px] font-medium text-slate-500">1. Cafe Pickup</span>
-                  <div className="aspect-video rounded-xl border border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-400">
+                  <div className="aspect-video rounded-xl border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-400">
                     Awaiting Pickup
                   </div>
                 </div>
@@ -787,7 +818,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                       className="object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                    <div className="absolute bottom-1 right-1 bg-black/70 text-white text-[9px] px-1.5 py-0.5 rounded font-mono">
+                    <div className="absolute bottom-1 right-1 bg-black/70 text-white text-xs px-1.5 py-0.5 rounded font-mono">
                       {order.delivery_timestamp
                         ? new Date(order.delivery_timestamp).toLocaleTimeString([], {
                             hour: '2-digit',
@@ -800,7 +831,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
               ) : (
                 <div className="space-y-1 opacity-60">
                   <span className="text-[11px] font-medium text-slate-500">2. Handover Drop</span>
-                  <div className="aspect-video rounded-xl border border-dashed border-slate-300 flex items-center justify-center text-[10px] text-slate-400">
+                  <div className="aspect-video rounded-xl border border-dashed border-slate-300 flex items-center justify-center text-xs text-slate-400">
                     Pending Drop
                   </div>
                 </div>
@@ -846,7 +877,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
             className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition-all"
           >
             <Phone className="w-4 h-4" />
-            <span>Call Cafe ({cafe?.name || 'Saga Cafe'})</span>
+            <span>Call Cafe ({cafe?.name || 'FoodLo Cafe'})</span>
           </a>
 
           <Link
@@ -887,6 +918,12 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
               <span>Item Subtotal</span>
               <span>₹{order.subtotal_inr}</span>
             </div>
+            {(order.discount_amount_inr || 0) > 0 && (
+              <div className="flex justify-between text-emerald-700 font-semibold">
+                <span>Promo Discount ({order.coupon_code || 'Applied'})</span>
+                <span>-₹{order.discount_amount_inr}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span>Delivery Fee</span>
               <span>{order.delivery_fee_inr === 0 ? 'FREE' : `₹${order.delivery_fee_inr}`}</span>
@@ -915,7 +952,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                   </span>
                 )}
                 {order.delivery_address.distance_km && (
-                  <span className="text-[10px] font-bold text-slate-500">
+                  <span className="text-xs font-bold text-slate-500">
                     ({order.delivery_address.distance_km} km)
                   </span>
                 )}
@@ -925,7 +962,7 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
                 {order.delivery_address.street}, {order.delivery_address.city}{' '}
                 {order.delivery_address.postal_code ? `- ${order.delivery_address.postal_code}` : ''}
               </p>
-              <p className="text-[10px] text-slate-400">
+              <p className="text-xs text-slate-400">
                 Contact: {order.delivery_address.phone}
               </p>
             </div>

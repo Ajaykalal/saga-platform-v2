@@ -151,7 +151,7 @@ export default function InstallPwaPrompt() {
               <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 p-0.5 shadow-md shrink-0 flex items-center justify-center text-white">
                 <div className="w-full h-full rounded-2xl bg-emerald-600 flex flex-col items-center justify-center font-black">
                   <span className="text-base tracking-tighter">Food</span>
-                  <span className="text-[10px] -mt-1 text-emerald-200 font-extrabold">LO</span>
+                  <span className="text-xs -mt-1 text-emerald-200 font-extrabold">LO</span>
                 </div>
               </div>
 

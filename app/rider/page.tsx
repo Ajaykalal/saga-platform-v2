@@ -308,7 +308,7 @@ export default function RiderPage() {
     // Verify 4-digit Handover OTP
     const expectedOtp = (currentActiveOrder.delivery_otp || '4829').trim()
     if (enteredOtp.trim() !== expectedOtp) {
-      setOtpError(`Incorrect OTP! Please ask customer for code (Hint: ${expectedOtp})`)
+      setOtpError('Incorrect OTP! Please ask the customer for the 4-digit handover PIN shown on their Order Tracking screen.')
       sounds.playWarningAlert()
       triggerHaptic()
       return
@@ -487,7 +487,7 @@ export default function RiderPage() {
                 <span className="font-bold text-slate-900 text-sm md:text-base leading-tight">
                   Vikram Singh
                 </span>
-                <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-0.5">
+                <span className="text-xs font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-0.5">
                   <Sparkles className="w-2.5 h-2.5" /> Student Rider
                 </span>
               </div>
@@ -631,11 +631,11 @@ export default function RiderPage() {
               </div>
             ) : (
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Live Ready-For-Pickup Broadcast ({availableOrders.length})
+                    Live Drops ({availableOrders.length})
                   </h2>
-                  <span className="text-[11px] text-emerald-600 font-semibold flex items-center gap-1">
+                  <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" /> Auto-updating
                   </span>
                 </div>
@@ -658,7 +658,7 @@ export default function RiderPage() {
                           <ShoppingBag className="w-5 h-5" />
                         </div>
                         <div className="pr-16">
-                          <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md uppercase">
+                          <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md uppercase">
                             Ready Now
                           </span>
                           <h3 className="font-black text-slate-900 text-base mt-0.5">
@@ -820,12 +820,12 @@ export default function RiderPage() {
                             <span className="text-xs font-black text-slate-800">
                               Parcel Pickup Photo Proof
                             </span>
-                            <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
+                            <span className="text-xs font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
                               Required
                             </span>
                           </div>
                           {pickupPhoto && (
-                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
                               <Check className="w-3 h-3" /> Captured
                             </span>
                           )}
@@ -856,7 +856,7 @@ export default function RiderPage() {
                               </div>
                               <button
                                 onClick={() => pickupInputRef.current?.click()}
-                                className="bg-black/60 hover:bg-black/80 px-2.5 py-1 rounded-md text-[10px] font-bold text-white transition-colors cursor-pointer"
+                                className="bg-black/60 hover:bg-black/80 px-2.5 py-1 rounded-md text-base sm:text-xs font-bold text-white transition-colors cursor-pointer"
                               >
                                 Retake
                               </button>
@@ -881,7 +881,7 @@ export default function RiderPage() {
                           </div>
                         )}
 
-                        <p className="text-[10px] text-slate-500 italic">
+                        <p className="text-xs text-slate-500 italic">
                           Snap the sealed bag with customer receipt visible before departing from the cafe.
                         </p>
                       </div>
@@ -963,7 +963,7 @@ export default function RiderPage() {
                         <div className="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-4 space-y-3">
                           <div className="flex items-center justify-between">
                             <div>
-                              <span className="text-[10px] font-black uppercase tracking-wider text-amber-800 block">
+                              <span className="text-xs font-black uppercase tracking-wider text-amber-800 block">
                                 Payment Collection at Doorstep
                               </span>
                               <h4 className="text-base font-extrabold text-amber-950">
@@ -998,7 +998,7 @@ export default function RiderPage() {
                                 {codPaymentType === 'cash' && <Check className="w-3.5 h-3.5" />}
                               </div>
                               <span>Physical Cash</span>
-                              <span className="text-[10px] opacity-80 mt-0.5">Adds to Cash-in-Hand</span>
+                              <span className="text-xs opacity-80 mt-0.5">Adds to Cash-in-Hand</span>
                             </button>
 
                             <button
@@ -1019,7 +1019,7 @@ export default function RiderPage() {
                                 {codPaymentType === 'upi' && <Check className="w-3.5 h-3.5" />}
                               </div>
                               <span>FoodLo Paytm UPI QR</span>
-                              <span className="text-[10px] opacity-80 mt-0.5">Direct to Ajay Kalal</span>
+                              <span className="text-xs opacity-80 mt-0.5">Direct to Ajay Kalal</span>
                             </button>
                           </div>
 
@@ -1108,12 +1108,12 @@ export default function RiderPage() {
                             <span className="text-xs font-black text-slate-800">
                               Delivery Handover Photo Proof
                             </span>
-                            <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
+                            <span className="text-xs font-bold bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded">
                               Required
                             </span>
                           </div>
                           {deliveryPhoto && (
-                            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+                            <span className="text-xs font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full flex items-center gap-1">
                               <Check className="w-3 h-3" /> Captured
                             </span>
                           )}
@@ -1144,7 +1144,7 @@ export default function RiderPage() {
                               </div>
                               <button
                                 onClick={() => deliveryInputRef.current?.click()}
-                                className="bg-black/60 hover:bg-black/80 px-2.5 py-1 rounded-md text-[10px] font-bold text-white transition-colors cursor-pointer"
+                                className="bg-black/60 hover:bg-black/80 px-2.5 py-1 rounded-md text-base sm:text-xs font-bold text-white transition-colors cursor-pointer"
                               >
                                 Retake
                               </button>
@@ -1169,7 +1169,7 @@ export default function RiderPage() {
                           </div>
                         )}
 
-                        <p className="text-[10px] text-slate-500 italic">
+                        <p className="text-xs text-slate-500 italic">
                           Take a photo of customer receiving the package or placed safely at the doorstep.
                         </p>
                       </div>
@@ -1227,9 +1227,14 @@ export default function RiderPage() {
                   Today&apos;s Shift Earnings
                 </span>
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-3xl md:text-4xl font-black">₹{earnings}</span>
-                    <span className="text-xs text-emerald-200 font-semibold">Available</span>
+                  <div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-3xl md:text-4xl font-black">₹{earnings}</span>
+                      <span className="text-xs text-emerald-200 font-semibold">Total Shift Pay</span>
+                    </div>
+                    <span className="text-xs text-emerald-100 font-bold block mt-0.5">
+                      Net Withdrawable: ₹{maxNetWithdrawable}
+                    </span>
                   </div>
                   <button
                     onClick={handleOpenWithdrawModal}
@@ -1303,7 +1308,7 @@ export default function RiderPage() {
                 </div>
               </div>
 
-              <p className="text-[10px] text-amber-800 italic">
+              <p className="text-xs text-amber-800 italic">
                 Cash collected from COD drops is automatically offset against your shift earnings. Remit excess cash anytime to Ajay Kalal ({SAGA_PAYMENT_CONFIG.upiId}).
               </p>
             </div>
@@ -1500,7 +1505,7 @@ export default function RiderPage() {
                   ₹{withdrawAmountInput} sent to {withdrawPayoutMode === 'upi' ? riderBank.upiId : `${riderBank.bankName} (A/C ••••${riderBank.accountNumber.slice(-4)})`}.
                 </p>
                 {lastPayoutRef && (
-                  <p className="text-[10px] font-mono text-emerald-800">
+                  <p className="text-xs font-mono text-emerald-800">
                     Ref: {lastPayoutRef}
                   </p>
                 )}
@@ -1566,7 +1571,7 @@ export default function RiderPage() {
                       }`}
                     >
                       <span className="text-xs font-bold block">Instant UPI VPA</span>
-                      <span className="text-[10px] text-slate-500 block truncate">{riderBank.upiId}</span>
+                      <span className="text-xs text-slate-500 block truncate">{riderBank.upiId}</span>
                     </button>
 
                     <button
@@ -1579,7 +1584,7 @@ export default function RiderPage() {
                       }`}
                     >
                       <span className="text-xs font-bold block">Bank NEFT/IMPS</span>
-                      <span className="text-[10px] text-slate-500 block truncate">{riderBank.bankName}</span>
+                      <span className="text-xs text-slate-500 block truncate">{riderBank.bankName}</span>
                     </button>
                   </div>
                 </div>

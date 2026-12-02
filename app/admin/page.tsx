@@ -61,11 +61,16 @@ import {
 import { getStoredOrders, getStoredWallets, SAGA_ORDERS_EVENT } from '@/lib/services/orderService'
 import { sounds } from '@/lib/utils/soundEffects'
 import {
+  DEFAULT_HERO_BANNERS,
+  DEFAULT_PLATFORM_CONFIG,
+  fetchDynamicConfigFromSupabase,
   getDynamicConfig,
   saveDynamicConfig,
   resetDynamicConfig,
   SAGA_CONFIG_EVENT,
   type DynamicPlatformConfig,
+  type HeroFeatureBanner,
+  type HeroBannerTheme,
 } from '@/lib/services/configService'
 import { createWhatsAppUrl } from '@/lib/utils/whatsapp'
 import {
@@ -86,38 +91,33 @@ import type { Cafe, Wallet, KycStatus, Order } from '@/lib/supabase/types'
 export default function AdminPage() {
   const { user } = useAuth()
 
-  // Active navigation tab with persistence
-  const [activeTab, setActiveTab] = useState<'cafes' | 'orders' | 'riders' | 'dynamic_settings' | 'escrow' | 'kyc' | 'commission' | 'users'>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('foodlo_admin_active_tab')
-      if (saved && ['cafes', 'orders', 'riders', 'dynamic_settings', 'escrow', 'kyc', 'commission', 'users'].includes(saved)) {
-        return saved as 'cafes' | 'orders' | 'riders' | 'dynamic_settings' | 'escrow' | 'kyc' | 'commission' | 'users'
-      }
-    }
-    return 'cafes'
-  })
+  // Active navigation tab with SSR-safe initialization + localStorage persistence
+  const [activeTab, setActiveTab] = useState<'cafes' | 'orders' | 'riders' | 'dynamic_settings' | 'escrow' | 'kyc' | 'commission' | 'users'>('cafes')
+  const [hasHydratedTab, setHasHydratedTab] = useState(false)
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    const saved = localStorage.getItem('foodlo_admin_active_tab')
+    if (saved && ['cafes', 'orders', 'riders', 'dynamic_settings', 'escrow', 'kyc', 'commission', 'users'].includes(saved)) {
+      setActiveTab(saved as 'cafes' | 'orders' | 'riders' | 'dynamic_settings' | 'escrow' | 'kyc' | 'commission' | 'users')
+    }
+    setHasHydratedTab(true)
+  }, [])
+
+  useEffect(() => {
+    if (hasHydratedTab) {
       localStorage.setItem('foodlo_admin_active_tab', activeTab)
     }
-  }, [activeTab])
+  }, [activeTab, hasHydratedTab])
 
-  // Cafes State (allows open/closed toggling, approval/rejection and commission rate updates)
-  const [cafes, setCafes] = useState<Cafe[]>(() => {
-    if (typeof window !== 'undefined') return getStoredCafes()
-    return SEED_CAFES
-  })
+  // Cafes State (SSR-safe init, hydrated in useEffect)
+  const [cafes, setCafes] = useState<Cafe[]>(SEED_CAFES)
 
   // Cafe search and operating filter in admin
   const [cafeSearchQuery, setCafeSearchQuery] = useState('')
   const [cafeOperatingFilter, setCafeOperatingFilter] = useState<'all' | 'open' | 'closed'>('all')
 
-  // Orders State (synced with platform orders service)
-  const [orders, setOrders] = useState<Order[]>(() => {
-    if (typeof window !== 'undefined') return getStoredOrders()
-    return SEED_ORDERS
-  })
+  // Orders State (SSR-safe init, hydrated in useEffect)
+  const [orders, setOrders] = useState<Order[]>(SEED_ORDERS)
 
   // Wallets State
   const [wallets, setWallets] = useState<Wallet[]>(SEED_WALLETS)
@@ -133,42 +133,34 @@ export default function AdminPage() {
   // Order Details Modal & Prev/Next Navigation
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
 
-  // Dynamic Platform Config State
-  const [dynamicConfig, setDynamicConfig] = useState<DynamicPlatformConfig>(() => getDynamicConfig())
-  const [cfgMinOrder, setCfgMinOrder] = useState(dynamicConfig.minOrderAmountInr)
-  const [cfgPlatformFee, setCfgPlatformFee] = useState(dynamicConfig.platformFeeInr)
-  const [cfgBaseFee, setCfgBaseFee] = useState(dynamicConfig.baseDeliveryFeeInr)
-  const [cfgBaseKm, setCfgBaseKm] = useState(dynamicConfig.baseDeliveryRadiusKm)
-  const [cfgExtraRate, setCfgExtraRate] = useState(dynamicConfig.extraFeePerKmInr)
-  const [cfgMaxRadius, setCfgMaxRadius] = useState(dynamicConfig.maxDeliveryRadiusKm)
-  const [cfgRiderFee, setCfgRiderFee] = useState(dynamicConfig.riderPayoutPerOrderInr)
-  const [cfgCashLimit, setCfgCashLimit] = useState(dynamicConfig.riderCashLimitInr)
-  const [cfgCommission, setCfgCommission] = useState(dynamicConfig.defaultCommissionRate)
-  const [cfgAllowMerchantCsvExport, setCfgAllowMerchantCsvExport] = useState(dynamicConfig.allowMerchantCsvExport ?? false)
-  const [cfgBannerEnabled, setCfgBannerEnabled] = useState(dynamicConfig.announcementBanner.enabled)
-  const [cfgBannerMsg, setCfgBannerMsg] = useState(dynamicConfig.announcementBanner.message)
-  const [cfgBannerType, setCfgBannerType] = useState(dynamicConfig.announcementBanner.type)
-  const [cfgPaymentUpiId, setCfgPaymentUpiId] = useState(dynamicConfig.paymentUpiId || 'paytm.s2hlgrh@pty')
-  const [cfgMerchantName, setCfgMerchantName] = useState(dynamicConfig.merchantName || 'Ajay Kalal')
-  const [cfgSupportPhone, setCfgSupportPhone] = useState(dynamicConfig.supportPhone || '+919351956481')
-  const [cfgSupportWhatsApp, setCfgSupportWhatsApp] = useState(dynamicConfig.supportWhatsApp || '919351956481')
+  // Dynamic Platform Config State (SSR-safe defaults, hydrated in useEffect)
+  const [dynamicConfig, setDynamicConfig] = useState<DynamicPlatformConfig>(DEFAULT_PLATFORM_CONFIG)
+  const [cfgMinOrder, setCfgMinOrder] = useState(DEFAULT_PLATFORM_CONFIG.minOrderAmountInr)
+  const [cfgPlatformFee, setCfgPlatformFee] = useState(DEFAULT_PLATFORM_CONFIG.platformFeeInr)
+  const [cfgBaseFee, setCfgBaseFee] = useState(DEFAULT_PLATFORM_CONFIG.baseDeliveryFeeInr)
+  const [cfgBaseKm, setCfgBaseKm] = useState(DEFAULT_PLATFORM_CONFIG.baseDeliveryRadiusKm)
+  const [cfgExtraRate, setCfgExtraRate] = useState(DEFAULT_PLATFORM_CONFIG.extraFeePerKmInr)
+  const [cfgMaxRadius, setCfgMaxRadius] = useState(DEFAULT_PLATFORM_CONFIG.maxDeliveryRadiusKm)
+  const [cfgRiderFee, setCfgRiderFee] = useState(DEFAULT_PLATFORM_CONFIG.riderPayoutPerOrderInr)
+  const [cfgCashLimit, setCfgCashLimit] = useState(DEFAULT_PLATFORM_CONFIG.riderCashLimitInr)
+  const [cfgCommission, setCfgCommission] = useState(DEFAULT_PLATFORM_CONFIG.defaultCommissionRate)
+  const [cfgAllowMerchantCsvExport, setCfgAllowMerchantCsvExport] = useState(DEFAULT_PLATFORM_CONFIG.allowMerchantCsvExport)
+  const [cfgBannerEnabled, setCfgBannerEnabled] = useState(DEFAULT_PLATFORM_CONFIG.announcementBanner.enabled)
+  const [cfgBannerMsg, setCfgBannerMsg] = useState(DEFAULT_PLATFORM_CONFIG.announcementBanner.message)
+  const [cfgBannerType, setCfgBannerType] = useState(DEFAULT_PLATFORM_CONFIG.announcementBanner.type)
+  const [cfgHeroBanners, setCfgHeroBanners] = useState<HeroFeatureBanner[]>(DEFAULT_HERO_BANNERS)
+  const [cfgPaymentUpiId, setCfgPaymentUpiId] = useState(DEFAULT_PLATFORM_CONFIG.paymentUpiId)
+  const [cfgMerchantName, setCfgMerchantName] = useState(DEFAULT_PLATFORM_CONFIG.merchantName)
+  const [cfgSupportPhone, setCfgSupportPhone] = useState(DEFAULT_PLATFORM_CONFIG.supportPhone)
+  const [cfgSupportWhatsApp, setCfgSupportWhatsApp] = useState(DEFAULT_PLATFORM_CONFIG.supportWhatsApp)
   const [isSavingConfig, setIsSavingConfig] = useState(false)
 
-  // Registered Customer Accounts & Support Requests
-  const [registeredUsers, setRegisteredUsers] = useState<RegisteredUserRecord[]>(() => {
-    if (typeof window !== 'undefined') return getRegisteredUsers()
-    return []
-  })
-  const [supportRequests, setSupportRequests] = useState<SupportRequestRecord[]>(() => {
-    if (typeof window !== 'undefined') return getStoredSupportRequests()
-    return []
-  })
+  // Registered Customer Accounts & Support Requests (SSR-safe init)
+  const [registeredUsers, setRegisteredUsers] = useState<RegisteredUserRecord[]>([])
+  const [supportRequests, setSupportRequests] = useState<SupportRequestRecord[]>([])
 
-  // Promo Coupons State
-  const [coupons, setCoupons] = useState<PromoCoupon[]>(() => {
-    if (typeof window !== 'undefined') return getStoredCoupons()
-    return []
-  })
+  // Promo Coupons State (SSR-safe init)
+  const [coupons, setCoupons] = useState<PromoCoupon[]>([])
   const [showCreateCouponModal, setShowCreateCouponModal] = useState(false)
   const [newCouponCode, setNewCouponCode] = useState('')
   const [newCouponType, setNewCouponType] = useState<'flat' | 'percentage'>('flat')
@@ -195,9 +187,28 @@ export default function AdminPage() {
       setWallets(storedWallets)
       setSettlementHistory(getStoredSettlementHistory())
       setCoupons(getStoredCoupons())
+      setRegisteredUsers(getRegisteredUsers())
+      setSupportRequests(getStoredSupportRequests())
       const conf = getDynamicConfig()
       setDynamicConfig(conf)
+      setCfgMinOrder(conf.minOrderAmountInr)
+      setCfgPlatformFee(conf.platformFeeInr)
+      setCfgBaseFee(conf.baseDeliveryFeeInr)
+      setCfgBaseKm(conf.baseDeliveryRadiusKm)
+      setCfgExtraRate(conf.extraFeePerKmInr)
+      setCfgMaxRadius(conf.maxDeliveryRadiusKm)
+      setCfgRiderFee(conf.riderPayoutPerOrderInr)
+      setCfgCashLimit(conf.riderCashLimitInr)
+      setCfgCommission(conf.defaultCommissionRate)
       setCfgAllowMerchantCsvExport(conf.allowMerchantCsvExport ?? false)
+      setCfgBannerEnabled(conf.announcementBanner.enabled)
+      setCfgBannerMsg(conf.announcementBanner.message)
+      setCfgBannerType(conf.announcementBanner.type)
+      setCfgHeroBanners(conf.heroBanners || DEFAULT_HERO_BANNERS)
+      setCfgPaymentUpiId(conf.paymentUpiId || 'paytm.s2hlgrh@pty')
+      setCfgMerchantName(conf.merchantName || 'Ajay Kalal')
+      setCfgSupportPhone(conf.supportPhone || '+919351956481')
+      setCfgSupportWhatsApp(conf.supportWhatsApp || '919351956481')
       // Sync primary student rider Vikram Singh wallet balance
       const rw = storedWallets.find((w) => w.role === 'rider')
       if (rw) {
@@ -211,6 +222,7 @@ export default function AdminPage() {
       }
     }
     syncData()
+    fetchDynamicConfigFromSupabase()
     window.addEventListener(SAGA_ORDERS_EVENT, syncData)
     window.addEventListener(FOODLO_CAFE_EVENT, syncData)
     window.addEventListener('storage', syncData)
@@ -424,6 +436,7 @@ export default function AdminPage() {
         message: cfgBannerMsg.trim() || 'Storefront dynamic notice.',
         type: cfgBannerType,
       },
+      heroBanners: cfgHeroBanners,
     }
 
     saveDynamicConfig(updatedConfig)
@@ -431,7 +444,7 @@ export default function AdminPage() {
     setTimeout(() => {
       setIsSavingConfig(false)
       sounds.playSuccessCelebration()
-      showToast('⚡ Dynamic Platform Configuration saved & synced to live production app!')
+      showToast('⚡ Dynamic Platform Configuration & Feature Banners synced to live app!')
     }, 400)
   }
 
@@ -451,12 +464,36 @@ export default function AdminPage() {
     setCfgBannerEnabled(def.announcementBanner.enabled)
     setCfgBannerMsg(def.announcementBanner.message)
     setCfgBannerType(def.announcementBanner.type)
+    setCfgHeroBanners(def.heroBanners)
     setCfgPaymentUpiId(def.paymentUpiId || 'paytm.s2hlgrh@pty')
     setCfgMerchantName(def.merchantName || 'Ajay Kalal')
     setCfgSupportPhone(def.supportPhone || '+919351956481')
     setCfgSupportWhatsApp(def.supportWhatsApp || '919351956481')
     sounds.playNotificationChime()
     showToast('Reset configuration to default platform values.')
+  }
+
+  const handleAddHeroBanner = () => {
+    const newBanner: HeroFeatureBanner = {
+      id: 'hero-' + Date.now(),
+      enabled: true,
+      badge: 'New Feature Launch',
+      title: 'Fast Local Delivery in Sagwara',
+      subtitle: 'Highlight new features, festive discounts, or cafe launches here.',
+      ctaLabel: 'Explore Now',
+      ctaHref: '/menu',
+      promoCode: '',
+      theme: 'violet',
+    }
+    setCfgHeroBanners((prev) => [...prev, newBanner])
+  }
+
+  const handleUpdateHeroBanner = (id: string, patch: Partial<HeroFeatureBanner>) => {
+    setCfgHeroBanners((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)))
+  }
+
+  const handleRemoveHeroBanner = (id: string) => {
+    setCfgHeroBanners((prev) => prev.filter((b) => b.id !== id))
   }
 
   // --- COUPON HANDLERS ---
@@ -556,11 +593,11 @@ export default function AdminPage() {
                 <span className="font-extrabold text-sm sm:text-base tracking-tight text-white truncate">
                   FoodLo Admin
                 </span>
-                <span className="hidden xs:inline-flex text-[9px] sm:text-[10px] font-bold bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded-full border border-emerald-500/30 shrink-0">
+                <span className="hidden xs:inline-flex text-xs sm:text-xs font-bold bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded-full border border-emerald-500/30 shrink-0">
                   Platform
                 </span>
               </div>
-              <p className="text-[10px] sm:text-xs text-slate-400 truncate max-w-[140px] sm:max-w-none">
+              <p className="text-xs sm:text-xs text-slate-400 truncate max-w-[140px] sm:max-w-none">
                 Chief Operator ({user?.email || 'admin@foodlo.in'})
               </p>
             </div>
@@ -699,7 +736,7 @@ export default function AdminPage() {
             <div className="text-xl sm:text-2xl font-black text-slate-900 mt-1 truncate">
               ₹{totalGMV.toLocaleString('en-IN')}
             </div>
-            <span className="text-[10px] sm:text-[11px] text-emerald-700 font-semibold flex items-center gap-1 mt-1 truncate">
+            <span className="text-xs sm:text-[11px] text-emerald-700 font-semibold flex items-center gap-1 mt-1 truncate">
               <TrendingUp className="w-3 h-3 text-emerald-600 shrink-0" /> +18.4% this week
             </span>
           </div>
@@ -711,7 +748,7 @@ export default function AdminPage() {
             <div className="text-xl sm:text-2xl font-black text-emerald-600 mt-1 truncate">
               ₹{totalPlatformCut.toLocaleString('en-IN')}
             </div>
-            <span className="text-[10px] sm:text-[11px] text-slate-500 mt-1 block truncate">
+            <span className="text-xs sm:text-[11px] text-slate-500 mt-1 block truncate">
               Net commission revenue
             </span>
           </div>
@@ -723,7 +760,7 @@ export default function AdminPage() {
             <div className="text-xl sm:text-2xl font-black text-slate-900 mt-1 truncate">
               {cafes.length} Stores
             </div>
-            <span className="text-[10px] sm:text-[11px] text-amber-700 font-semibold mt-1 block truncate">
+            <span className="text-xs sm:text-[11px] text-amber-700 font-semibold mt-1 block truncate">
               {pendingKycCount} pending KYC approval
             </span>
           </div>
@@ -767,7 +804,7 @@ export default function AdminPage() {
                     value={cafeSearchQuery}
                     onChange={(e) => setCafeSearchQuery(e.target.value)}
                     placeholder="Search cafe name or landmark..."
-                    className="pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 w-full sm:w-64"
+                    className="pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 w-full sm:w-64"
                   />
                 </div>
 
@@ -809,7 +846,7 @@ export default function AdminPage() {
             {/* Quick Metrics Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-2xs">
-                <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">Total Cafe Orders</span>
+                <span className="text-xs uppercase font-bold text-slate-400 tracking-wider">Total Cafe Orders</span>
                 <div className="text-xl font-black text-slate-900 mt-0.5">
                   {orders.length} Orders
                 </div>
@@ -817,15 +854,19 @@ export default function AdminPage() {
               </div>
 
               <div className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-2xs">
-                <span className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider">Success (Delivered)</span>
+                <span className="text-xs uppercase font-bold text-emerald-700 tracking-wider">Success (Delivered)</span>
                 <div className="text-xl font-black text-emerald-600 mt-0.5">
                   {orders.filter((o) => o.status === 'delivered').length} Delivered
                 </div>
-                <span className="text-[11px] text-emerald-700 font-medium">100% completed fulfillment</span>
+                <span className="text-xs text-emerald-700 font-medium">
+                  {orders.length > 0
+                    ? `${Math.round((orders.filter((o) => o.status === 'delivered').length / orders.length) * 100)}% completed fulfillment`
+                    : '0% completed fulfillment'}
+                </span>
               </div>
 
               <div className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-2xs">
-                <span className="text-[10px] uppercase font-bold text-amber-700 tracking-wider">In-Kitchen / Pending</span>
+                <span className="text-xs uppercase font-bold text-amber-700 tracking-wider">In-Kitchen / Pending</span>
                 <div className="text-xl font-black text-amber-600 mt-0.5">
                   {orders.filter((o) => ['placed', 'confirmed', 'preparing', 'ready_for_pickup', 'out_for_delivery'].includes(o.status)).length} Pending
                 </div>
@@ -833,7 +874,7 @@ export default function AdminPage() {
               </div>
 
               <div className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-2xs">
-                <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Delivered Volume</span>
+                <span className="text-xs uppercase font-bold text-slate-500 tracking-wider">Delivered Volume</span>
                 <div className="text-xl font-black text-slate-900 mt-0.5">
                   ₹{orders.filter((o) => o.status === 'delivered').reduce((sum, o) => sum + (o.subtotal_inr || 0), 0).toLocaleString('en-IN')}
                 </div>
@@ -905,15 +946,15 @@ export default function AdminPage() {
                     {/* Dynamic Order Breakdown Metrics (One by One) */}
                     <div className="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-3 border border-slate-100 mb-3 text-center">
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-slate-500 block">Total Orders</span>
+                        <span className="text-xs uppercase font-bold text-slate-500 block">Total Orders</span>
                         <span className="text-base font-black text-slate-900">{item.totalOrders}</span>
                       </div>
                       <div className="border-x border-slate-200">
-                        <span className="text-[10px] uppercase font-bold text-emerald-700 block">Delivered</span>
+                        <span className="text-xs uppercase font-bold text-emerald-700 block">Delivered</span>
                         <span className="text-base font-black text-emerald-600">{item.deliveredOrders}</span>
                       </div>
                       <div>
-                        <span className="text-[10px] uppercase font-bold text-amber-700 block">Pending</span>
+                        <span className="text-xs uppercase font-bold text-amber-700 block">Pending</span>
                         <span className="text-base font-black text-amber-600">{item.pendingOrders}</span>
                       </div>
                     </div>
@@ -942,7 +983,7 @@ export default function AdminPage() {
                         </span>
                         <span className="text-slate-400">IFSC: {item.bank.ifscCode} • UPI: {item.bank.upiId}</span>
                       </div>
-                      <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full shrink-0">
+                      <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full shrink-0">
                         Bank Verified
                       </span>
                     </div>
@@ -971,7 +1012,7 @@ export default function AdminPage() {
                           step="0.5"
                           value={newCommissionRate}
                           onChange={(e) => setNewCommissionRate(Number(e.target.value))}
-                          className="w-14 px-2 py-1 text-xs border border-emerald-500 rounded-lg font-bold"
+                          className="w-14 px-2 py-1 text-base sm:text-xs border border-emerald-500 rounded-lg font-bold"
                         />
                         <button
                           onClick={() => handleSaveCommission(item.cafe.id)}
@@ -1089,7 +1130,7 @@ export default function AdminPage() {
                               {cafe.name}
                             </h3>
                             <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                              className={`text-xs font-bold px-2 py-0.5 rounded-full uppercase ${
                                 cafe.kyc_status === 'approved'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : cafe.kyc_status === 'pending'
@@ -1202,7 +1243,76 @@ export default function AdminPage() {
             </div>
 
             <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
-              <div className="overflow-x-auto">
+              {/* Mobile Commission Cards (< 768px) */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {cafes.map((cafe) => (
+                  <div key={cafe.id} className="p-4 space-y-2.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="font-black text-sm text-slate-900 block truncate">{cafe.name}</span>
+                        <span className="text-xs text-slate-500 block truncate">{cafe.address}</span>
+                      </div>
+                      <span
+                        className={`text-xs font-bold px-2.5 py-0.5 rounded-full uppercase whitespace-nowrap shrink-0 ${
+                          cafe.kyc_status === 'approved'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : cafe.kyc_status === 'pending'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-rose-100 text-rose-800'
+                        }`}
+                      >
+                        {cafe.kyc_status}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
+                      {editingCafeId === cafe.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min="0"
+                            max="50"
+                            step="0.5"
+                            value={newCommissionRate}
+                            onChange={(e) => setNewCommissionRate(Number(e.target.value))}
+                            className="w-20 h-10 px-2.5 border border-emerald-500 rounded-lg text-base sm:text-xs font-bold text-slate-900 focus:outline-none"
+                          />
+                          <span className="font-bold text-slate-600">%</span>
+                        </div>
+                      ) : (
+                        <span className="font-black text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg text-xs">
+                          Rate: {cafe.commission_rate}%
+                        </span>
+                      )}
+
+                      {editingCafeId === cafe.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => handleSaveCommission(cafe.id)}
+                            className="px-3 py-2 min-h-[38px] rounded-lg bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-700 flex items-center gap-1 cursor-pointer"
+                          >
+                            <Save className="w-3.5 h-3.5" /> Save
+                          </button>
+                          <button
+                            onClick={() => setEditingCafeId(null)}
+                            className="px-2.5 py-2 min-h-[38px] rounded-lg border border-slate-200 text-slate-600 font-medium text-xs hover:bg-slate-100 cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => handleStartEditCommission(cafe)}
+                          className="px-3 py-2 min-h-[38px] rounded-lg border border-slate-200 hover:border-slate-300 text-slate-700 font-bold text-xs flex items-center gap-1 cursor-pointer"
+                        >
+                          <Edit2 className="w-3.5 h-3.5 text-slate-400" /> Edit Rate
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
                     <tr>
@@ -1224,7 +1334,7 @@ export default function AdminPage() {
                         </td>
                         <td className="px-5 py-4">
                           <span
-                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                            className={`text-xs font-bold px-2 py-0.5 rounded-full uppercase ${
                               cafe.kyc_status === 'approved'
                                 ? 'bg-emerald-100 text-emerald-800'
                                 : cafe.kyc_status === 'pending'
@@ -1245,7 +1355,7 @@ export default function AdminPage() {
                                 step="0.5"
                                 value={newCommissionRate}
                                 onChange={(e) => setNewCommissionRate(Number(e.target.value))}
-                                className="w-16 px-2 py-1 border border-emerald-500 rounded-lg text-xs font-bold text-slate-900 focus:outline-none"
+                                className="w-16 px-2 py-1 border border-emerald-500 rounded-lg text-base sm:text-xs font-bold text-slate-900 focus:outline-none"
                               />
                               <span className="font-bold text-slate-600">%</span>
                             </div>
@@ -1366,23 +1476,23 @@ export default function AdminPage() {
             {/* Quick Metrics Banner */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide block">Orders in View</span>
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wide block">Orders in View</span>
                 <span className="text-base font-black text-slate-900 mt-0.5 block">{filteredOrders.length}</span>
               </div>
               <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
-                <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wide block">In Kitchen Prep</span>
+                <span className="text-xs font-bold text-amber-600 uppercase tracking-wide block">In Kitchen Prep</span>
                 <span className="text-base font-black text-amber-700 mt-0.5 block">
                   {filteredOrders.filter((o) => ['placed', 'preparing'].includes(o.status)).length}
                 </span>
               </div>
               <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
-                <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wide block">Rider In-Transit</span>
+                <span className="text-xs font-bold text-blue-600 uppercase tracking-wide block">Rider In-Transit</span>
                 <span className="text-base font-black text-blue-700 mt-0.5 block">
                   {filteredOrders.filter((o) => ['ready_for_pickup', 'out_for_delivery'].includes(o.status)).length}
                 </span>
               </div>
               <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-2xs">
-                <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wide block">Completed Today</span>
+                <span className="text-xs font-bold text-emerald-600 uppercase tracking-wide block">Completed Today</span>
                 <span className="text-base font-black text-emerald-700 mt-0.5 block">
                   {filteredOrders.filter((o) => o.status === 'delivered').length}
                 </span>
@@ -1542,7 +1652,7 @@ export default function AdminPage() {
                             )}
                           </td>
                           <td className="px-4 py-4">
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                            <span className={`text-xs font-bold px-2 py-0.5 rounded-full uppercase ${
                               order.payment_method === 'cod' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'
                             }`}>
                               {order.payment_method === 'cod' ? 'COD (Cash)' : 'UPI Direct'}
@@ -1550,7 +1660,7 @@ export default function AdminPage() {
                           </td>
                           <td className="px-4 py-4">
                             <span
-                              className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase ${
+                              className={`text-xs font-bold px-2.5 py-1 rounded-full uppercase ${
                                 order.status === 'delivered'
                                   ? 'bg-slate-100 text-slate-700'
                                   : order.status === 'out_for_delivery'
@@ -1613,14 +1723,14 @@ export default function AdminPage() {
                     value={riderSearchQuery}
                     onChange={(e) => setRiderSearchQuery(e.target.value)}
                     placeholder="Search rider, college, phone..."
-                    className="pl-9 pr-3 py-1.5 border border-slate-200 rounded-xl text-xs bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                    className="pl-9 pr-3 py-1.5 border border-slate-200 rounded-xl text-base sm:text-xs bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
 
                 <select
                   value={riderStatusFilter}
                   onChange={(e) => setRiderStatusFilter(e.target.value as 'all' | 'on_delivery' | 'on_duty' | 'offline')}
-                  className="px-3 py-1.5 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-700 focus:outline-none cursor-pointer"
+                  className="px-3 py-1.5 border border-slate-200 rounded-xl text-base sm:text-xs font-bold bg-white text-slate-700 focus:outline-none cursor-pointer"
                 >
                   <option value="all">All Couriers ({riders.length})</option>
                   <option value="on_delivery">🚴 On Delivery</option>
@@ -1763,7 +1873,7 @@ export default function AdminPage() {
                           <td className="px-5 py-4 text-slate-700 font-medium">{rider.vehicleType}</td>
                           <td className="px-5 py-4">
                             <span
-                              className={`text-[10px] font-bold px-2.5 py-1 rounded-full uppercase flex items-center gap-1 w-fit ${
+                              className={`text-xs font-bold px-2.5 py-1 rounded-full uppercase flex items-center gap-1 w-fit ${
                                 rider.status === 'on_delivery'
                                   ? 'bg-blue-100 text-blue-800'
                                   : rider.status === 'on_duty'
@@ -1863,10 +1973,10 @@ export default function AdminPage() {
                         step="10"
                         value={cfgMinOrder}
                         onChange={(e) => setCfgMinOrder(Number(e.target.value))}
-                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                       />
                     </div>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Default: ₹200 across all partner cafes</span>
+                    <span className="text-xs text-slate-400 mt-1 block">Default: ₹200 across all partner cafes</span>
                   </div>
 
                   <div>
@@ -1882,10 +1992,10 @@ export default function AdminPage() {
                         step="5"
                         value={cfgBaseFee}
                         onChange={(e) => setCfgBaseFee(Number(e.target.value))}
-                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                       />
                     </div>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Fixed fee for drops within 5 km (Default: ₹25)</span>
+                    <span className="text-xs text-slate-400 mt-1 block">Fixed fee for drops within 5 km (Default: ₹25)</span>
                   </div>
 
                   <div>
@@ -1901,10 +2011,10 @@ export default function AdminPage() {
                         step="1"
                         value={cfgExtraRate}
                         onChange={(e) => setCfgExtraRate(Number(e.target.value))}
-                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                       />
                     </div>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Rate per additional km up to limit (Default: ₹6/km)</span>
+                    <span className="text-xs text-slate-400 mt-1 block">Rate per additional km up to limit (Default: ₹6/km)</span>
                   </div>
 
                   <div>
@@ -1918,9 +2028,9 @@ export default function AdminPage() {
                       step="1"
                       value={cfgMaxRadius}
                       onChange={(e) => setCfgMaxRadius(Number(e.target.value))}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
-                    <span className="text-[10px] text-slate-400 mt-1 block">Drops beyond this are blocked (Default: 10 km)</span>
+                    <span className="text-xs text-slate-400 mt-1 block">Drops beyond this are blocked (Default: 10 km)</span>
                   </div>
 
                   <div>
@@ -1936,10 +2046,10 @@ export default function AdminPage() {
                         step="1"
                         value={cfgPlatformFee}
                         onChange={(e) => setCfgPlatformFee(Number(e.target.value))}
-                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                       />
                     </div>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Fixed technology fee per order (Default: ₹5)</span>
+                    <span className="text-xs text-slate-400 mt-1 block">Fixed technology fee per order (Default: ₹5)</span>
                   </div>
 
                   <div>
@@ -1954,11 +2064,11 @@ export default function AdminPage() {
                         step="0.5"
                         value={cfgCommission}
                         onChange={(e) => setCfgCommission(Number(e.target.value))}
-                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                        className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                       />
                       <span className="absolute right-3 top-2.5 text-slate-400 font-bold text-xs">%</span>
                     </div>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Standard cafe partner take-rate (Default: 15%)</span>
+                    <span className="text-xs text-slate-400 mt-1 block">Standard cafe partner take-rate (Default: 15%)</span>
                   </div>
                 </div>
               </div>
@@ -1989,10 +2099,10 @@ export default function AdminPage() {
                         step="5"
                         value={cfgRiderFee}
                         onChange={(e) => setCfgRiderFee(Number(e.target.value))}
-                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                       />
                     </div>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Credited to rider wallet on OTP verification (Default: ₹55)</span>
+                    <span className="text-xs text-slate-400 mt-1 block">Credited to rider wallet on OTP verification (Default: ₹55)</span>
                   </div>
 
                   <div>
@@ -2008,10 +2118,10 @@ export default function AdminPage() {
                         step="250"
                         value={cfgCashLimit}
                         onChange={(e) => setCfgCashLimit(Number(e.target.value))}
-                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                        className="w-full pl-7 pr-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                       />
                     </div>
-                    <span className="text-[10px] text-slate-400 mt-1 block">Triggers cash deposit alert to prevent rider holding excess physical cash (Default: ₹1,500)</span>
+                    <span className="text-xs text-slate-400 mt-1 block">Triggers cash deposit alert to prevent rider holding excess physical cash (Default: ₹1,500)</span>
                   </div>
                 </div>
               </div>
@@ -2042,7 +2152,7 @@ export default function AdminPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                   <div className="sm:col-span-3">
-                    <label className="text-xs font-bold text-slate-700 block mb-1">
+                    <label className="text-base sm:text-xs font-bold text-slate-700 block mb-1">
                       Announcement Banner Message
                     </label>
                     <input
@@ -2050,7 +2160,7 @@ export default function AdminPage() {
                       value={cfgBannerMsg}
                       onChange={(e) => setCfgBannerMsg(e.target.value)}
                       placeholder="e.g. 🌧️ Heavy Rain in Sagwara: Delivery may take 10–15 mins extra for rider safety."
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-medium text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-medium text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
                   </div>
 
@@ -2061,7 +2171,7 @@ export default function AdminPage() {
                     <select
                       value={cfgBannerType}
                       onChange={(e) => setCfgBannerType(e.target.value as 'info' | 'warning' | 'alert' | 'celebration')}
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
                     >
                       <option value="warning">Amber (Operational Delay)</option>
                       <option value="alert">Rose / Red (Urgent Notice)</option>
@@ -2073,7 +2183,7 @@ export default function AdminPage() {
 
                 {/* Live Preview */}
                 <div>
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
+                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1.5">
                     Live Storefront Preview
                   </span>
                   <div
@@ -2089,38 +2199,226 @@ export default function AdminPage() {
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <Sparkles className="w-4 h-4 shrink-0" />
-                      <span className="text-xs font-bold truncate">
+                      <span className="text-xs font-bold leading-snug">
                         {cfgBannerMsg || 'Storefront dynamic notice preview.'}
                       </span>
                     </div>
-                    <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/5 shrink-0">
+                    <span className="text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-black/5 whitespace-nowrap shrink-0">
                       {cfgBannerEnabled ? 'Banner ON' : 'Banner OFF'}
                     </span>
                   </div>
                 </div>
               </div>
 
+              {/* Settings Card 3B: Dynamic Home Hero Feature Banners Builder */}
+              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-extrabold text-slate-900">Home Hero Feature Banners</h3>
+                        <span className="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-black whitespace-nowrap shrink-0">
+                          {cfgHeroBanners.filter((b) => b.enabled).length} ACTIVE
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-500">
+                        Add, edit, or toggle dynamic hero feature cards, promo announcements, or new app features directly on Home.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddHeroBanner}
+                    className="px-3.5 py-2 min-h-[40px] bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Feature Slide</span>
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  {cfgHeroBanners.map((banner, idx) => (
+                    <div
+                      key={banner.id}
+                      className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-black text-slate-800">
+                            Slide #{idx + 1}
+                          </span>
+                          <span
+                            className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                              banner.enabled
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-slate-200 text-slate-600'
+                            }`}
+                          >
+                            {banner.enabled ? 'Visible on Home' : 'Hidden'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleUpdateHeroBanner(banner.id, { enabled: !banner.enabled })
+                            }
+                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
+                          >
+                            {banner.enabled ? 'Hide' : 'Enable'}
+                          </button>
+                          {cfgHeroBanners.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveHeroBanner(banner.id)}
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              aria-label={`Remove banner ${banner.title}`}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">
+                            Badge Label
+                          </label>
+                          <input
+                            type="text"
+                            value={banner.badge}
+                            onChange={(e) =>
+                              handleUpdateHeroBanner(banner.id, { badge: e.target.value })
+                            }
+                            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-medium text-slate-900"
+                          />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className="text-xs font-bold text-slate-700 block mb-1">
+                            Headline Title
+                          </label>
+                          <input
+                            type="text"
+                            value={banner.title}
+                            onChange={(e) =>
+                              handleUpdateHeroBanner(banner.id, { title: e.target.value })
+                            }
+                            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="text-xs font-bold text-slate-700 block mb-1">
+                          Subtitle / Feature Description
+                        </label>
+                        <input
+                          type="text"
+                          value={banner.subtitle}
+                          onChange={(e) =>
+                            handleUpdateHeroBanner(banner.id, { subtitle: e.target.value })
+                          }
+                          className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">
+                            Button Label
+                          </label>
+                          <input
+                            type="text"
+                            value={banner.ctaLabel}
+                            onChange={(e) =>
+                              handleUpdateHeroBanner(banner.id, { ctaLabel: e.target.value })
+                            }
+                            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">
+                            Target Link
+                          </label>
+                          <input
+                            type="text"
+                            value={banner.ctaHref}
+                            onChange={(e) =>
+                              handleUpdateHeroBanner(banner.id, { ctaHref: e.target.value })
+                            }
+                            placeholder="/menu or /cafe/meesaavi-cafe"
+                            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-mono text-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">
+                            Promo Code (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={banner.promoCode || ''}
+                            onChange={(e) =>
+                              handleUpdateHeroBanner(banner.id, {
+                                promoCode: e.target.value.toUpperCase(),
+                              })
+                            }
+                            placeholder="e.g. FOODLO50"
+                            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-mono font-bold text-slate-900"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-700 block mb-1">
+                            Color Theme
+                          </label>
+                          <select
+                            value={banner.theme}
+                            onChange={(e) =>
+                              handleUpdateHeroBanner(banner.id, {
+                                theme: e.target.value as HeroBannerTheme,
+                              })
+                            }
+                            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900 cursor-pointer"
+                          >
+                            <option value="emerald">Emerald (Default)</option>
+                            <option value="amber">Amber / Orange Deal</option>
+                            <option value="violet">Violet / New Feature</option>
+                            <option value="rose">Rose / Flash Offer</option>
+                            <option value="slate">Slate / Dark Pro</option>
+                          </select>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               {/* Settings Card 4: Pro Monetization & Cafe Owner Access Controls */}
               <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+                <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold shrink-0">
                       <DollarSign className="w-4 h-4" />
                     </div>
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                        <span>Cafe Owner Pro Feature: Daily Sales &amp; Tax CSV Export</span>
-                        <span className="text-[11px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-black">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-extrabold text-slate-900">
+                          Cafe Owner Pro Feature: Daily Sales &amp; Tax CSV Export
+                        </h3>
+                        <span className="text-xs bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full font-black whitespace-nowrap shrink-0">
                           MONETIZATION
                         </span>
-                      </h3>
-                      <p className="text-[11px] text-slate-400">
+                      </div>
+                      <p className="text-xs text-slate-500 mt-0.5">
                         Controls whether partner cafes can export their daily sales reconciliation sheets on their Merchant POS or must upgrade to FoodLo Pro.
                       </p>
                     </div>
                   </div>
 
-                  <label className="relative inline-flex items-center cursor-pointer">
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
                     <input
                       type="checkbox"
                       checked={cfgAllowMerchantCsvExport}
@@ -2131,12 +2429,12 @@ export default function AdminPage() {
                   </label>
                 </div>
 
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-xs text-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-start sm:items-center gap-2 min-w-0">
                     {cfgAllowMerchantCsvExport ? (
-                      <Unlock className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <Unlock className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
                     ) : (
-                      <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                      <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0" />
                     )}
                     <span>
                       {cfgAllowMerchantCsvExport
@@ -2144,7 +2442,7 @@ export default function AdminPage() {
                         : 'Locked (Pro Feature): Cafe owners see "🔒 Pro Feature: Contact FoodLo Admin to unlock" on their dashboard.'}
                     </span>
                   </div>
-                  <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded ${cfgAllowMerchantCsvExport ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                  <span className={`text-xs font-black uppercase px-2.5 py-1 rounded-full whitespace-nowrap shrink-0 w-fit ${cfgAllowMerchantCsvExport ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
                     {cfgAllowMerchantCsvExport ? 'ACCESS GRANTED' : 'LOCKED (DEFAULT)'}
                   </span>
                 </div>
@@ -2152,19 +2450,21 @@ export default function AdminPage() {
 
               {/* Settings Card 5: Promo Codes & Discount Coupons Engine */}
               <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0">
                       <Ticket className="w-4 h-4" />
                     </div>
-                    <div>
-                      <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                        <span>Promo Codes &amp; Discount Coupons Engine</span>
-                        <span className="text-[11px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-black">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-extrabold text-slate-900">
+                          Promo Codes &amp; Discount Coupons Engine
+                        </h3>
+                        <span className="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-black whitespace-nowrap shrink-0">
                           {coupons.length} COUPONS
                         </span>
-                      </h3>
-                      <p className="text-[11px] text-slate-400">
+                      </div>
+                      <p className="text-xs text-slate-500 mt-0.5">
                         Create, toggle and manage instant discount offers for student customers across all network cafes.
                       </p>
                     </div>
@@ -2173,17 +2473,75 @@ export default function AdminPage() {
                   <button
                     type="button"
                     onClick={() => setShowCreateCouponModal(true)}
-                    className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-3.5 py-2 min-h-[40px] bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Create New Promo</span>
                   </button>
                 </div>
 
-                {/* Coupons Table */}
-                <div className="overflow-x-auto">
+                {/* Mobile Promo Cards (< 768px) */}
+                <div className="md:hidden space-y-3">
+                  {coupons.map((cpn) => (
+                    <div key={cpn.id} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 space-y-1">
+                          <span className="font-mono font-black text-slate-900 bg-white px-2.5 py-0.5 rounded border border-slate-200 inline-block">
+                            {cpn.code}
+                          </span>
+                          <p className="text-xs text-slate-600 leading-snug">{cpn.description}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleCoupon(cpn.id)}
+                          className={`px-2.5 py-1 rounded-full text-xs font-bold cursor-pointer whitespace-nowrap shrink-0 ${
+                            cpn.isActive
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-slate-200 text-slate-600'
+                          }`}
+                        >
+                          {cpn.isActive ? 'Active' : 'Inactive'}
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70">
+                        <div>
+                          <span className="text-[11px] text-slate-500 block">Discount</span>
+                          <span className="font-bold text-slate-900">
+                            {cpn.discountType === 'flat' ? `Flat ₹${cpn.discountValue}` : `${cpn.discountValue}%`}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[11px] text-slate-500 block">Min Order</span>
+                          <span className="font-bold text-slate-900">₹{cpn.minOrderAmount}</span>
+                        </div>
+                        <div>
+                          <span className="text-[11px] text-slate-500 block">Usage</span>
+                          <span className="font-mono font-bold text-emerald-700">{cpn.usageCount}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2 border-t border-slate-200/70">
+                        <span className="text-xs font-bold text-slate-700 truncate">
+                          {cpn.cafeName || 'All Network Cafes'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCoupon(cpn.id, cpn.code)}
+                          className="px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 rounded-lg font-bold text-xs inline-flex items-center gap-1 cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Desktop Coupons Table */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs text-slate-700">
-                    <thead className="bg-slate-50 text-[10px] uppercase font-bold text-slate-400 border-b border-slate-200">
+                    <thead className="bg-slate-50 text-xs uppercase font-bold text-slate-400 border-b border-slate-200">
                       <tr>
                         <th className="py-2.5 px-3">Coupon Code</th>
                         <th className="py-2.5 px-3">Discount Type &amp; Value</th>
@@ -2201,7 +2559,7 @@ export default function AdminPage() {
                             <span className="font-mono font-black text-slate-900 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
                               {cpn.code}
                             </span>
-                            <span className="text-[10px] text-slate-400 block mt-0.5 truncate max-w-xs">
+                            <span className="text-xs text-slate-400 block mt-0.5 truncate max-w-xs">
                               {cpn.description}
                             </span>
                             <div className="flex flex-wrap gap-1 mt-1">
@@ -2220,7 +2578,7 @@ export default function AdminPage() {
                           <td className="py-3 px-3 font-bold text-slate-900">
                             {cpn.discountType === 'flat' ? `Flat ₹${cpn.discountValue} OFF` : `${cpn.discountValue}% OFF`}
                             {cpn.maxDiscountAmount && (
-                              <span className="text-[10px] text-slate-400 font-normal block">
+                              <span className="text-xs text-slate-400 font-normal block">
                                 Up to ₹{cpn.maxDiscountAmount}
                               </span>
                             )}
@@ -2240,7 +2598,7 @@ export default function AdminPage() {
                             <button
                               type="button"
                               onClick={() => handleToggleCoupon(cpn.id)}
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer transition-colors ${
+                              className={`px-2 py-0.5 rounded-full text-xs font-bold cursor-pointer transition-colors ${
                                 cpn.isActive
                                   ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                                   : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
@@ -2291,9 +2649,9 @@ export default function AdminPage() {
                       value={cfgPaymentUpiId}
                       onChange={(e) => setCfgPaymentUpiId(e.target.value)}
                       placeholder="e.g. paytm.s2hlgrh@pty or name@okhdfcbank"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
-                    <span className="text-[10px] text-slate-400 mt-1 block">
+                    <span className="text-xs text-slate-400 mt-1 block">
                       NPCI UPI handles direct 1-tap checkout (GPay, PhonePe, Paytm)
                     </span>
                   </div>
@@ -2308,9 +2666,9 @@ export default function AdminPage() {
                       value={cfgMerchantName}
                       onChange={(e) => setCfgMerchantName(e.target.value)}
                       placeholder="e.g. Ajay Kalal"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
-                    <span className="text-[10px] text-slate-400 mt-1 block">
+                    <span className="text-xs text-slate-400 mt-1 block">
                       Name displayed to customer on UPI payment screen
                     </span>
                   </div>
@@ -2325,9 +2683,9 @@ export default function AdminPage() {
                       value={cfgSupportWhatsApp}
                       onChange={(e) => setCfgSupportWhatsApp(e.target.value)}
                       placeholder="919351956481"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
-                    <span className="text-[10px] text-slate-400 mt-1 block">
+                    <span className="text-xs text-slate-400 mt-1 block">
                       Direct WhatsApp link for Forgot PIN &amp; customer help
                     </span>
                   </div>
@@ -2342,9 +2700,9 @@ export default function AdminPage() {
                       value={cfgSupportPhone}
                       onChange={(e) => setCfgSupportPhone(e.target.value)}
                       placeholder="+919351956481"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
-                    <span className="text-[10px] text-slate-400 mt-1 block">
+                    <span className="text-xs text-slate-400 mt-1 block">
                       Voice call support number
                     </span>
                   </div>
@@ -2498,7 +2856,7 @@ export default function AdminPage() {
               </div>
 
               {settlementSuccessNotice && (
-                <div className="mt-4 p-4 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="mt-4 p-4 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-base sm:text-xs font-bold flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-400" />
                     <span>{settlementSuccessNotice}</span>
@@ -2541,7 +2899,53 @@ export default function AdminPage() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Escrow Cards (< 768px) */}
+              <div className="md:hidden divide-y divide-slate-100">
+                {wallets.map((wallet) => {
+                  const cafe = SEED_CAFES.find((c) => c.id === wallet.cafe_id)
+                  const bank = wallet.cafe_id ? getCafeBankDetails(wallet.cafe_id) : null
+                  return (
+                    <div key={wallet.id} className="p-4 space-y-2.5 text-xs">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="font-bold text-sm text-slate-900 block truncate">
+                            {cafe ? cafe.name : wallet.role === 'admin' ? 'FoodLo Platform Treasury' : 'Student Courier Pool'}
+                          </span>
+                          <span className="text-xs text-slate-500">
+                            {bank ? `${bank.ownerName} • ${bank.bankName}` : wallet.role}
+                          </span>
+                        </div>
+                        {wallet.on_hold_balance_inr > 0 ? (
+                          <span className="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full flex items-center gap-1 whitespace-nowrap shrink-0">
+                            <Clock className="w-3 h-3" /> In 3-Day Escrow
+                          </span>
+                        ) : (
+                          <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full flex items-center gap-1 whitespace-nowrap shrink-0">
+                            <CheckCircle2 className="w-3 h-3" /> Settled
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+                        <div>
+                          <span className="text-[11px] text-slate-500 block">Available</span>
+                          <span className="font-extrabold text-emerald-700">₹{wallet.balance_inr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                        <div>
+                          <span className="text-[11px] text-slate-500 block">72h Escrow</span>
+                          <span className="font-extrabold text-amber-700">₹{wallet.on_hold_balance_inr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                        <div>
+                          <span className="text-[11px] text-slate-500 block">Lifetime</span>
+                          <span className="font-semibold text-slate-700">₹{wallet.total_earned_inr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="hidden md:block overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase tracking-wider font-bold">
                     <tr>
@@ -2593,11 +2997,11 @@ export default function AdminPage() {
                           </td>
                           <td className="px-4 py-3.5">
                             {wallet.on_hold_balance_inr > 0 ? (
-                              <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full flex items-center gap-1 w-fit">
+                              <span className="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-1 rounded-full flex items-center gap-1 w-fit">
                                 <Clock className="w-3 h-3" /> In 3-Day Escrow
                               </span>
                             ) : (
-                              <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full flex items-center gap-1 w-fit">
+                              <span className="text-xs font-bold text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-full flex items-center gap-1 w-fit">
                                 <CheckCircle2 className="w-3 h-3" /> Settled / Available
                               </span>
                             )}
@@ -2697,7 +3101,7 @@ export default function AdminPage() {
                           </td>
                           <td className="px-4 py-3.5">
                             <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                              className={`text-xs font-bold px-2 py-0.5 rounded-full ${
                                 batch.mode === 'admin_override'
                                   ? 'bg-purple-100 text-purple-800'
                                   : 'bg-emerald-100 text-emerald-800'
@@ -2964,7 +3368,7 @@ export default function AdminPage() {
                     </p>
                   </div>
                   <div className="text-right">
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">
+                    <span className="text-xs font-black uppercase px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">
                       Disbursement Advice
                     </span>
                     <p className="text-xs font-mono font-bold text-slate-900 mt-1">
@@ -2991,10 +3395,28 @@ export default function AdminPage() {
                 </p>
               </div>
 
-              {/* Beneficiary Breakdown Table */}
-              <div className="overflow-x-auto border border-slate-200 rounded-xl">
+              {/* Beneficiary Breakdown (Responsive) */}
+              <div className="md:hidden space-y-2.5">
+                {selectedAdviceBatch.items.map((item, idx) => (
+                  <div key={idx} className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-1.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="font-bold text-slate-900 block">{item.ownerName}</span>
+                        <span className="text-xs text-slate-500">{item.cafeName}</span>
+                      </div>
+                      <span className="font-black text-emerald-700 text-sm whitespace-nowrap">
+                        ₹{item.amountReleasedInr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                      </span>
+                    </div>
+                    <div className="text-xs text-slate-600 font-mono">
+                      {item.bankName} • {item.accountNumber} ({item.ifscCode})
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="hidden md:block overflow-x-auto border border-slate-200 rounded-xl">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-100 text-slate-700 font-bold uppercase text-[10px] tracking-wider border-b border-slate-200">
+                  <thead className="bg-slate-100 text-slate-700 font-bold uppercase text-xs tracking-wider border-b border-slate-200">
                     <tr>
                       <th className="px-3 py-2.5">Beneficiary / Cafe</th>
                       <th className="px-3 py-2.5">Bank & Branch</th>
@@ -3017,7 +3439,7 @@ export default function AdminPage() {
                         </td>
                         <td className="px-3 py-2.5 font-mono text-slate-800">
                           <div>{item.accountNumber}</div>
-                          <div className="text-[10px] text-slate-500">IFSC: {item.ifscCode}</div>
+                          <div className="text-xs text-slate-500">IFSC: {item.ifscCode}</div>
                         </td>
                         <td className="px-3 py-2.5 font-mono text-[11px] text-emerald-800">
                           {item.upiId}
@@ -3045,7 +3467,7 @@ export default function AdminPage() {
                   <div className="text-2xl font-black text-emerald-800">
                     ₹{selectedAdviceBatch.totalAmountReleasedInr.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </div>
-                  <span className="text-[10px] font-bold text-emerald-700 uppercase">
+                  <span className="text-xs font-bold text-emerald-700 uppercase">
                     STATUS: APPROVED & CLEARED
                   </span>
                 </div>
@@ -3055,18 +3477,18 @@ export default function AdminPage() {
               <div className="pt-4 flex items-end justify-between border-t border-slate-200 text-xs text-slate-500">
                 <div>
                   <p className="font-semibold text-slate-700">Batch Ref: {selectedAdviceBatch.batchId}</p>
-                  <p className="text-[10px]">Generated electronically on {new Date(selectedAdviceBatch.settledAt).toISOString()}</p>
-                  <p className="text-[10px] text-slate-400 mt-1">Platform Merchant: Ajay Kalal (paytm.s2hlgrh@pty)</p>
+                  <p className="text-xs">Generated electronically on {new Date(selectedAdviceBatch.settledAt).toISOString()}</p>
+                  <p className="text-xs text-slate-400 mt-1">Platform Merchant: Ajay Kalal (paytm.s2hlgrh@pty)</p>
                 </div>
                 <div className="text-right">
                   <div className="border border-emerald-600 bg-emerald-50 text-emerald-900 rounded-lg px-4 py-2 inline-block text-center font-bold">
-                    <span className="text-[10px] uppercase block tracking-wider text-emerald-700">
+                    <span className="text-xs uppercase block tracking-wider text-emerald-700">
                       FoodLo Platform Operations
                     </span>
                     <span className="text-xs font-black text-slate-900 block mt-0.5">
                       Ajay Kalal
                     </span>
-                    <span className="text-[9px] text-emerald-800 block">
+                    <span className="text-xs text-emerald-800 block">
                       Chief Administrator & Treasury
                     </span>
                   </div>
@@ -3117,7 +3539,7 @@ export default function AdminPage() {
               onChange={(e) => setRejectionReason(e.target.value)}
               placeholder="e.g. FSSAI registration certificate is expired, or GSTIN name does not match cafe legal title."
               rows={3}
-              className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs font-medium focus:ring-2 focus:ring-rose-500 outline-none mb-4"
+              className="w-full px-3 py-2 border border-slate-300 rounded-xl text-base sm:text-xs font-medium focus:ring-2 focus:ring-rose-500 outline-none mb-4"
             />
 
             <div className="flex items-center gap-2">
@@ -3169,7 +3591,7 @@ export default function AdminPage() {
                       #{selectedOrder.order_number}
                     </span>
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                      className={`text-xs font-bold px-2 py-0.5 rounded-full uppercase ${
                         selectedOrder.status === 'delivered'
                           ? 'bg-emerald-500 text-slate-950 font-black'
                           : selectedOrder.status === 'out_for_delivery'
@@ -3184,7 +3606,7 @@ export default function AdminPage() {
                       {selectedOrder.status.replace(/_/g, ' ')}
                     </span>
                   </div>
-                  <span className="text-[10px] text-slate-400 block mt-0.5">
+                  <span className="text-xs text-slate-400 block mt-0.5">
                     Order {selectedOrderIndex + 1} of {filteredOrders.length} • {new Date(selectedOrder.created_at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
                   </span>
                 </div>
@@ -3221,7 +3643,7 @@ export default function AdminPage() {
               <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/60 pb-3">
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Customer Recipient</span>
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Customer Recipient</span>
                     <h4 className="text-base font-extrabold text-slate-900">{selectedOrder.delivery_address.recipient_name}</h4>
                     <span className="text-xs text-slate-600 font-mono font-bold">{selectedOrder.delivery_address.phone}</span>
                   </div>
@@ -3241,7 +3663,7 @@ export default function AdminPage() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Delivery Destination</span>
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Delivery Destination</span>
                     <p className="font-semibold text-slate-800 mt-0.5">
                       {selectedOrder.delivery_address.building && `${selectedOrder.delivery_address.building}, `}
                       {selectedOrder.delivery_address.street}, {selectedOrder.delivery_address.city} - {selectedOrder.delivery_address.postal_code}
@@ -3252,7 +3674,7 @@ export default function AdminPage() {
                   </div>
 
                   <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Logistics & Security</span>
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Logistics & Security</span>
                     <div className="flex flex-wrap items-center gap-2 mt-1">
                       <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-mono font-black text-xs">
                         OTP: {selectedOrder.delivery_otp || '4829'}
@@ -3270,8 +3692,23 @@ export default function AdminPage() {
 
               {/* Items Breakdown */}
               <div>
-                <h5 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Itemized Kitchen Order</h5>
-                <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                <h5 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Itemized Kitchen Order</h5>
+                <div className="md:hidden bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
+                  {selectedOrder.items.map((item, idx) => (
+                    <div key={idx} className="p-3 flex items-center justify-between gap-2 text-xs">
+                      <div className="min-w-0">
+                        <span className="font-semibold text-slate-900 block truncate">
+                          {item.quantity}x {item.name}
+                        </span>
+                        <span className="text-xs text-slate-500 font-mono">₹{item.price_inr} each</span>
+                      </div>
+                      <span className="font-extrabold text-slate-900 font-mono shrink-0">
+                        ₹{item.price_inr * item.quantity}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="hidden md:block bg-white rounded-2xl border border-slate-200 overflow-hidden">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold">
                       <tr>
@@ -3313,32 +3750,32 @@ export default function AdminPage() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                   <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wide block">Food Subtotal</span>
+                    <span className="text-xs font-bold text-slate-400 uppercase tracking-wide block">Food Subtotal</span>
                     <span className="text-sm font-black text-slate-900 font-mono mt-0.5 block">₹{selectedOrder.subtotal_inr}</span>
                   </div>
 
                   <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
-                    <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wide block">Cafe Net Share (85%)</span>
+                    <span className="text-xs font-bold text-emerald-600 uppercase tracking-wide block">Cafe Net Share (85%)</span>
                     <span className="text-sm font-black text-emerald-700 font-mono mt-0.5 block">
                       ₹{Math.round(selectedOrder.subtotal_inr * 0.85)}
                     </span>
-                    <span className="text-[9px] text-slate-400">Credited in 72h Escrow</span>
+                    <span className="text-xs text-slate-400">Credited in 72h Escrow</span>
                   </div>
 
                   <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
-                    <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wide block">Rider Wallet Credited</span>
+                    <span className="text-xs font-bold text-blue-600 uppercase tracking-wide block">Rider Wallet Credited</span>
                     <span className="text-sm font-black text-blue-700 font-mono mt-0.5 block">
                       ₹{dynamicConfig.riderPayoutPerOrderInr || 55}
                     </span>
-                    <span className="text-[9px] text-slate-400">Instant Courier Fee</span>
+                    <span className="text-xs text-slate-400">Instant Courier Fee</span>
                   </div>
 
                   <div className="bg-white p-3 rounded-xl border border-emerald-100 shadow-2xs">
-                    <span className="text-[10px] font-bold text-purple-600 uppercase tracking-wide block">FoodLo Platform Take</span>
+                    <span className="text-xs font-bold text-purple-600 uppercase tracking-wide block">FoodLo Platform Take</span>
                     <span className="text-sm font-black text-purple-700 font-mono mt-0.5 block">
                       ₹{Math.round(selectedOrder.subtotal_inr * 0.15) + (selectedOrder.platform_fee_inr || 5)}
                     </span>
-                    <span className="text-[9px] text-slate-400">15% Comm + Tech Fee</span>
+                    <span className="text-xs text-slate-400">15% Comm + Tech Fee</span>
                   </div>
                 </div>
 
@@ -3366,7 +3803,7 @@ export default function AdminPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase ${
+                    <span className={`px-2.5 py-1 rounded-full text-xs font-black uppercase ${
                       selectedOrder.status === 'delivered' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
                     }`}>
                       {selectedOrder.status === 'delivered' ? 'OTP Verified Handover ✅' : 'Handover In Progress ⏳'}
@@ -3379,13 +3816,13 @@ export default function AdminPage() {
                   <div className="grid grid-cols-2 gap-3 pt-2">
                     {selectedOrder.pickup_photo_url && (
                       <div>
-                        <span className="text-[10px] font-bold text-slate-400 block mb-1">Pickup Package Proof</span>
+                        <span className="text-xs font-bold text-slate-400 block mb-1">Pickup Package Proof</span>
                         <img src={selectedOrder.pickup_photo_url} alt="Pickup Proof" className="w-full h-24 object-cover rounded-xl border border-slate-200" />
                       </div>
                     )}
                     {selectedOrder.delivery_photo_url && (
                       <div>
-                        <span className="text-[10px] font-bold text-slate-400 block mb-1">Doorstep Drop Proof</span>
+                        <span className="text-xs font-bold text-slate-400 block mb-1">Doorstep Drop Proof</span>
                         <img src={selectedOrder.delivery_photo_url} alt="Delivery Proof" className="w-full h-24 object-cover rounded-xl border border-slate-200" />
                       </div>
                     )}
@@ -3445,7 +3882,7 @@ export default function AdminPage() {
                   value={newCouponCode}
                   onChange={(e) => setNewCouponCode(e.target.value.toUpperCase())}
                   placeholder="e.g. WEEKEND100"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-mono font-bold uppercase text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-mono font-bold uppercase text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
               </div>
 
@@ -3457,7 +3894,7 @@ export default function AdminPage() {
                   <select
                     value={newCouponType}
                     onChange={(e) => setNewCouponType(e.target.value as 'flat' | 'percentage')}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
                   >
                     <option value="flat">Flat ₹ (Rupees)</option>
                     <option value="percentage">% Percentage Off</option>
@@ -3475,7 +3912,7 @@ export default function AdminPage() {
                     required
                     value={newCouponValue}
                     onChange={(e) => setNewCouponValue(Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
               </div>
@@ -3492,7 +3929,7 @@ export default function AdminPage() {
                     required
                     value={newCouponMinOrder}
                     onChange={(e) => setNewCouponMinOrder(Number(e.target.value))}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                   />
                 </div>
 
@@ -3507,7 +3944,7 @@ export default function AdminPage() {
                     disabled={newCouponType === 'flat'}
                     value={newCouponMaxDiscount}
                     onChange={(e) => setNewCouponMaxDiscount(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none disabled:bg-slate-100"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none disabled:bg-slate-100"
                   />
                 </div>
               </div>
@@ -3519,7 +3956,7 @@ export default function AdminPage() {
                 <select
                   value={newCouponCafeId}
                   onChange={(e) => setNewCouponCafeId(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
                 >
                   <option value="all">🏢 All Network Cafes (Platform-wide)</option>
                   {cafes.map((c) => (
@@ -3539,7 +3976,7 @@ export default function AdminPage() {
                   <select
                     value={newCouponValidDays}
                     onChange={(e) => setNewCouponValidDays(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
                   >
                     <option value="All Days">Everyday (All 7 Days)</option>
                     <option value="Weekends">Weekends (Sat &amp; Sun)</option>
@@ -3558,7 +3995,7 @@ export default function AdminPage() {
                   <select
                     value={newCouponCategory}
                     onChange={(e) => setNewCouponCategory(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-bold bg-white text-slate-800 focus:outline-none cursor-pointer"
                   >
                     <option value="All">All Menu Items</option>
                     <option value="Pizza">Pizza Only</option>
@@ -3580,7 +4017,7 @@ export default function AdminPage() {
                   value={newCouponDesc}
                   onChange={(e) => setNewCouponDesc(e.target.value)}
                   placeholder="e.g. Flat ₹50 OFF on orders above ₹250"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
               </div>
 

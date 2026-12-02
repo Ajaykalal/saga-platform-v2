@@ -56,7 +56,7 @@ export default function Navbar({
           {showBack && (
             <Link
               href="/"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gray-50 flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors tap-feedback shrink-0"
+              className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-700 hover:bg-gray-100 transition-colors tap-feedback shrink-0"
               aria-label="Back to storefront"
             >
               <svg
@@ -93,6 +93,42 @@ export default function Navbar({
 
         {/* Right Status & Actions */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+          {/* Desktop Quick Nav Links (BottomNav is hidden on desktop) */}
+          {!isMerchantPortal && (
+            <nav aria-label="Primary Navigation" className="hidden md:flex items-center gap-1 mr-1">
+              <Link
+                href="/"
+                className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                  pathname === '/'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50'
+                }`}
+              >
+                Home
+              </Link>
+              <Link
+                href="/menu"
+                className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                  pathname === '/menu' || pathname.startsWith('/cafe/')
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50'
+                }`}
+              >
+                Menu
+              </Link>
+              <Link
+                href="/orders"
+                className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                  pathname.startsWith('/orders')
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-600 hover:text-emerald-700 hover:bg-emerald-50'
+                }`}
+              >
+                Orders
+              </Link>
+            </nav>
+          )}
+
           {/* Active Delivery Address Pill (Customer views only — hidden on Merchant POS) */}
           {!isMerchantPortal && (
             <button

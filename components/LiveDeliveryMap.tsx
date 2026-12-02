@@ -275,7 +275,7 @@ export default function LiveDeliveryMap({
 
         <div className="text-right">
           <span className="text-emerald-700 font-black text-sm block">1.2 km</span>
-          <span className="text-[10px] text-slate-400">~8 min arrival</span>
+          <span className="text-xs text-slate-400">~8 min arrival</span>
         </div>
       </div>
     </div>

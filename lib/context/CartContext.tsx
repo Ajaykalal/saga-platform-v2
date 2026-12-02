@@ -37,9 +37,15 @@ export interface CartItem {
   category: string
 }
 
+interface PendingCartEntry {
+  item: MenuItem
+  quantity: number
+}
+
 interface CartContextType {
   items: CartItem[]
   addItem: (item: MenuItem, cafe: { id: string; name: string; slug: string }) => void
+  addMultipleItems: (entries: PendingCartEntry[], cafe: { id: string; name: string; slug: string }) => boolean
   removeItem: (itemId: string) => void
   updateQuantity: (itemId: string, delta: number) => void
   clearCart: () => void
@@ -105,7 +111,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   // Multi-cafe switch conflict modal state
   const [conflictModalData, setConflictModalData] = useState<{
-    pendingItem: MenuItem
+    pendingItems: PendingCartEntry[]
     pendingCafe: { id: string; name: string; slug: string }
     currentCafeName: string
   } | null>(null)
@@ -203,21 +209,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     if (subtotal < appliedCoupon.minOrderAmount) {
       return 0
     }
-    // Category check (if coupon specifies a category, e.g. Pizza, Burger)
+    // Category check & eligible subset calculation
+    let eligibleSubtotal = subtotal
     if (appliedCoupon.applicableCategory && appliedCoupon.applicableCategory !== 'All') {
       const targetCategory = appliedCoupon.applicableCategory.toLowerCase()
-      const hasCategory = items.some(
+      const matchingItems = items.filter(
         (i) => i.category && i.category.toLowerCase().includes(targetCategory)
       )
-      if (!hasCategory) return 0
+      if (matchingItems.length === 0) return 0
+      eligibleSubtotal = matchingItems.reduce((sum, i) => sum + i.price * i.quantity, 0)
     }
     if (appliedCoupon.discountType === 'flat') {
-      return Math.min(appliedCoupon.discountValue, subtotal)
+      return Math.min(appliedCoupon.discountValue, eligibleSubtotal)
     }
-    // Percentage discount
-    const pct = Math.round((subtotal * appliedCoupon.discountValue) / 100)
+    // Percentage discount on eligible items
+    const pct = Math.round((eligibleSubtotal * appliedCoupon.discountValue) / 100)
     const capped = appliedCoupon.maxDiscountAmount ? Math.min(pct, appliedCoupon.maxDiscountAmount) : pct
-    return Math.min(capped, subtotal)
+    return Math.min(capped, eligibleSubtotal)
   }, [appliedCoupon, subtotal, items])
 
   const grandTotal = useMemo(() => {
@@ -235,63 +243,78 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return Math.max(0, minOrderValue - subtotal)
   }, [subtotal, minOrderValue])
 
-  const addItem = (item: MenuItem, cafe: { id: string; name: string; slug: string }) => {
-    // If cart contains items from a different cafe, trigger customer-friendly conflict modal
-    if (items.length > 0 && items[0].cafeId !== cafe.id) {
-      setConflictModalData({
-        pendingItem: item,
-        pendingCafe: cafe,
-        currentCafeName: items[0].cafeName,
-      })
-      return
-    }
-
-    setItems((prev) => {
-      const existingIndex = prev.findIndex((i) => i.id === item.id)
+  const mergeEntriesIntoCart = (
+    prev: CartItem[],
+    entries: PendingCartEntry[],
+    cafe: { id: string; name: string; slug: string }
+  ): CartItem[] => {
+    const next = [...prev]
+    for (const { item, quantity } of entries) {
+      if (quantity <= 0) continue
+      const existingIndex = next.findIndex((i) => i.id === item.id)
       if (existingIndex > -1) {
-        const next = [...prev]
         next[existingIndex] = {
           ...next[existingIndex],
-          quantity: next[existingIndex].quantity + 1,
+          quantity: next[existingIndex].quantity + quantity,
         }
-        return next
-      }
-
-      return [
-        ...prev,
-        {
+      } else {
+        next.push({
           id: item.id,
           cafeId: cafe.id,
           cafeName: cafe.name,
           cafeSlug: cafe.slug,
           name: item.name,
           price: Number(item.price_inr),
-          quantity: 1,
+          quantity,
           imageUrl: item.image_url,
           isVeg: item.is_veg,
           category: item.category,
-        },
-      ]
-    })
+        })
+      }
+    }
+    return next
+  }
+
+  const addItem = (item: MenuItem, cafe: { id: string; name: string; slug: string }) => {
+    // If cart contains items from a different cafe, trigger customer-friendly conflict modal
+    if (items.length > 0 && items[0].cafeId !== cafe.id) {
+      setConflictModalData({
+        pendingItems: [{ item, quantity: 1 }],
+        pendingCafe: cafe,
+        currentCafeName: items[0].cafeName,
+      })
+      return
+    }
+
+    setItems((prev) => mergeEntriesIntoCart(prev, [{ item, quantity: 1 }], cafe))
+  }
+
+  const addMultipleItems = (
+    entries: PendingCartEntry[],
+    cafe: { id: string; name: string; slug: string }
+  ): boolean => {
+    const validEntries = entries.filter((e) => e.quantity > 0)
+    if (validEntries.length === 0) return false
+
+    if (items.length > 0 && items[0].cafeId !== cafe.id) {
+      setConflictModalData({
+        pendingItems: validEntries,
+        pendingCafe: cafe,
+        currentCafeName: items[0].cafeName,
+      })
+      return false
+    }
+
+    setItems((prev) => mergeEntriesIntoCart(prev, validEntries, cafe))
+    return true
   }
 
   const handleConfirmSwitch = () => {
     if (!conflictModalData) return
-    const { pendingItem, pendingCafe } = conflictModalData
-    setItems([
-      {
-        id: pendingItem.id,
-        cafeId: pendingCafe.id,
-        cafeName: pendingCafe.name,
-        cafeSlug: pendingCafe.slug,
-        name: pendingItem.name,
-        price: Number(pendingItem.price_inr),
-        quantity: 1,
-        imageUrl: pendingItem.image_url,
-        isVeg: pendingItem.is_veg,
-        category: pendingItem.category,
-      },
-    ])
+    const { pendingItems, pendingCafe } = conflictModalData
+    setItems(mergeEntriesIntoCart([], pendingItems, pendingCafe))
+    setAppliedCoupon(null)
+    setCouponFeedback(null)
     setConflictModalData(null)
   }
 
@@ -356,6 +379,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       value={{
         items,
         addItem,
+        addMultipleItems,
         removeItem,
         updateQuantity,
         clearCart,
@@ -436,10 +460,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               <div className="flex items-center justify-between text-slate-500">
                 <span className="flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                  New dish:
+                  {conflictModalData.pendingItems.length > 1 ? 'New order:' : 'New dish:'}
                 </span>
-                <span className="font-bold text-emerald-700 truncate max-w-[130px]">
-                  {conflictModalData.pendingItem.name}
+                <span className="font-bold text-emerald-700 truncate max-w-[160px]">
+                  {conflictModalData.pendingItems.length > 1
+                    ? `${conflictModalData.pendingItems.reduce((s, e) => s + e.quantity, 0)} items (${conflictModalData.pendingItems[0].item.name} +${conflictModalData.pendingItems.length - 1})`
+                    : conflictModalData.pendingItems[0]?.item.name}
                 </span>
               </div>
             </div>

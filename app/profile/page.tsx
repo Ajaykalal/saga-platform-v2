@@ -31,7 +31,7 @@ import {
 import { useAuth, recordSupportRequest } from '@/lib/context/AuthContext'
 import { useCart } from '@/lib/context/CartContext'
 import { getPaymentConfig } from '@/lib/config/paymentConfig'
-import { getStoredOrders, SAGA_ORDERS_EVENT } from '@/lib/services/orderService'
+import { getOrdersForUser, SAGA_ORDERS_EVENT } from '@/lib/services/orderService'
 import {
   getStoredAddresses,
   getActiveAddress,
@@ -79,6 +79,7 @@ export default function ProfilePage() {
   const [addrError, setAddrError] = useState('')
   const [addrSuccess, setAddrSuccess] = useState('')
   const [mounted, setMounted] = useState(false)
+  const addrScrollRef = React.useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setMounted(true)
@@ -102,8 +103,8 @@ export default function ProfilePage() {
   }, [isEditingAddress])
 
   // Load orders and addresses
-  const loadData = () => {
-    const storedOrders = getStoredOrders()
+  const loadData = React.useCallback(() => {
+    const storedOrders = getOrdersForUser(user)
     setOrders(storedOrders)
 
     const storedAddresses = getStoredAddresses()
@@ -111,7 +112,7 @@ export default function ProfilePage() {
 
     const active = getActiveAddress()
     setSelectedAddressId(active?.id || (storedAddresses[0]?.id ?? ''))
-  }
+  }, [user])
 
   useEffect(() => {
     loadData()
@@ -124,7 +125,7 @@ export default function ProfilePage() {
       window.removeEventListener(SAGA_ADDRESS_EVENT, loadData)
       window.removeEventListener('storage', loadData)
     }
-  }, [])
+  }, [loadData])
 
   // Handle Log In / Register Submit
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -162,20 +163,25 @@ export default function ProfilePage() {
     setAddrError('')
     setAddrSuccess('')
 
+    const showValidationError = (msg: string) => {
+      setAddrError(msg)
+      addrScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+
     if (!addrRecipient.trim()) {
-      setAddrError('Please enter recipient name')
+      showValidationError('Please enter recipient name')
       return
     }
     if (!addrPhone.trim() || addrPhone.replace(/\D/g, '').length < 10) {
-      setAddrError('Please enter a valid 10-digit mobile number')
+      showValidationError('Please enter a valid 10-digit mobile number')
       return
     }
     if (!addrFlat.trim()) {
-      setAddrError('Please enter flat/house number')
+      showValidationError('Please enter flat/house number')
       return
     }
     if (!addrStreet.trim()) {
-      setAddrError('Please enter street or area in Sagwara')
+      showValidationError('Please enter street or area in Sagwara')
       return
     }
 
@@ -242,6 +248,7 @@ export default function ProfilePage() {
   }
 
   const handleDeleteAddress = (id: string) => {
+    if (addresses.length <= 1) return
     if (confirm('Are you sure you want to delete this address?')) {
       deleteUserAddress(id)
       loadData()
@@ -249,18 +256,26 @@ export default function ProfilePage() {
   }
 
   const handleSelectActiveAddress = (id: string) => {
+    const target = addresses.find((a) => a.id === id)
+    if (target) {
+      saveUserAddress({
+        ...target,
+        is_default: true,
+      })
+    }
     setActiveAddress(id)
     setSelectedAddressId(id)
+    loadData()
   }
 
   const paymentConfig = getPaymentConfig()
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] pb-52 sm:pb-44">
+    <div className="min-h-screen bg-[#F9FAFB] pb-48 md:pb-16">
       {/* Top Navbar */}
       <Navbar />
 
-      <main className="max-w-2xl mx-auto px-4 pt-6 space-y-6">
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         {/* ========================================================= */}
         {/* CASE 1: USER IS NOT LOGGED IN (CUSTOMER SIGN UP / LOGIN) */}
         {/* ========================================================= */}
@@ -293,11 +308,11 @@ export default function ProfilePage() {
               </div>
             )}
 
-            <form onSubmit={handleAuthSubmit} className="space-y-4">
+            <form onSubmit={handleAuthSubmit} noValidate className="space-y-4">
               {/* Full Name (Sign Up only) */}
               {isRegisterMode && (
                 <div className="space-y-1.5">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                  <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
                     Full Name
                   </label>
                   <div className="relative">
@@ -308,7 +323,6 @@ export default function ProfilePage() {
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="e.g. Rahul Sharma"
                       className="w-full h-12 pl-10 pr-4 bg-gray-50 border border-gray-200 rounded-2xl text-base sm:text-sm font-medium focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
-                      required
                     />
                   </div>
                 </div>
@@ -316,7 +330,7 @@ export default function ProfilePage() {
 
               {/* Mobile Number */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
                   Mobile Number
                 </label>
                 <div className="relative">
@@ -326,12 +340,12 @@ export default function ProfilePage() {
                   </div>
                   <input
                     type="tel"
+                    inputMode="numeric"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder="98765 43210"
                     maxLength={10}
                     className="w-full h-12 pl-18 pr-4 bg-gray-50 border border-gray-200 rounded-2xl text-base sm:text-sm font-bold tracking-wider focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
-                    required
                   />
                 </div>
               </div>
@@ -339,7 +353,7 @@ export default function ProfilePage() {
               {/* 4-Digit Password / PIN */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-gray-500">
+                  <label className="text-xs font-bold uppercase tracking-wider text-gray-600">
                     4-Digit Secret PIN
                   </label>
                   {!isRegisterMode && (
@@ -353,9 +367,9 @@ export default function ProfilePage() {
                         const cleanNum = phoneNumber.replace(/\D/g, '')
                         if (cleanNum) recordSupportRequest(cleanNum, 'forgot_pin')
                       }}
-                      className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+                      className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
                     >
-                      <MessageCircle className="w-3 h-3 text-emerald-500" />
+                      <MessageCircle className="w-3.5 h-3.5 text-emerald-500" />
                       Forgot PIN?
                     </a>
                   )}
@@ -365,17 +379,18 @@ export default function ProfilePage() {
                   <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
                     type={showPin ? 'text' : 'password'}
+                    inputMode="numeric"
                     value={pin}
                     onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="••••"
                     maxLength={4}
                     className="w-full h-12 pl-10 pr-12 bg-gray-50 border border-gray-200 rounded-2xl text-center text-lg font-black tracking-widest focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-mono"
-                    required
                   />
                   <button
                     type="button"
                     onClick={() => setShowPin(!showPin)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"
+                    aria-label={showPin ? 'Hide PIN' : 'Show PIN'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700 p-2 min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer"
                   >
                     {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -455,7 +470,8 @@ export default function ProfilePage() {
               {/* Logout Button */}
               <button
                 onClick={logout}
-                className="p-2 sm:px-3 sm:py-2 rounded-xl bg-gray-50 hover:bg-rose-50 text-gray-600 hover:text-rose-600 border border-gray-200 hover:border-rose-200 text-xs font-bold flex items-center gap-1.5 transition-all tap-feedback cursor-pointer shrink-0"
+                aria-label="Log Out"
+                className="min-w-[44px] min-h-[44px] px-3 py-2 rounded-xl bg-gray-50 hover:bg-rose-50 text-gray-600 hover:text-rose-600 border border-gray-200 hover:border-rose-200 text-xs font-bold flex items-center justify-center gap-1.5 transition-all tap-feedback cursor-pointer shrink-0"
                 title="Log Out"
               >
                 <LogOut className="w-4 h-4" />
@@ -464,10 +480,10 @@ export default function ProfilePage() {
             </div>
 
             {/* Profile Navigation Tabs */}
-            <div className="flex items-center gap-1.5 p-1.5 bg-gray-100 rounded-2xl overflow-x-auto hide-scrollbar">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 bg-gray-100 rounded-2xl">
               <button
                 onClick={() => setActiveTab('orders')}
-                className={`flex-1 min-w-fit min-h-[40px] py-2 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === 'orders'
                     ? 'bg-white text-emerald-800 shadow-xs'
                     : 'text-gray-600 hover:text-gray-900'
@@ -479,7 +495,7 @@ export default function ProfilePage() {
 
               <button
                 onClick={() => setActiveTab('payments')}
-                className={`flex-1 min-w-fit min-h-[40px] py-2 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === 'payments'
                     ? 'bg-white text-emerald-800 shadow-xs'
                     : 'text-gray-600 hover:text-gray-900'
@@ -491,7 +507,7 @@ export default function ProfilePage() {
 
               <button
                 onClick={() => setActiveTab('addresses')}
-                className={`flex-1 min-w-fit min-h-[40px] py-2 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === 'addresses'
                     ? 'bg-white text-emerald-800 shadow-xs'
                     : 'text-gray-600 hover:text-gray-900'
@@ -503,7 +519,7 @@ export default function ProfilePage() {
 
               <button
                 onClick={() => setActiveTab('support')}
-                className={`flex-1 min-w-fit min-h-[40px] py-2 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                className={`min-h-[42px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all cursor-pointer ${
                   activeTab === 'support'
                     ? 'bg-white text-emerald-800 shadow-xs'
                     : 'text-gray-600 hover:text-gray-900'
@@ -551,7 +567,7 @@ export default function ProfilePage() {
                               #{order.order_number}
                             </span>
                             <span
-                              className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${
+                              className={`text-xs font-black uppercase px-2 py-0.5 rounded-full ${
                                 order.status === 'delivered'
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : order.status === 'cancelled'
@@ -636,7 +652,7 @@ export default function ProfilePage() {
                           <span className="text-xs font-black text-gray-900 block">
                             ₹{order.total_amount_inr}
                           </span>
-                          <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full inline-block mt-0.5">
+                          <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full inline-block mt-0.5">
                             {order.payment_status === 'paid' ? 'PAID' : 'PENDING'}
                           </span>
                         </div>
@@ -683,6 +699,7 @@ export default function ProfilePage() {
                     />
                     <form
                       onSubmit={handleSaveAddress}
+                      noValidate
                       className="relative z-10 w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[88dvh] sm:max-h-[90vh] flex flex-col overflow-hidden animate-slideUp sm:animate-scaleIn"
                     >
                       <div className="sm:hidden flex justify-center pt-2.5 pb-1 shrink-0">
@@ -705,7 +722,7 @@ export default function ProfilePage() {
                         </button>
                       </div>
 
-                      <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto space-y-4">
+                      <div ref={addrScrollRef} className="p-5 flex-1 min-h-0 overflow-y-auto space-y-4">
                         {addrError && (
                           <p className="text-xs text-rose-700 bg-rose-50 p-3 rounded-xl border border-rose-200 font-medium">
                             {addrError}
@@ -833,25 +850,26 @@ export default function ProfilePage() {
                           />
                           <span>Set as Default Delivery Address</span>
                         </label>
+                      </div>
 
-                        <div className="pt-2 flex gap-2.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsEditingAddress(false)
-                              setEditingAddressId(null)
-                            }}
-                            className="w-1/3 h-11 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm rounded-xl transition-colors cursor-pointer"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="submit"
-                            className="w-2/3 h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
-                          >
-                            Save Address
-                          </button>
-                        </div>
+                      {/* Sticky Pinned Footer Actions */}
+                      <div className="px-5 py-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] border-t border-gray-100 bg-white flex gap-2.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsEditingAddress(false)
+                            setEditingAddressId(null)
+                          }}
+                          className="w-1/3 h-11 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-sm rounded-xl transition-colors cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="w-2/3 h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow-xs transition-colors cursor-pointer"
+                        >
+                          Save Address
+                        </button>
                       </div>
                     </form>
                   </div>,
@@ -901,9 +919,10 @@ export default function ProfilePage() {
                             </button>
                             <button
                               onClick={() => handleDeleteAddress(addr.id)}
-                              className="w-10 h-10 text-gray-400 hover:text-rose-600 rounded-xl hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
-                              title="Delete Address"
-                              aria-label={`Delete ${addr.label} address`}
+                              disabled={addresses.length <= 1}
+                              className="w-10 h-10 text-gray-400 hover:text-rose-600 disabled:opacity-35 disabled:cursor-not-allowed disabled:hover:text-gray-400 rounded-xl hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
+                              title={addresses.length <= 1 ? 'At least one saved address is required' : 'Delete Address'}
+                              aria-label={addresses.length <= 1 ? 'Cannot delete the only saved address' : `Delete ${addr.label} address`}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -922,7 +941,7 @@ export default function ProfilePage() {
                           {addr.landmark && (
                             <p className="text-gray-500">Landmark: {addr.landmark}</p>
                           )}
-                          <p className="text-[11px] text-emerald-700 font-medium">
+                          <p className="text-xs text-emerald-700 font-medium">
                             {addr.city} • PIN {addr.postal_code}
                           </p>
                         </div>
@@ -932,10 +951,10 @@ export default function ProfilePage() {
                           <div className="mt-3 pt-2.5 border-t border-gray-100 flex justify-end">
                             <button
                               onClick={() => handleSelectActiveAddress(addr.id)}
-                              className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 cursor-pointer"
+                              className="min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold text-emerald-700 hover:bg-emerald-50 flex items-center gap-1 cursor-pointer transition-colors"
                             >
                               <span>Use for Deliveries</span>
-                              <ChevronRight className="w-3 h-3" />
+                              <ChevronRight className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         )}
@@ -1003,7 +1022,7 @@ export default function ProfilePage() {
                       <h4 className="text-xs font-bold text-gray-900 group-hover:text-emerald-700">
                         Cafe Owner POS
                       </h4>
-                      <p className="text-[10px] text-gray-400">Kitchen &amp; Order Dashboard</p>
+                      <p className="text-xs text-gray-400">Kitchen &amp; Order Dashboard</p>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-emerald-600" />
@@ -1022,7 +1041,7 @@ export default function ProfilePage() {
                       <h4 className="text-xs font-bold text-gray-900 group-hover:text-blue-700">
                         Student Rider App
                       </h4>
-                      <p className="text-[10px] text-gray-400">Delivery &amp; Courier Jobs</p>
+                      <p className="text-xs text-gray-400">Delivery &amp; Courier Jobs</p>
                     </div>
                   </div>
                   <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-blue-600" />

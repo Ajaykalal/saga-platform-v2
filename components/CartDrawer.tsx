@@ -29,8 +29,8 @@ import { useCart } from '@/lib/context/CartContext'
 import { useAuth } from '@/lib/context/AuthContext'
 import { createNewOrder } from '@/lib/services/orderService'
 import { SAGA_PAYMENT_CONFIG, createUpiPaymentIntent } from '@/lib/config/paymentConfig'
-import { getStoredCoupons, recordCouponUsage } from '@/lib/services/promoService'
-import { getCafeById, getStoredMenuItems } from '@/lib/services/cafeService'
+import { getStoredCoupons, recordCouponUsage, SAGA_PROMO_EVENT } from '@/lib/services/promoService'
+import { getCafeById, getStoredMenuItems, FOODLO_CAFE_EVENT, FOODLO_MENU_EVENT } from '@/lib/services/cafeService'
 import type { Order } from '@/lib/supabase/types'
 import AddressModal from '@/components/AddressModal'
 
@@ -87,18 +87,34 @@ export default function CartDrawer() {
     }
   }, [isCartOpen, isAddressModalOpen, closeCart])
 
+  const [liveTick, setLiveTick] = useState(0)
+
+  React.useEffect(() => {
+    const bump = () => setLiveTick((t) => t + 1)
+    window.addEventListener(FOODLO_CAFE_EVENT, bump)
+    window.addEventListener(FOODLO_MENU_EVENT, bump)
+    window.addEventListener(SAGA_PROMO_EVENT, bump)
+    window.addEventListener('storage', bump)
+    return () => {
+      window.removeEventListener(FOODLO_CAFE_EVENT, bump)
+      window.removeEventListener(FOODLO_MENU_EVENT, bump)
+      window.removeEventListener(SAGA_PROMO_EVENT, bump)
+      window.removeEventListener('storage', bump)
+    }
+  }, [])
+
   // Live cafe open/closed status check
   const liveCafe = React.useMemo(() => {
     if (!activeCafe || typeof window === 'undefined') return null
     return getCafeById(activeCafe.id)
-  }, [activeCafe])
+  }, [activeCafe, liveTick])
   const isStoreClosed = liveCafe ? !liveCafe.is_open : false
 
   // Live items out-of-stock check
   const storedMenuItems = React.useMemo(() => {
     if (typeof window === 'undefined') return []
     return getStoredMenuItems()
-  }, [])
+  }, [liveTick])
 
   const outOfStockCartItems = React.useMemo(() => {
     return items.filter((cartItem) => {
@@ -112,7 +128,7 @@ export default function CartDrawer() {
     if (typeof window === 'undefined') return []
     const all = getStoredCoupons()
     return all.filter((c) => c.isActive && (!c.cafeId || c.cafeId === activeCafe?.id))
-  }, [activeCafe?.id])
+  }, [activeCafe?.id, liveTick])
 
   if (!isCartOpen) return null
 
@@ -137,9 +153,10 @@ export default function CartDrawer() {
     setIsPlacingOrder(true)
 
     try {
-      // Create persistent Order in SAGA system directly with UPI / COD and user's selected address
+      // Create persistent Order in FoodLo system directly with UPI / COD and user's selected address
       const newOrder = createNewOrder({
         cafe_id: activeCafe.id,
+        customer_id: user?.id,
         items: items.map((i) => ({
           menu_item_id: i.id,
           name: i.name,
@@ -210,7 +227,7 @@ export default function CartDrawer() {
       className="fixed inset-0 z-[60] flex justify-end"
       role="dialog"
       aria-modal="true"
-      aria-label="Your Cart"
+      aria-label={createdOrder ? 'Order Confirmed' : 'Your Cart'}
     >
       {/* Backdrop */}
       <div
@@ -219,15 +236,17 @@ export default function CartDrawer() {
       />
 
       {/* Drawer Panel */}
-      <div className="relative w-full max-w-lg bg-white h-full shadow-2xl flex flex-col z-10 overflow-hidden animate-slideLeft">
+      <div className="relative w-full sm:max-w-lg bg-white h-full shadow-2xl flex flex-col z-10 overflow-hidden animate-slideLeft">
         {/* Top Header */}
         <div className="px-5 sm:px-6 py-3.5 sm:py-4 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-20 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <ShoppingBag className="w-4 h-4" />
+              {createdOrder ? <CheckCircle2 className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
             </div>
             <div className="min-w-0">
-              <h2 className="text-lg font-bold text-gray-900 leading-tight">Your Cart</h2>
+              <h2 className="text-lg font-bold text-gray-900 leading-tight">
+                {createdOrder ? 'Order Confirmed' : 'Your Cart'}
+              </h2>
               {activeCafe && (
                 <p className="text-xs text-gray-500 flex items-center gap-1 truncate">
                   <Store className="w-3 h-3 text-emerald-600 shrink-0" />
@@ -284,7 +303,7 @@ export default function CartDrawer() {
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                 <span>Fresh Cooking in Progress • Cannot be cancelled</span>
               </span>
-              <span className="font-mono font-bold text-[10px] text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
+              <span className="font-mono font-bold text-xs text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
                 {createdOrder.payment_method === 'cod' ? 'PAY ON DELIVERY' : 'PAID VIA UPI'}
               </span>
             </div>
@@ -335,7 +354,7 @@ export default function CartDrawer() {
                     <MapPin className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">
+                    <span className="text-xs uppercase font-bold text-slate-500 tracking-wider block">
                       Delivery Address
                     </span>
                     <span className="text-xs font-black text-slate-900 flex items-center gap-1.5">
@@ -403,7 +422,7 @@ export default function CartDrawer() {
                 <div className="flex-1">
                   <div className="flex justify-between items-center">
                     <span className="font-extrabold text-amber-950">Minimum Order Value: ₹200</span>
-                    <span className="text-[10px] font-bold bg-amber-200/70 text-amber-900 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-bold bg-amber-200/70 text-amber-900 px-2 py-0.5 rounded-full">
                       Add ₹{amountNeededForMinimum.toFixed(0)} more
                     </span>
                   </div>
@@ -545,7 +564,7 @@ export default function CartDrawer() {
                     </div>
                     <div>
                       <span
-                        className={`text-[10px] font-bold uppercase tracking-wider block ${
+                        className={`text-xs font-bold uppercase tracking-wider block ${
                           discountAmount > 0 ? 'text-emerald-800' : 'text-amber-800'
                         }`}
                       >
@@ -586,7 +605,7 @@ export default function CartDrawer() {
                   {appliedCoupon.description}
                 </p>
                 {discountAmount === 0 && subtotal < appliedCoupon.minOrderAmount && (
-                  <div className="text-[10px] bg-amber-100 text-amber-900 font-semibold px-2 py-1 rounded-lg flex items-center gap-1">
+                  <div className="text-xs bg-amber-100 text-amber-900 font-semibold px-2 py-1 rounded-lg flex items-center gap-1">
                     <span>⚠️ Minimum order ₹{appliedCoupon.minOrderAmount} required for this coupon to apply.</span>
                   </div>
                 )}
@@ -729,7 +748,7 @@ export default function CartDrawer() {
                 <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 block">
+                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 block">
                         Direct Merchant UPI
                       </span>
                       <span className="text-xs font-black text-slate-900">
@@ -844,17 +863,21 @@ export default function CartDrawer() {
               <div className="flex justify-between items-center text-xs text-gray-600">
                 <span>Delivery Fee ({deliveryInfo.distanceKm} km)</span>
                 <span>
-                  {deliveryFee === 0 ? (
+                  {!isDeliverable ? (
+                    <span className="text-rose-600 font-bold">Unavailable</span>
+                  ) : deliveryFee === 0 ? (
                     <span className="text-emerald-600 font-semibold">FREE</span>
                   ) : (
                     `₹${deliveryFee.toFixed(2)}`
                   )}
                 </span>
               </div>
-              <div className="text-[11px] text-emerald-800 bg-emerald-50 px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2">
+              <div className={`text-xs px-2.5 py-1.5 rounded-lg flex items-center justify-between gap-2 ${
+                isDeliverable ? 'text-emerald-800 bg-emerald-50' : 'text-rose-800 bg-rose-50'
+              }`}>
                 <span>{deliveryInfo.breakdown}</span>
                 <span className="font-bold shrink-0">
-                  {deliveryInfo.distanceKm <= 5 ? 'Flat ₹25' : `+₹${deliveryInfo.extraFee}`}
+                  {!isDeliverable ? 'Out of Range' : deliveryInfo.distanceKm <= 5 ? 'Flat ₹25' : `+₹${deliveryInfo.extraFee}`}
                 </span>
               </div>
               <div className="flex justify-between items-center text-xs text-gray-600">
