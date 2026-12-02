@@ -19,14 +19,18 @@ export function getStoredCafes(): Cafe[] {
     if (raw) {
       const parsed = JSON.parse(raw) as Cafe[]
       if (Array.isArray(parsed) && parsed.length > 0) {
-        const existingIds = new Set(parsed.map((c) => c.id))
+        const sanitized = parsed.map((c) => {
+          const seed = SEED_CAFES.find((sc) => sc.id === c.id)
+          return seed ? { ...c, banner_url: seed.banner_url } : c
+        })
+        const existingIds = new Set(sanitized.map((c) => c.id))
         const missing = SEED_CAFES.filter((c) => !existingIds.has(c.id))
         if (missing.length > 0) {
-          const merged = [...parsed, ...missing]
+          const merged = [...sanitized, ...missing]
           localStorage.setItem(FOODLO_CAFES_STORAGE_KEY, JSON.stringify(merged))
           return merged
         }
-        return parsed
+        return sanitized
       }
     }
   } catch (err) {
@@ -150,14 +154,18 @@ export function getStoredMenuItems(cafeId?: string): MenuItem[] {
       if (raw) {
         const parsed = JSON.parse(raw) as MenuItem[]
         if (Array.isArray(parsed) && parsed.length > 0) {
-          const existingIds = new Set(parsed.map((m) => m.id))
+          const sanitized = parsed.map((m) => {
+            const seed = SEED_MENU_ITEMS.find((sm) => sm.id === m.id)
+            return seed ? { ...m, image_url: seed.image_url } : m
+          })
+          const existingIds = new Set(sanitized.map((m) => m.id))
           const missing = SEED_MENU_ITEMS.filter((m) => !existingIds.has(m.id))
           if (missing.length > 0) {
-            const merged = [...parsed, ...missing]
+            const merged = [...sanitized, ...missing]
             localStorage.setItem(FOODLO_MENU_STORAGE_KEY, JSON.stringify(merged))
             items = merged
           } else {
-            items = parsed
+            items = sanitized
           }
         }
       }
