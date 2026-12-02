@@ -12,6 +12,7 @@ import {
 import {
   SEED_ORDERS,
   SEED_CAFES,
+  SEED_MENU_ITEMS,
   SEED_WALLETS,
   SEED_WALLET_TRANSACTIONS,
 } from '@/lib/data/mockData'
@@ -127,7 +128,11 @@ export async function initSupabaseRealtimeSync(): Promise<void> {
     try {
       const { data: remoteCafes } = await supabase.from('cafes').select('*')
       if (remoteCafes && remoteCafes.length > 0) {
-        localStorage.setItem(FOODLO_CAFES_STORAGE_KEY, JSON.stringify(remoteCafes))
+        const sanitizedCafes = (remoteCafes as Cafe[]).map((rc) => {
+          const seed = SEED_CAFES.find((sc) => sc.id === rc.id)
+          return seed ? { ...rc, banner_url: seed.banner_url } : rc
+        })
+        localStorage.setItem(FOODLO_CAFES_STORAGE_KEY, JSON.stringify(sanitizedCafes))
         window.dispatchEvent(new CustomEvent(FOODLO_CAFE_EVENT))
       }
     } catch {
@@ -137,7 +142,11 @@ export async function initSupabaseRealtimeSync(): Promise<void> {
     try {
       const { data: remoteMenu } = await supabase.from('menu_items').select('*')
       if (remoteMenu && remoteMenu.length > 0) {
-        localStorage.setItem(FOODLO_MENU_STORAGE_KEY, JSON.stringify(remoteMenu))
+        const sanitizedMenu = (remoteMenu as MenuItem[]).map((rm) => {
+          const seed = SEED_MENU_ITEMS.find((sm) => sm.id === rm.id)
+          return seed ? { ...rm, image_url: seed.image_url } : rm
+        })
+        localStorage.setItem(FOODLO_MENU_STORAGE_KEY, JSON.stringify(sanitizedMenu))
         window.dispatchEvent(new CustomEvent(FOODLO_MENU_EVENT))
       }
     } catch {

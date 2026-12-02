@@ -39,7 +39,7 @@ export const SEED_CAFES: Cafe[] = [
     city: 'Sagwara',
     latitude: 23.6821,
     longitude: 74.0215,
-    banner_url: 'https://images.unsplash.com/photo-1612927601601-6638404737ce?w=1200',
+    banner_url: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?w=1200',
     logo_url: 'https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=200',
     rating: 4.7,
     rating_count: 194,

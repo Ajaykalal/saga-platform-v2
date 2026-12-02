@@ -608,7 +608,7 @@ export default function Home() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search dishes or cafes..."
+                placeholder="Search dishes..."
                 className="w-full h-12 pl-10 pr-14 bg-white border border-gray-200/90 rounded-2xl text-base sm:text-sm font-medium text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 shadow-xs transition-all"
               />
               {searchQuery && (

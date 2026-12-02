@@ -104,7 +104,13 @@ function sanitizeConfig(raw: Partial<DynamicPlatformConfig>): DynamicPlatformCon
   }
 
   const rawBanners = Array.isArray(raw.heroBanners) && raw.heroBanners.length > 0
-    ? raw.heroBanners
+    ? raw.heroBanners.map((b) => {
+        const seedBanner = DEFAULT_HERO_BANNERS.find((d) => d.id === b.id)
+        if (seedBanner && b.subtitle?.startsWith('Direct express delivery from Sagwara')) {
+          return { ...seedBanner, enabled: b.enabled }
+        }
+        return b
+      })
     : DEFAULT_HERO_BANNERS
 
   return {

@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import type { UserRole } from '@/lib/supabase/types'
 import { createBrowserClient } from '@/lib/supabase/client'
+import { migrateGuestAddressesToUser } from '@/lib/services/addressService'
 
 export interface DemoUser {
   id: string
@@ -316,6 +317,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
 
+    migrateGuestAddressesToUser(newUser.id)
     setUser(newUser)
     if (!options?.skipRedirect) {
       redirectForRole('customer')
@@ -367,6 +369,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    migrateGuestAddressesToUser(found.id)
     setUser(found)
     if (!options?.skipRedirect) {
       redirectForRole(found.role)

@@ -146,6 +146,37 @@ function getScopedActiveKey(ownerId: string): string {
   return `${ACTIVE_ADDRESS_KEY}_${ownerId}`
 }
 
+export function migrateGuestAddressesToUser(targetUserId: string): void {
+  if (typeof window === 'undefined' || !targetUserId) return
+  try {
+    const guestKey = getScopedAddressesKey('guest')
+    const guestActiveKey = getScopedActiveKey('guest')
+    const targetKey = getScopedAddressesKey(targetUserId)
+    const targetActiveKey = getScopedActiveKey(targetUserId)
+
+    const guestRaw = localStorage.getItem(guestKey)
+    if (!guestRaw) return
+    const guestAddresses = JSON.parse(guestRaw) as UserAddress[]
+    if (!Array.isArray(guestAddresses) || guestAddresses.length === 0) return
+
+    const existingTargetRaw = localStorage.getItem(targetKey)
+    const existingTarget = existingTargetRaw ? (JSON.parse(existingTargetRaw) as UserAddress[]) : []
+    const taggedGuest = guestAddresses.map((addr) => ({ ...addr, user_id: targetUserId }))
+
+    const merged = [...taggedGuest, ...existingTarget]
+    localStorage.setItem(targetKey, JSON.stringify(merged))
+
+    const guestActiveId = localStorage.getItem(guestActiveKey) || taggedGuest[0].id
+    localStorage.setItem(targetActiveKey, guestActiveId)
+
+    localStorage.removeItem(guestKey)
+    localStorage.removeItem(guestActiveKey)
+    window.dispatchEvent(new CustomEvent(SAGA_ADDRESS_EVENT, { detail: { activeAddress: taggedGuest[0] } }))
+  } catch {
+    // ignore
+  }
+}
+
 export function getStoredAddresses(): UserAddress[] {
   if (typeof window === 'undefined') return []
   const ownerId = getAddressOwnerId()
