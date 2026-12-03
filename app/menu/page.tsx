@@ -89,9 +89,9 @@ export default function MenuExplorerPage() {
     <div className="min-h-screen bg-[#F9FAFB] pb-48 md:pb-16 overflow-x-clip">
       <Navbar />
 
-      <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 space-y-4">
+      <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 space-y-4 overflow-x-clip">
         {/* Sticky Dish Search + Veg Only + Category & Cafe Filters FIRST */}
-        <section className="sticky top-14 sm:top-16 z-30 bg-[#F9FAFB]/95 backdrop-blur-md pt-1 pb-3 -mx-4 px-4 sm:mx-0 sm:px-0 space-y-3 border-b border-gray-200/60">
+        <section className="sticky top-14 sm:top-16 z-30 bg-[#F9FAFB]/95 backdrop-blur-md pt-1 pb-3 w-full max-w-full space-y-3 border-b border-gray-200/60">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight flex items-center gap-2">
@@ -144,13 +144,13 @@ export default function MenuExplorerPage() {
             </button>
           </div>
 
-          {/* Kitchen Select + Price Sort Row */}
-          <div className="grid grid-cols-2 gap-2 w-full min-w-0">
+          {/* Kitchen Select + Price Sort Row (1 col stacked on narrow 375px mobile, 2 cols on >=640px) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full min-w-0">
             <select
               value={selectedCafeId}
               onChange={(e) => setSelectedCafeId(e.target.value)}
               aria-label="Filter by cafe or kitchen"
-              className="w-full min-w-0 h-11 px-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 leading-none focus:outline-none focus:border-emerald-500 cursor-pointer truncate"
+              className="w-full min-w-0 h-11 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 leading-none focus:outline-none focus:border-emerald-500 cursor-pointer truncate"
             >
               <option value="all">All Kitchens ({cafes.filter((c) => c.is_open).length} Open)</option>
               {cafes.map((cafe) => (
@@ -164,7 +164,7 @@ export default function MenuExplorerPage() {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'recommended' | 'price_asc' | 'price_desc')}
               aria-label="Sort dishes"
-              className="w-full min-w-0 h-11 px-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 leading-none focus:outline-none focus:border-emerald-500 cursor-pointer truncate"
+              className="w-full min-w-0 h-11 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 leading-none focus:outline-none focus:border-emerald-500 cursor-pointer truncate"
             >
               <option value="recommended">Sort: Recommended</option>
               <option value="price_asc">Price: Low to High</option>
@@ -173,7 +173,8 @@ export default function MenuExplorerPage() {
           </div>
 
           {/* Dish Category Chips */}
-          <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-0.5">
+          <div className="w-full max-w-full overflow-hidden">
+            <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-0.5 w-full">
             {CATEGORIES.map((cat) => {
               const isActive = selectedCategory.toLowerCase() === cat.toLowerCase()
               return (
@@ -192,6 +193,7 @@ export default function MenuExplorerPage() {
                 </button>
               )
             })}
+            </div>
           </div>
 
         </section>

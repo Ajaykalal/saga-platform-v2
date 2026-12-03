@@ -593,11 +593,11 @@ function AdminDashboard() {
     .reduce((sum, w) => sum + w.on_hold_balance_inr, 0)
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-slate-50 text-slate-900 font-sans pb-24">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-slate-50 text-slate-900 font-sans pb-24">
       {/* Top Admin Bar */}
-      <header className="sticky top-0 z-40 w-full max-w-full overflow-x-clip bg-slate-900 text-white border-b border-slate-800 shadow-sm">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-0 min-h-14 sm:h-16 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      <header className="sticky top-0 z-40 w-full max-w-full overflow-hidden bg-slate-900 text-white border-b border-slate-800 shadow-sm">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-0 min-h-14 sm:h-16 flex items-center justify-between gap-2 w-full">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-500 text-slate-900 flex items-center justify-center font-black shadow-sm shrink-0">
               <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 text-slate-950" />
             </div>
@@ -606,12 +606,12 @@ function AdminDashboard() {
                 <span className="font-extrabold text-sm sm:text-base tracking-tight text-white truncate">
                   FoodLo Admin
                 </span>
-                <span className="hidden xs:inline-flex text-xs sm:text-xs font-bold bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded-full border border-emerald-500/30 shrink-0">
+                <span className="hidden sm:inline-flex text-xs font-bold bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded-full border border-emerald-500/30 shrink-0">
                   Platform
                 </span>
               </div>
-              <p className="text-xs sm:text-xs text-slate-400 truncate max-w-[140px] sm:max-w-none">
-                Chief Operator ({user?.email || 'admin@foodlo.in'})
+              <p className="text-xs text-slate-400 truncate max-w-[140px] sm:max-w-none">
+                {user?.email || 'admin@foodlo.in'}
               </p>
             </div>
           </div>
@@ -626,15 +626,16 @@ function AdminDashboard() {
             </Link>
             <Link
               href="/login?partner=1"
-              className="text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 min-h-[40px] rounded-lg transition-colors whitespace-nowrap flex items-center"
+              className="text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 sm:px-3 py-2 min-h-[40px] rounded-lg transition-colors whitespace-nowrap flex items-center"
             >
-              Switch Account
+              <span className="hidden sm:inline">Switch Account</span>
+              <span className="sm:hidden">Account</span>
             </Link>
           </div>
         </div>
 
         {/* Navigation Tabs — Compact single-row horizontal scroll pill bar on mobile */}
-        <div className="bg-slate-950/90 border-t border-slate-800 w-full">
+        <div className="bg-slate-950/90 border-t border-slate-800 w-full max-w-full overflow-hidden">
           <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto hide-scrollbar w-full">
             <button
               type="button"
@@ -801,7 +802,7 @@ function AdminDashboard() {
             {/* Top Title & Filters */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
+                <h2 className="text-xl font-black text-slate-900 flex flex-wrap items-center gap-2">
                   <span>🏪 Sagwara Cafes &amp; Kitchen Performance</span>
                   <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                     {cafes.length} Stores Total
@@ -867,7 +868,7 @@ function AdminDashboard() {
                 <div className="text-xl font-black text-slate-900 mt-0.5">
                   {orders.length} Orders
                 </div>
-                <span className="text-[11px] text-slate-500">Across 9 Sagwara kitchens</span>
+                <span className="text-xs text-slate-500">Across 9 Sagwara kitchens</span>
               </div>
 
               <div className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-2xs">
@@ -887,7 +888,7 @@ function AdminDashboard() {
                 <div className="text-xl font-black text-amber-600 mt-0.5">
                   {orders.filter((o) => ['placed', 'confirmed', 'preparing', 'ready_for_pickup', 'out_for_delivery'].includes(o.status)).length} Pending
                 </div>
-                <span className="text-[11px] text-amber-700 font-medium">Cooking &amp; dispatch pipeline</span>
+                <span className="text-xs text-amber-700 font-medium">Cooking &amp; dispatch pipeline</span>
               </div>
 
               <div className="bg-white rounded-xl p-3.5 border border-slate-200 shadow-2xs">
@@ -895,7 +896,7 @@ function AdminDashboard() {
                 <div className="text-xl font-black text-slate-900 mt-0.5">
                   ₹{orders.filter((o) => o.status === 'delivered').reduce((sum, o) => sum + (o.subtotal_inr || 0), 0).toLocaleString('en-IN')}
                 </div>
-                <span className="text-[11px] text-slate-500">85% Cafe • 15% FoodLo</span>
+                <span className="text-xs text-slate-500">85% Cafe • 15% FoodLo</span>
               </div>
             </div>
 
@@ -928,7 +929,7 @@ function AdminDashboard() {
                           <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
                           <span className="truncate">{item.cafe.address}</span>
                         </p>
-                        <div className="flex items-center gap-2 mt-1 text-[11px]">
+                        <div className="flex items-center gap-2 mt-1 text-xs">
                           <span className="font-bold text-amber-600">
                             ★ {item.cafe.rating.toFixed(1)}
                           </span>
@@ -941,22 +942,23 @@ function AdminDashboard() {
                     </div>
 
                     {/* Operating Status Switch */}
-                    <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 mb-3.5 flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                        <span className={`w-2 h-2 rounded-full ${item.cafe.is_open ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
-                        <span>Operating Status:</span>
+                    <div className="bg-slate-50 rounded-xl p-2.5 border border-slate-100 mb-3.5 flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-slate-700 flex items-center gap-1.5 min-w-0 truncate">
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${item.cafe.is_open ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'}`} />
+                        <span className="truncate">Status:</span>
                       </span>
 
                       <button
                         onClick={() => handleToggleAdminCafeStatus(item.cafe.id, item.cafe.is_open)}
-                        className={`px-3 py-1 rounded-xl text-xs font-bold transition-all tap-feedback cursor-pointer flex items-center gap-1.5 ${
+                        className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold transition-all tap-feedback cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                           item.cafe.is_open
                             ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
                             : 'bg-rose-600 hover:bg-rose-700 text-white shadow-xs'
                         }`}
                         title={item.cafe.is_open ? 'Click to mark store OFFLINE' : 'Click to mark store ONLINE'}
                       >
-                        <span>{item.cafe.is_open ? '🟢 ONLINE (Taking Orders)' : '🔴 OFFLINE (Closed)'}</span>
+                        <span className="sm:hidden">{item.cafe.is_open ? 'ONLINE' : 'OFFLINE'}</span>
+                        <span className="hidden sm:inline">{item.cafe.is_open ? '🟢 ONLINE (Taking Orders)' : '🔴 OFFLINE (Closed)'}</span>
                       </button>
                     </div>
 
@@ -1720,7 +1722,7 @@ function AdminDashboard() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                <h2 className="text-lg font-black text-slate-900 flex flex-wrap items-center gap-2">
                   <span>Delivery Riders &amp; Fleet Monitor</span>
                   <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800">
                     {riders.length} delivery riders
@@ -1941,7 +1943,7 @@ function AdminDashboard() {
           <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
+                <h2 className="text-lg font-black text-slate-900 flex flex-wrap items-center gap-2">
                   <Sliders className="w-5 h-5 text-emerald-600" />
                   <span>Dynamic Platform Control Center</span>
                   <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
