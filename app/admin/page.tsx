@@ -593,10 +593,10 @@ function AdminDashboard() {
     .reduce((sum, w) => sum + w.on_hold_balance_inr, 0)
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-slate-50 text-slate-900 font-sans pb-24">
+    <div className="min-h-screen w-full max-w-[100vw] min-w-0 overflow-x-clip bg-slate-50 text-slate-900 font-sans pb-24">
       {/* Top Admin Bar */}
-      <header className="sticky top-0 z-40 w-full max-w-full overflow-hidden bg-slate-900 text-white border-b border-slate-800 shadow-sm">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-0 min-h-14 sm:h-16 flex items-center justify-between gap-2 w-full">
+      <header className="sticky top-0 z-40 w-full max-w-[100vw] min-w-0 overflow-hidden bg-slate-900 text-white border-b border-slate-800 shadow-sm">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-0 min-h-14 sm:h-16 flex items-center justify-between gap-2 w-full min-w-0">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-emerald-500 text-slate-900 flex items-center justify-center font-black shadow-sm shrink-0">
               <ShieldCheck className="w-5 h-5 sm:w-6 sm:h-6 text-slate-950" />
@@ -634,9 +634,9 @@ function AdminDashboard() {
           </div>
         </div>
 
-        {/* Navigation Tabs — Compact single-row horizontal scroll pill bar on mobile */}
-        <div className="bg-slate-950/90 border-t border-slate-800 w-full max-w-full overflow-hidden">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto hide-scrollbar w-full">
+        {/* Navigation Tabs — Grid-constrained single-row horizontal scroll pill bar on mobile */}
+        <div className="bg-slate-950/90 border-t border-slate-800 w-full max-w-full min-w-0 grid grid-cols-[minmax(0,1fr)] overflow-hidden">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto hide-scrollbar w-full min-w-0">
             <button
               type="button"
               onClick={() => setActiveTab('cafes')}
@@ -736,7 +736,7 @@ function AdminDashboard() {
       </header>
 
       {/* Main Container */}
-      <main className="w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6 overflow-x-clip">
+      <main className="w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6 min-w-0 overflow-x-clip">
         {/* Toast Alert */}
         {toastMessage && (
           <div className="p-4 rounded-xl bg-slate-900 text-white shadow-xl border border-emerald-500/40 flex items-center gap-3 animate-slideIn">
@@ -995,12 +995,12 @@ function AdminDashboard() {
                     </div>
 
                     {/* Payout & Bank Details Card */}
-                    <div className="text-[11px] text-slate-600 bg-slate-50/80 rounded-xl p-2.5 border border-slate-200/80 mb-3.5 flex items-center justify-between">
-                      <div className="truncate">
+                    <div className="text-xs text-slate-600 bg-slate-50/80 rounded-xl p-2.5 border border-slate-200/80 mb-3.5 flex items-center justify-between gap-2 min-w-0">
+                      <div className="min-w-0 flex-1">
                         <span className="font-bold text-slate-800 block truncate">
                           {item.bank.bankName} • {item.bank.accountNumber}
                         </span>
-                        <span className="text-slate-400">IFSC: {item.bank.ifscCode} • UPI: {item.bank.upiId}</span>
+                        <span className="text-slate-400 block truncate">IFSC: {item.bank.ifscCode} • UPI: {item.bank.upiId}</span>
                       </div>
                       <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full shrink-0">
                         Bank Verified
@@ -1965,16 +1965,16 @@ function AdminDashboard() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveDynamicConfig} className="space-y-6">
+            <form onSubmit={handleSaveDynamicConfig} className="space-y-6 w-full min-w-0">
               {/* Settings Card 1: Order Value & Delivery Engine */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0">
+                <div className="flex items-center gap-2 border-b border-slate-100 pb-3 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0">
                     <ShoppingBag className="w-4 h-4" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="text-sm font-extrabold text-slate-900">Storefront Order &amp; Delivery Engine Pricing</h3>
-                    <p className="text-[11px] text-slate-400">Controls minimum order threshold, distance tiers, and platform tech fee.</p>
+                    <p className="text-xs text-slate-500">Controls minimum order threshold, distance tiers, and platform tech fee.</p>
                   </div>
                 </div>
 
@@ -2093,14 +2093,14 @@ function AdminDashboard() {
               </div>
 
               {/* Settings Card 2: Student Courier Logistics & Cash Limits */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0">
+                <div className="flex items-center gap-2 border-b border-slate-100 pb-3 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0">
                     <Bike className="w-4 h-4" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="text-sm font-extrabold text-slate-900">Student Courier Payout &amp; COD Cash Safety</h3>
-                    <p className="text-[11px] text-slate-400">Controls student earnings per drop and doorstep cash remittance limits.</p>
+                    <p className="text-xs text-slate-500">Controls student earnings per drop and doorstep cash remittance limits.</p>
                   </div>
                 </div>
 
@@ -2146,15 +2146,15 @@ function AdminDashboard() {
               </div>
 
               {/* Settings Card 3: Dynamic Storefront Announcement Banner */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0">
+                <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold shrink-0">
                       <Sparkles className="w-4 h-4" />
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-sm font-extrabold text-slate-900">Dynamic Storefront Announcement Banner</h3>
-                      <p className="text-[11px] text-slate-400">Broadcast weather alerts, festival discounts, or operational delays to customers.</p>
+                      <p className="text-xs text-slate-500">Broadcast weather alerts, festival discounts, or operational delays to customers.</p>
                     </div>
                   </div>
 

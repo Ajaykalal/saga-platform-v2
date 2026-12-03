@@ -928,6 +928,9 @@
   .max-w-\[62\%\] {
     max-width: 62%;
   }
+  .max-w-\[100vw\] {
+    max-width: 100vw;
+  }
   .max-w-\[115px\] {
     max-width: 115px;
   }
