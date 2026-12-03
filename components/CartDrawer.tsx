@@ -454,7 +454,9 @@ export default function CartDrawer() {
                 </div>
 
                 <p className="text-xs text-slate-600 line-clamp-1">
-                  {activeAddress.flat_house_no}, {activeAddress.building_name}, {activeAddress.area_street}
+                  {[activeAddress.flat_house_no, activeAddress.building_name, activeAddress.area_street]
+                    .filter(Boolean)
+                    .join(', ')}
                 </p>
 
                 <div className="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-1.5 text-xs">

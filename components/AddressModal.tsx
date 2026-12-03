@@ -297,7 +297,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
       />
 
       {/* Mobile Bottom Sheet / Desktop Modal Dialog */}
-      <div className="relative w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col z-10 max-h-[88dvh] sm:max-h-[90vh] overflow-hidden animate-slideUp sm:animate-scaleIn">
+      <div className="relative w-full max-w-full min-w-0 sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl flex flex-col z-10 max-h-[88dvh] sm:max-h-[90vh] overflow-hidden animate-slideUp sm:animate-scaleIn">
         {/* Mobile drag indicator pill */}
         <div className="sm:hidden flex justify-center pt-2.5 pb-1 bg-white shrink-0">
           <div className="w-10 h-1 rounded-full bg-gray-300" />
@@ -336,7 +336,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
         </div>
 
         {/* Body Content */}
-        <div className="p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] overflow-y-auto space-y-4">
+        <div className="p-4 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] w-full max-w-full min-w-0 overflow-y-auto overflow-x-hidden space-y-4">
           {/* Rate Notice Alert */}
           <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-emerald-900">
             <Sparkles className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -492,7 +492,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
             </div>
           ) : (
             /* ADD / EDIT ADDRESS FORM */
-            <form onSubmit={handleSaveForm} noValidate className="space-y-4">
+            <form onSubmit={handleSaveForm} noValidate className="space-y-4 w-full max-w-full min-w-0">
               {formError && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-medium flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
@@ -501,9 +501,9 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
               )}
 
               {/* Tag / Label selector */}
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0">
                 <label className="text-xs font-bold text-gray-700">Save Address As</label>
-                <div className="grid grid-cols-2 xs:grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {(['Home', 'Work', 'Hostel', 'Other'] as const).map((tag) => (
                     <button
                       key={tag}
@@ -624,12 +624,12 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
               </div>
 
               {/* Quick Area / Locality Presets */}
-              <div className="space-y-1.5">
+              <div className="space-y-1.5 min-w-0 w-full max-w-full">
                 <div className="flex justify-between items-center gap-2">
                   <label className="text-xs font-bold text-gray-700">Verified Sagwara Zones</label>
                   <span className="text-xs text-gray-500">Tap to auto-fill zone</span>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-1.5 w-full max-w-full">
                   {SAGWARA_LOCALITIES.map((item) => {
                     const zoneKm = getPresetDistanceFromHub(item)
                     const isZoneSelected = areaStreet === item.area && verificationMethod === 'locality'
@@ -649,7 +649,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                           setFormError('')
                           if (item.landmark && !landmark) setLandmark(item.landmark)
                         }}
-                        className={`px-3 py-2 min-h-[38px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
+                        className={`px-3 py-2 min-h-[38px] max-w-full text-left text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
                           isZoneSelected
                             ? 'bg-emerald-600 text-white border-emerald-600'
                             : 'bg-gray-100 hover:bg-emerald-50 hover:text-emerald-800 text-gray-700 border-gray-200'
@@ -711,8 +711,8 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
               </div>
 
               {/* Read-Only Zone Distance & Delivery Fee Preview */}
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
-                <div className="flex justify-between items-center gap-2">
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2 w-full max-w-full min-w-0">
+                <div className="flex flex-wrap justify-between items-center gap-2">
                   <span className="text-xs font-bold text-slate-800">
                     {verificationMethod === 'gps'
                       ? 'GPS Road Distance (Sagwara Hub)'

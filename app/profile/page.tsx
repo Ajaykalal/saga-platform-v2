@@ -972,7 +972,7 @@ export default function ProfilePage() {
                         </button>
                       </div>
 
-                      <div ref={addrScrollRef} className="p-5 pb-8 flex-1 min-h-0 overflow-y-auto space-y-4">
+                      <div ref={addrScrollRef} className="p-5 pb-8 flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden space-y-4">
                         {addrError && (
                           <p className="text-xs text-rose-700 bg-rose-50 p-3 rounded-xl border border-rose-200 font-medium">
                             {addrError}
@@ -989,7 +989,7 @@ export default function ProfilePage() {
                           <label className="text-xs font-bold text-gray-700">
                             Address Label
                           </label>
-                          <div className="grid grid-cols-2 xs:grid-cols-4 gap-2">
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                             {(['Home', 'Work', 'Hostel', 'Other'] as const).map((lbl) => (
                               <button
                                 key={lbl}
