@@ -145,12 +145,12 @@ export default function MenuExplorerPage() {
           </div>
 
           {/* Kitchen Select + Price Sort Row */}
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 w-full min-w-0">
             <select
               value={selectedCafeId}
               onChange={(e) => setSelectedCafeId(e.target.value)}
               aria-label="Filter by cafe or kitchen"
-              className="h-11 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 leading-none focus:outline-none focus:border-emerald-500 cursor-pointer truncate"
+              className="w-full min-w-0 h-11 px-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 leading-none focus:outline-none focus:border-emerald-500 cursor-pointer truncate"
             >
               <option value="all">All Kitchens ({cafes.filter((c) => c.is_open).length} Open)</option>
               {cafes.map((cafe) => (
@@ -164,7 +164,7 @@ export default function MenuExplorerPage() {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'recommended' | 'price_asc' | 'price_desc')}
               aria-label="Sort dishes"
-              className="h-11 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 leading-none focus:outline-none focus:border-emerald-500 cursor-pointer"
+              className="w-full min-w-0 h-11 px-2.5 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 leading-none focus:outline-none focus:border-emerald-500 cursor-pointer truncate"
             >
               <option value="recommended">Sort: Recommended</option>
               <option value="price_asc">Price: Low to High</option>

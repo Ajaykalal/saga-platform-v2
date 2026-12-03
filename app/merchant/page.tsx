@@ -2126,13 +2126,16 @@ function MerchantDashboard() {
       {/* MERCHANT CREATE CAFE OFFER MODAL (Opaque Portal above all sticky layers) */}
       {showMerchantCouponModal && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-xs animate-fadeIn"
+          className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 animate-fadeIn"
           role="dialog"
           aria-modal="true"
           aria-label="Create Cafe Exclusive Offer"
           onKeyDown={(e) => { if (e.key === 'Escape') setShowMerchantCouponModal(false) }}
         >
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-md w-full max-h-[90dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-slideUp sm:animate-scaleIn">
+          <div
+            style={{ backgroundColor: '#ffffff' }}
+            className="bg-white rounded-t-3xl sm:rounded-3xl sm:max-w-md w-full max-h-[90dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-slideUp sm:animate-scaleIn"
+          >
             <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold shrink-0">
@@ -2153,7 +2156,11 @@ function MerchantDashboard() {
               </button>
             </div>
 
-            <form onSubmit={handleCreateMerchantCoupon} className="flex-1 min-h-0 flex flex-col">
+            <form
+              onSubmit={handleCreateMerchantCoupon}
+              style={{ backgroundColor: '#ffffff' }}
+              className="flex-1 min-h-0 flex flex-col bg-white"
+            >
               <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 space-y-4">
               <div>
                 <label className="text-xs font-bold text-slate-700 block mb-1">

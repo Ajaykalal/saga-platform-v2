@@ -1,5 +1,5 @@
-// FoodLo PWA Service Worker (v2.0)
-const CACHE_NAME = 'foodlo-pwa-v2'
+// FoodLo PWA Service Worker (v3.0)
+const CACHE_NAME = 'foodlo-pwa-v3'
 const STATIC_ASSETS = [
   '/',
   '/manifest.webmanifest',
@@ -62,21 +62,20 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Static assets (images, CSS, JS): Stale-while-revalidate
+  // Static assets (images, CSS, JS): Network-first so new deployments take effect immediately, cache fallback when offline
   event.respondWith(
-    caches.match(request).then((cachedResponse) => {
-      const fetchPromise = fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const responseClone = networkResponse.clone()
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone))
-          }
-          return networkResponse
-        })
-        .catch(() => cachedResponse)
-
-      return cachedResponse || fetchPromise
-    })
+    fetch(request)
+      .then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200) {
+          const responseClone = networkResponse.clone()
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone))
+        }
+        return networkResponse
+      })
+      .catch(async () => {
+        const cachedResponse = await caches.match(request)
+        return cachedResponse || new Response('Offline', { status: 503 })
+      })
   )
 })
 

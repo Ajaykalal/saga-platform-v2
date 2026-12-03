@@ -1170,7 +1170,7 @@ function RiderDashboard() {
                               className="min-h-[56px] py-3 px-2 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-800 text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all active:scale-[0.98]"
                             >
                               <Camera className="w-5 h-5 text-emerald-600" />
-                              <span>Snap Drop Photo</span>
+                              <span>Open Camera</span>
                             </button>
                             <button
                               type="button"

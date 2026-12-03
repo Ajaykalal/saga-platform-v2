@@ -103,7 +103,7 @@ function sanitizeConfig(raw: Partial<DynamicPlatformConfig>): DynamicPlatformCon
     announcement.message = DEFAULT_PLATFORM_CONFIG.announcementBanner.message
   }
 
-  const rawBanners = Array.isArray(raw.heroBanners) && raw.heroBanners.length > 0
+  let rawBanners = Array.isArray(raw.heroBanners) && raw.heroBanners.length > 0
     ? raw.heroBanners.map((b) => {
         const seedBanner = DEFAULT_HERO_BANNERS.find((d) => d.id === b.id)
         if (seedBanner && b.subtitle?.startsWith('Direct express delivery from Sagwara')) {
@@ -112,6 +112,16 @@ function sanitizeConfig(raw: Partial<DynamicPlatformConfig>): DynamicPlatformCon
         return b
       })
     : DEFAULT_HERO_BANNERS
+
+  // If the stored config still uses the legacy unedited Slide 1 ("Sagwara Express"), promote the FOODLO50 deal slide to Slide 1
+  if (
+    rawBanners.length >= 2 &&
+    rawBanners[0]?.id === 'hero-sagwara-express' &&
+    rawBanners[0]?.title === "Sagwara's Top Cafes & Street Bites" &&
+    rawBanners[1]?.id === 'hero-foodlo50-offer'
+  ) {
+    rawBanners = [rawBanners[1], rawBanners[0], ...rawBanners.slice(2)]
+  }
 
   return {
     ...DEFAULT_PLATFORM_CONFIG,
