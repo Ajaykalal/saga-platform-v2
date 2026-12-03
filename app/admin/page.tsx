@@ -1940,8 +1940,8 @@ function AdminDashboard() {
 
         {/* TAB 3: DYNAMIC APP CONTROL CENTER */}
         {activeTab === 'dynamic_settings' && (
-          <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-6 w-full max-w-full min-w-0 overflow-x-clip">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0">
               <div>
                 <h2 className="text-lg font-black text-slate-900 flex flex-wrap items-center gap-2">
                   <Sliders className="w-5 h-5 text-emerald-600" />
@@ -1965,9 +1965,9 @@ function AdminDashboard() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveDynamicConfig} className="space-y-6 w-full min-w-0">
+            <form onSubmit={handleSaveDynamicConfig} className="space-y-6 w-full max-w-full min-w-0 overflow-x-clip">
               {/* Settings Card 1: Order Value & Delivery Engine */}
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0 overflow-hidden">
                 <div className="flex items-center gap-2 border-b border-slate-100 pb-3 min-w-0">
                   <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0">
                     <ShoppingBag className="w-4 h-4" />
@@ -2093,7 +2093,7 @@ function AdminDashboard() {
               </div>
 
               {/* Settings Card 2: Student Courier Logistics & Cash Limits */}
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0 overflow-hidden">
                 <div className="flex items-center gap-2 border-b border-slate-100 pb-3 min-w-0">
                   <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0">
                     <Bike className="w-4 h-4" />
@@ -2146,7 +2146,7 @@ function AdminDashboard() {
               </div>
 
               {/* Settings Card 3: Dynamic Storefront Announcement Banner */}
-              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0 overflow-hidden">
                 <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-bold shrink-0">
@@ -2230,7 +2230,7 @@ function AdminDashboard() {
               </div>
 
               {/* Settings Card 3B: Dynamic Home Hero Feature Banners Builder */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0 overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0">
@@ -2302,8 +2302,8 @@ function AdminDashboard() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 min-w-0">
+                        <div className="min-w-0">
                           <label className="text-xs font-bold text-slate-700 block mb-1">
                             Badge Label
                           </label>
@@ -2345,8 +2345,8 @@ function AdminDashboard() {
                         />
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                        <div>
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 min-w-0">
+                        <div className="min-w-0">
                           <label className="text-xs font-bold text-slate-700 block mb-1">
                             Button Label
                           </label>
@@ -2416,7 +2416,7 @@ function AdminDashboard() {
               </div>
 
               {/* Settings Card 4: Pro Monetization & Cafe Owner Access Controls */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0 overflow-hidden">
                 <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
                   <div className="flex items-start gap-2.5 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold shrink-0">
@@ -2468,7 +2468,7 @@ function AdminDashboard() {
               </div>
 
               {/* Settings Card 5: Promo Codes & Discount Coupons Engine */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0 overflow-hidden">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0">
@@ -2644,12 +2644,12 @@ function AdminDashboard() {
               </div>
 
               {/* Settings Card 6: Primary Merchant UPI & WhatsApp Customer Support */}
-              <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4">
-                <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
-                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+              <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0 overflow-hidden">
+                <div className="flex items-center gap-2 border-b border-slate-100 pb-3 min-w-0">
+                  <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold shrink-0">
                     <DollarSign className="w-4 h-4" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="text-sm font-extrabold text-slate-900">Primary Merchant UPI &amp; WhatsApp Customer Support</h3>
                     <p className="text-xs text-slate-500">
                       Update your UPI ID and WhatsApp support phone without touching code. Live synced with customer checkout and login.
@@ -2657,8 +2657,8 @@ function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 min-w-0">
+                  <div className="min-w-0">
                     <label className="text-xs font-bold text-slate-700 block mb-1">
                       Primary UPI ID (Where customer prepayments go)
                     </label>
