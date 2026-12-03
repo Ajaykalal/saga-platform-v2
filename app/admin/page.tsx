@@ -636,17 +636,17 @@ function AdminDashboard() {
 
         {/* Navigation Tabs — Grid-constrained single-row horizontal scroll pill bar on mobile */}
         <div className="bg-slate-950/90 border-t border-slate-800 w-full max-w-full min-w-0 grid grid-cols-[minmax(0,1fr)] overflow-hidden">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto hide-scrollbar w-full min-w-0">
+          <div className="max-w-7xl mx-auto px-2.5 sm:px-6 py-1.5 flex items-center gap-1 sm:gap-2 overflow-x-auto hide-scrollbar w-full min-w-0">
             <button
               type="button"
               onClick={() => setActiveTab('cafes')}
-              className={`min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[40px] py-1.5 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'cafes'
                   ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
               }`}
             >
-              <Building2 className="w-4 h-4 shrink-0" />
+              <Building2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Cafes</span>
               <span className="text-xs bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded-full font-bold">
                 {cafes.length}
@@ -656,13 +656,13 @@ function AdminDashboard() {
             <button
               type="button"
               onClick={() => setActiveTab('orders')}
-              className={`min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[40px] py-1.5 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'orders'
                   ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
               }`}
             >
-              <ShoppingBag className="w-4 h-4 shrink-0" />
+              <ShoppingBag className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Orders</span>
               <span className="text-xs bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded-full font-bold">
                 {orders.length}
@@ -672,13 +672,13 @@ function AdminDashboard() {
             <button
               type="button"
               onClick={() => setActiveTab('riders')}
-              className={`min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[40px] py-1.5 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'riders'
                   ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
               }`}
             >
-              <Bike className="w-4 h-4 shrink-0" />
+              <Bike className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Riders</span>
               <span className="text-xs bg-emerald-900/60 text-emerald-300 px-1.5 py-0.5 rounded-full font-bold">
                 {riders.filter((r) => r.status !== 'offline').length}
@@ -688,15 +688,15 @@ function AdminDashboard() {
             <button
               type="button"
               onClick={() => setActiveTab('dynamic_settings')}
-              className={`min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[40px] py-1.5 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'dynamic_settings'
                   ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
               }`}
             >
-              <Sliders className="w-4 h-4 shrink-0" />
+              <Sliders className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Controls</span>
-              <span className="text-xs bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded-full font-black">
+              <span className="hidden sm:inline-flex text-xs bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded-full font-black">
                 PROD
               </span>
             </button>
@@ -704,26 +704,26 @@ function AdminDashboard() {
             <button
               type="button"
               onClick={() => setActiveTab('escrow')}
-              className={`min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[40px] py-1.5 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'escrow'
                   ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
               }`}
             >
-              <Zap className="w-4 h-4 shrink-0" />
+              <Zap className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Payouts</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActiveTab('users')}
-              className={`min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[40px] py-1.5 px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'users'
                   ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
                   : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
               }`}
             >
-              <Users className="w-4 h-4 shrink-0" />
+              <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
               <span>Support</span>
               {supportRequests.length > 0 && (
                 <span className="text-xs bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded-full font-black">
@@ -2169,8 +2169,8 @@ function AdminDashboard() {
                   </label>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                  <div className="sm:col-span-3">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 min-w-0">
+                  <div className="sm:col-span-3 min-w-0">
                     <label className="text-base sm:text-xs font-bold text-slate-700 block mb-1">
                       Announcement Banner Message
                     </label>
@@ -2179,11 +2179,11 @@ function AdminDashboard() {
                       value={cfgBannerMsg}
                       onChange={(e) => setCfgBannerMsg(e.target.value)}
                       placeholder="e.g. 🌧️ Heavy Rain in Sagwara: Delivery may take 10–15 mins extra for rider safety."
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-medium text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                      className="w-full min-w-0 px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-medium text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className="text-xs font-bold text-slate-700 block mb-1">
                       Banner Color Theme
                     </label>
@@ -2356,10 +2356,10 @@ function AdminDashboard() {
                             onChange={(e) =>
                               handleUpdateHeroBanner(banner.id, { ctaLabel: e.target.value })
                             }
-                            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900"
+                            className="w-full min-w-0 h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900"
                           />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <label className="text-xs font-bold text-slate-700 block mb-1">
                             Target Link
                           </label>
@@ -2370,10 +2370,10 @@ function AdminDashboard() {
                               handleUpdateHeroBanner(banner.id, { ctaHref: e.target.value })
                             }
                             placeholder="/menu or /cafe/meesaavi-cafe"
-                            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-mono text-slate-900"
+                            className="w-full min-w-0 h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-mono text-slate-900"
                           />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <label className="text-xs font-bold text-slate-700 block mb-1">
                             Promo Code (Optional)
                           </label>
@@ -2386,10 +2386,10 @@ function AdminDashboard() {
                               })
                             }
                             placeholder="e.g. FOODLO50"
-                            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-mono font-bold text-slate-900"
+                            className="w-full min-w-0 h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-mono font-bold text-slate-900"
                           />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                           <label className="text-xs font-bold text-slate-700 block mb-1">
                             Color Theme
                           </label>
@@ -2675,7 +2675,7 @@ function AdminDashboard() {
                     </span>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className="text-xs font-bold text-slate-700 block mb-1">
                       Merchant Payee Name
                     </label>
@@ -2685,14 +2685,14 @@ function AdminDashboard() {
                       value={cfgMerchantName}
                       onChange={(e) => setCfgMerchantName(e.target.value)}
                       placeholder="e.g. Ajay Kalal"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                      className="w-full min-w-0 px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
                     <span className="text-xs text-slate-400 mt-1 block">
                       Name displayed to customer on UPI payment screen
                     </span>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className="text-xs font-bold text-slate-700 block mb-1">
                       Support WhatsApp Number (International format e.g. 919351956481)
                     </label>
@@ -2702,14 +2702,14 @@ function AdminDashboard() {
                       value={cfgSupportWhatsApp}
                       onChange={(e) => setCfgSupportWhatsApp(e.target.value)}
                       placeholder="919351956481"
-                      className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
+                      className="w-full min-w-0 px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-mono font-bold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
                     <span className="text-xs text-slate-400 mt-1 block">
                       Direct WhatsApp link for Forgot PIN &amp; customer help
                     </span>
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     <label className="text-xs font-bold text-slate-700 block mb-1">
                       Customer Helpline Phone
                     </label>

@@ -3487,6 +3487,9 @@
     .sm\:inline-flex {
       display: inline-flex;
     }
+    .sm\:h-4 {
+      height: calc(var(--spacing) * 4);
+    }
     .sm\:h-5 {
       height: calc(var(--spacing) * 5);
     }
@@ -3516,6 +3519,9 @@
     }
     .sm\:max-h-\[90vh\] {
       max-height: 90vh;
+    }
+    .sm\:w-4 {
+      width: calc(var(--spacing) * 4);
     }
     .sm\:w-5 {
       width: calc(var(--spacing) * 5);
