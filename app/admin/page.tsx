@@ -2262,7 +2262,7 @@ function AdminDashboard() {
                   {cfgHeroBanners.map((banner, idx) => (
                     <div
                       key={banner.id}
-                      className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3"
+                      className="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-3 min-w-0 overflow-hidden"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
@@ -2316,7 +2316,7 @@ function AdminDashboard() {
                             className="w-full h-11 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-medium text-slate-900"
                           />
                         </div>
-                        <div className="sm:col-span-2">
+                        <div className="sm:col-span-2 min-w-0">
                           <label className="text-xs font-bold text-slate-700 block mb-1">
                             Headline Title
                           </label>
@@ -2326,12 +2326,12 @@ function AdminDashboard() {
                             onChange={(e) =>
                               handleUpdateHeroBanner(banner.id, { title: e.target.value })
                             }
-                            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900 leading-snug resize-y"
+                            className="w-full min-w-0 px-3 py-2 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900 leading-snug resize-y"
                           />
                         </div>
                       </div>
 
-                      <div>
+                      <div className="min-w-0">
                         <label className="text-xs font-bold text-slate-700 block mb-1">
                           Subtitle / Feature Description
                         </label>
@@ -2341,7 +2341,7 @@ function AdminDashboard() {
                           onChange={(e) =>
                             handleUpdateHeroBanner(banner.id, { subtitle: e.target.value })
                           }
-                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 leading-snug resize-y"
+                          className="w-full min-w-0 px-3 py-2 bg-white border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 leading-snug resize-y"
                         />
                       </div>
 
@@ -2417,7 +2417,7 @@ function AdminDashboard() {
 
               {/* Settings Card 4: Pro Monetization & Cafe Owner Access Controls */}
               <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4 min-w-0 overflow-hidden">
-                <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+                <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3 min-w-0">
                   <div className="flex items-start gap-2.5 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold shrink-0">
                       <DollarSign className="w-4 h-4" />
@@ -2500,9 +2500,9 @@ function AdminDashboard() {
                 </div>
 
                 {/* Mobile Promo Cards (< 768px) */}
-                <div className="md:hidden space-y-3">
+                <div className="md:hidden space-y-3 min-w-0">
                   {coupons.map((cpn) => (
-                    <div key={cpn.id} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5 text-xs">
+                    <div key={cpn.id} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2.5 text-xs min-w-0 overflow-hidden">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 space-y-1">
                           <span className="font-mono font-black text-slate-900 bg-white px-2.5 py-0.5 rounded border border-slate-200 inline-block">
@@ -2727,16 +2727,16 @@ function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950 flex items-center gap-2">
+                <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950 flex items-center gap-2 min-w-0">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>
+                  <span className="min-w-0">
                     <strong>Zero Redeploy:</strong> Whenever you change your UPI ID or WhatsApp number above and click Save, the change takes effect immediately on live production.
                   </span>
                 </div>
               </div>
 
               {/* Sticky Submit Action Bar on Mobile & Desktop */}
-              <div className="sticky bottom-3 z-30 bg-white/95 backdrop-blur-md p-3.5 rounded-2xl border border-slate-200 shadow-lg flex items-center justify-between gap-3">
+              <div className="sticky bottom-3 z-30 bg-white/95 backdrop-blur-md p-3.5 rounded-2xl border border-slate-200 shadow-lg flex items-center justify-between gap-3 w-full max-w-full min-w-0 overflow-hidden">
                 <span className="text-xs text-slate-600 font-medium hidden sm:inline">
                   Changes sync across Customer Storefront &amp; Merchant POS immediately.
                 </span>
