@@ -24,6 +24,7 @@ export interface DynamicPlatformConfig {
   baseDeliveryRadiusKm: number
   extraFeePerKmInr: number
   maxDeliveryRadiusKm: number
+  configVersion?: number
   riderPayoutPerOrderInr: number
   riderCashLimitInr: number
   defaultCommissionRate: number
@@ -71,7 +72,8 @@ export const DEFAULT_PLATFORM_CONFIG: DynamicPlatformConfig = {
   baseDeliveryFeeInr: 25,
   baseDeliveryRadiusKm: 5,
   extraFeePerKmInr: 6,
-  maxDeliveryRadiusKm: 10,
+  maxDeliveryRadiusKm: 5,
+  configVersion: 2,
   riderPayoutPerOrderInr: 55,
   riderCashLimitInr: 1500,
   defaultCommissionRate: 15,
@@ -123,9 +125,17 @@ function sanitizeConfig(raw: Partial<DynamicPlatformConfig>): DynamicPlatformCon
     rawBanners = [rawBanners[1], rawBanners[0], ...rawBanners.slice(2)]
   }
 
+  // Upgrade unedited legacy 10 km default radius once to strict 5 km hyperlocal limit
+  const normalizedMaxRadius =
+    raw.configVersion !== 2 && (raw.maxDeliveryRadiusKm === undefined || raw.maxDeliveryRadiusKm === 10)
+      ? 5
+      : Number(raw.maxDeliveryRadiusKm) || DEFAULT_PLATFORM_CONFIG.maxDeliveryRadiusKm
+
   return {
     ...DEFAULT_PLATFORM_CONFIG,
     ...raw,
+    maxDeliveryRadiusKm: normalizedMaxRadius,
+    configVersion: 2,
     announcementBanner: announcement,
     heroBanners: rawBanners,
   }

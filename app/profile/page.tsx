@@ -31,6 +31,10 @@ import {
   CreditCard,
   Download,
   RotateCw,
+  LocateFixed,
+  Loader2,
+  ShieldCheck,
+  Navigation,
 } from 'lucide-react'
 import { useAuth, recordSupportRequest } from '@/lib/context/AuthContext'
 import { useCart } from '@/lib/context/CartContext'
@@ -43,8 +47,16 @@ import {
   setActiveAddress,
   saveUserAddress,
   deleteUserAddress,
+  detectCurrentBrowserLocation,
+  getPresetDistanceFromHub,
+  calculateDeliveryFee,
+  SAGWARA_LOCALITIES,
+  SAGWARA_POSTAL_CODE,
+  MAX_DELIVERY_RANGE_KM,
   SAGA_ADDRESS_EVENT,
+  type GpsDetectionResult,
 } from '@/lib/services/addressService'
+import { getDynamicConfig } from '@/lib/services/configService'
 import type { Order, UserAddress } from '@/lib/supabase/types'
 import Navbar from '@/components/Navbar'
 
@@ -80,11 +92,20 @@ export default function ProfilePage() {
   const [addrBuilding, setAddrBuilding] = useState('')
   const [addrStreet, setAddrStreet] = useState('')
   const [addrLandmark, setAddrLandmark] = useState('')
+  const [addrCity, setAddrCity] = useState('Sagwara')
+  const [addrPostalCode, setAddrPostalCode] = useState(SAGWARA_POSTAL_CODE)
+  const [addrDistanceKm, setAddrDistanceKm] = useState<number>(0.6)
+  const [addrLatitude, setAddrLatitude] = useState<number | undefined>(23.6808)
+  const [addrLongitude, setAddrLongitude] = useState<number | undefined>(74.0246)
+  const [addrVerificationMethod, setAddrVerificationMethod] = useState<'gps' | 'locality' | 'manual'>('locality')
+  const [isDetectingGps, setIsDetectingGps] = useState(false)
+  const [gpsStatus, setGpsStatus] = useState<GpsDetectionResult | null>(null)
   const [addrIsDefault, setAddrIsDefault] = useState(false)
   const [addrError, setAddrError] = useState('')
   const [addrSuccess, setAddrSuccess] = useState('')
   const [mounted, setMounted] = useState(false)
   const addrScrollRef = React.useRef<HTMLDivElement>(null)
+  const maxRangeKm = getDynamicConfig().maxDeliveryRadiusKm || MAX_DELIVERY_RANGE_KM
 
   useEffect(() => {
     setMounted(true)
@@ -216,6 +237,22 @@ export default function ProfilePage() {
       showValidationError('Please enter street or area in Sagwara')
       return
     }
+    const cleanCity = addrCity.trim() || 'Sagwara'
+    if (!/sagwara/i.test(cleanCity)) {
+      showValidationError(`Sorry, delivery is only available inside Sagwara (entered city: "${cleanCity}").`)
+      return
+    }
+    const cleanPin = addrPostalCode.replace(/\D/g, '')
+    if (cleanPin !== SAGWARA_POSTAL_CODE) {
+      showValidationError(`Delivery is limited to Sagwara PIN ${SAGWARA_POSTAL_CODE}.`)
+      return
+    }
+    if (addrDistanceKm > maxRangeKm) {
+      showValidationError(
+        `This location is ${addrDistanceKm.toFixed(1)} km away. Delivery is only available within ${maxRangeKm} km.`
+      )
+      return
+    }
 
     const payload = {
       id: editingAddressId || undefined,
@@ -226,9 +263,12 @@ export default function ProfilePage() {
       building_name: addrBuilding.trim(),
       area_street: addrStreet.trim(),
       landmark: addrLandmark.trim(),
-      city: 'Sagwara',
-      postal_code: '314025',
-      distance_km: 2.5,
+      city: cleanCity,
+      postal_code: cleanPin,
+      distance_km: Number(addrDistanceKm) || 1.5,
+      latitude: addrLatitude,
+      longitude: addrLongitude,
+      verification_method: addrVerificationMethod,
       is_default: addrIsDefault,
     }
 
@@ -256,6 +296,13 @@ export default function ProfilePage() {
     setAddrBuilding(addr.building_name || '')
     setAddrStreet(addr.area_street)
     setAddrLandmark(addr.landmark || '')
+    setAddrCity(addr.city || 'Sagwara')
+    setAddrPostalCode(addr.postal_code || SAGWARA_POSTAL_CODE)
+    setAddrDistanceKm(addr.distance_km || 1.5)
+    setAddrLatitude(addr.latitude)
+    setAddrLongitude(addr.longitude)
+    setAddrVerificationMethod(addr.verification_method || 'locality')
+    setGpsStatus(null)
     setAddrIsDefault(addr.is_default)
     setIsEditingAddress(true)
   }
@@ -267,16 +314,55 @@ export default function ProfilePage() {
   }
 
   const resetAddressForm = () => {
+    const defaultPreset = SAGWARA_LOCALITIES[0]
     setAddrLabel('Home')
     setAddrRecipient(user?.full_name || '')
     setAddrPhone(user?.phone || '')
     setAddrFlat('')
     setAddrBuilding('')
-    setAddrStreet('')
-    setAddrLandmark('')
+    setAddrStreet(defaultPreset.area)
+    setAddrLandmark(defaultPreset.landmark)
+    setAddrCity('Sagwara')
+    setAddrPostalCode(SAGWARA_POSTAL_CODE)
+    setAddrDistanceKm(getPresetDistanceFromHub(defaultPreset))
+    setAddrLatitude(defaultPreset.lat)
+    setAddrLongitude(defaultPreset.lng)
+    setAddrVerificationMethod('locality')
+    setGpsStatus(null)
     setAddrIsDefault(false)
     setAddrError('')
     setAddrSuccess('')
+  }
+
+  const handleDetectAddressGps = async () => {
+    setAddrError('')
+    setIsDetectingGps(true)
+    const result = await detectCurrentBrowserLocation()
+    setIsDetectingGps(false)
+    setGpsStatus(result)
+
+    if (!result.success || !result.coords) {
+      setAddrError(result.errorMessage || 'Unable to detect GPS location.')
+      addrScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+
+    setAddrLatitude(result.coords.lat)
+    setAddrLongitude(result.coords.lng)
+    setAddrVerificationMethod('gps')
+    setAddrDistanceKm(result.distanceKm ?? 0.5)
+    if (result.formattedArea) setAddrStreet(result.formattedArea)
+    if (result.landmarkSuggestion && !addrLandmark) setAddrLandmark(result.landmarkSuggestion)
+    if (result.city) setAddrCity(result.city)
+    if (result.postalCode) setAddrPostalCode(result.postalCode)
+
+    if (!result.withinRange) {
+      setAddrError(
+        result.errorMessage ||
+          `GPS location is ${result.distanceKm?.toFixed(1)} km away — beyond our ${maxRangeKm} km Sagwara zone.`
+      )
+      addrScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+    }
   }
 
   const handleDeleteAddress = (id: string) => {
@@ -978,6 +1064,91 @@ export default function ProfilePage() {
                           </div>
                         </div>
 
+                        {/* Free GPS + OpenStreetMap Verification */}
+                        <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <span className="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
+                                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <span>Check {maxRangeKm} km Range via GPS</span>
+                              </span>
+                              <p className="text-xs text-emerald-800 mt-0.5">
+                                Device GPS + OpenStreetMap check (no card needed)
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleDetectAddressGps}
+                              disabled={isDetectingGps}
+                              className="px-3 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer"
+                            >
+                              {isDetectingGps ? (
+                                <>
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  <span>Locating...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <LocateFixed className="w-3.5 h-3.5" />
+                                  <span>Use GPS</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+
+                          {gpsStatus?.success && (
+                            <p
+                              className={`text-xs font-semibold rounded-xl px-2.5 py-1.5 border ${
+                                gpsStatus.withinRange
+                                  ? 'bg-white border-emerald-200 text-emerald-900'
+                                  : 'bg-red-50 border-red-200 text-red-800'
+                              }`}
+                            >
+                              {gpsStatus.withinRange
+                                ? `Verified ${gpsStatus.distanceKm?.toFixed(1)} km from Sagwara Hub (within ${maxRangeKm} km)`
+                                : `Out of Range: ${gpsStatus.distanceKm?.toFixed(1)} km away (exceeds ${maxRangeKm} km)`}
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Sagwara Locality Quick Presets */}
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-bold text-gray-700 block">
+                            Verified Sagwara Localities
+                          </label>
+                          <div className="flex flex-wrap gap-1.5">
+                            {SAGWARA_LOCALITIES.map((item) => {
+                              const zoneKm = getPresetDistanceFromHub(item)
+                              const isPicked = addrStreet === item.area && addrVerificationMethod === 'locality'
+                              return (
+                                <button
+                                  key={item.area}
+                                  type="button"
+                                  onClick={() => {
+                                    setAddrStreet(item.area)
+                                    setAddrDistanceKm(zoneKm)
+                                    setAddrLatitude(item.lat)
+                                    setAddrLongitude(item.lng)
+                                    setAddrVerificationMethod('locality')
+                                    setAddrCity('Sagwara')
+                                    setAddrPostalCode(item.postalCode)
+                                    setGpsStatus(null)
+                                    setAddrError('')
+                                    if (item.landmark && !addrLandmark) setAddrLandmark(item.landmark)
+                                  }}
+                                  className={`px-2.5 py-2 min-h-[38px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
+                                    isPicked
+                                      ? 'bg-emerald-600 text-white border-emerald-600'
+                                      : 'bg-gray-100 hover:bg-emerald-50 text-gray-700 border-gray-200'
+                                  }`}
+                                >
+                                  {item.area.split('(')[0].trim()} ({zoneKm} km)
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+
                         <div className="space-y-1">
                           <label className="text-xs font-bold text-gray-700">
                             Street / Area in Sagwara *
@@ -990,6 +1161,46 @@ export default function ProfilePage() {
                             className="w-full h-11 px-3 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-xs font-semibold focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                             required
                           />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-700">City *</label>
+                            <input
+                              type="text"
+                              value={addrCity}
+                              onChange={(e) => setAddrCity(e.target.value)}
+                              placeholder="Sagwara"
+                              className="w-full h-11 px-3 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-xs font-semibold focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <label className="text-xs font-bold text-gray-700">Postal PIN *</label>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              value={addrPostalCode}
+                              onChange={(e) => setAddrPostalCode(e.target.value)}
+                              placeholder="314025"
+                              className="w-full h-11 px-3 bg-gray-50 border border-gray-200 rounded-xl text-base sm:text-xs font-semibold focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs">
+                          <span className="text-slate-700 font-semibold">
+                            Calculated Zone Distance
+                          </span>
+                          <span
+                            className={`font-black font-mono px-2.5 py-1 rounded-md border bg-white ${
+                              addrDistanceKm <= maxRangeKm
+                                ? 'text-emerald-700 border-slate-200'
+                                : 'text-red-700 border-red-300'
+                            }`}
+                          >
+                            {addrDistanceKm.toFixed(1)} km / {maxRangeKm} km max
+                          </span>
                         </div>
 
                         <div className="space-y-1">
@@ -1075,6 +1286,16 @@ export default function ProfilePage() {
                               )}
                             </span>
                             <span className="text-xs font-black text-gray-900">{addr.label}</span>
+                            {calculateDeliveryFee(addr.distance_km).isDeliverable ? (
+                              <span className="text-xs font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full inline-flex items-center gap-1 whitespace-nowrap">
+                                <Navigation className="w-3 h-3" />
+                                {addr.distance_km} km
+                              </span>
+                            ) : (
+                              <span className="text-xs font-bold bg-red-100 text-red-700 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                {addr.distance_km} km • Beyond {maxRangeKm} km
+                              </span>
+                            )}
                             {addr.is_default && (
                               <span className="text-xs font-bold uppercase bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full whitespace-nowrap">
                                 Default

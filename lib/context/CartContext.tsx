@@ -7,11 +7,16 @@ import {
   getActiveAddress,
   setActiveAddress as persistActiveAddress,
   calculateDeliveryFee,
+  getDistanceFromCafeKm,
+  validateLocationEligibility,
   INITIAL_USER_ADDRESSES,
   MIN_ORDER_VALUE_INR,
+  MAX_DELIVERY_RANGE_KM,
   SAGA_ADDRESS_EVENT,
   DeliveryCalculation,
+  LocationEligibilityResult,
 } from '@/lib/services/addressService'
+import { getCafeById } from '@/lib/services/cafeService'
 import {
   DEFAULT_PLATFORM_CONFIG,
   getDynamicConfig,
@@ -67,6 +72,8 @@ interface CartContextType {
   switchAddress: (addressId: string) => void
   refreshAddress: () => void
   deliveryInfo: DeliveryCalculation
+  locationCheck: LocationEligibilityResult
+  maxDeliveryRadiusKm: number
   isDeliverable: boolean
   minOrderValue: number
   isBelowMinimumOrder: boolean
@@ -188,11 +195,30 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     return items.reduce((acc, item) => acc + item.price * item.quantity, 0)
   }, [items])
 
-  // Distance-based delivery fee computation
+  const maxDeliveryRadiusKm = platformConfig.maxDeliveryRadiusKm || MAX_DELIVERY_RANGE_KM
+
+  const activeCafeCoords = useMemo(() => {
+    if (!activeCafe || typeof window === 'undefined') return null
+    const cafeRecord = getCafeById(activeCafe.id)
+    if (cafeRecord?.latitude && cafeRecord?.longitude) {
+      return { lat: Number(cafeRecord.latitude), lng: Number(cafeRecord.longitude) }
+    }
+    return null
+  }, [activeCafe])
+
+  // Distance-based delivery fee computation (real coordinates vs active cafe)
+  const locationCheck = useMemo(() => {
+    return validateLocationEligibility(activeAddress, activeCafeCoords)
+  }, [activeAddress, activeCafeCoords, maxDeliveryRadiusKm])
+
   const deliveryInfo = useMemo(() => {
-    const distanceKm = activeAddress?.distance_km ?? 2.8
+    const distanceKm = activeAddress ? getDistanceFromCafeKm(activeAddress, activeCafeCoords) : 2.8
     return calculateDeliveryFee(distanceKm)
-  }, [activeAddress?.distance_km])
+  }, [activeAddress, activeCafeCoords, maxDeliveryRadiusKm])
+
+  const effectiveIsDeliverable = activeAddress
+    ? deliveryInfo.isDeliverable && locationCheck.eligible
+    : true
 
   const deliveryFee = useMemo(() => {
     if (items.length === 0) return 0
@@ -400,7 +426,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         switchAddress,
         refreshAddress,
         deliveryInfo,
-        isDeliverable: deliveryInfo.isDeliverable,
+        locationCheck,
+        maxDeliveryRadiusKm,
+        isDeliverable: effectiveIsDeliverable,
         minOrderValue,
         isBelowMinimumOrder,
         amountNeededForMinimum,

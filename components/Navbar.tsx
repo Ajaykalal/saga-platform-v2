@@ -33,7 +33,7 @@ export default function Navbar({
 }: NavbarProps) {
   const pathname = usePathname()
   const isMerchantPortal = pathname.startsWith('/merchant')
-  const { totalItems, grandTotal, openCart, activeAddress } = useCart()
+  const { totalItems, grandTotal, openCart, activeAddress, isDeliverable, maxDeliveryRadiusKm } = useCart()
   const { user } = useAuth()
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false)
 
@@ -133,15 +133,21 @@ export default function Navbar({
               onClick={() => setIsAddressModalOpen(true)}
               className={`${
                 showBack ? 'hidden sm:flex' : 'flex'
-              } items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[40px] rounded-full bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border border-slate-200 hover:border-emerald-300 transition-all text-xs font-semibold cursor-pointer min-w-0 max-w-[155px] sm:max-w-[230px]`}
-              title="Change Delivery Address"
+              } items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 min-h-[40px] rounded-full border transition-all text-xs font-semibold cursor-pointer min-w-0 max-w-[155px] sm:max-w-[230px] ${
+                activeAddress && !isDeliverable
+                  ? 'bg-red-50 hover:bg-red-100 text-red-800 border-red-300'
+                  : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-800 border-slate-200 hover:border-emerald-300'
+              }`}
+              title={activeAddress && !isDeliverable ? `Outside ${maxDeliveryRadiusKm} km range — tap to change` : 'Change Delivery Address'}
             >
-              <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+              <MapPin className={`w-3.5 h-3.5 shrink-0 ${activeAddress && !isDeliverable ? 'text-red-600' : 'text-emerald-600'}`} />
               <span className="truncate text-xs">
                 {activeAddress ? (
                   <>
-                    <strong className="text-slate-900">{activeAddress.label}:</strong>{' '}
-                    {activeAddress.area_street?.split(',')[0] || 'Sagwara'}
+                    <strong className={activeAddress && !isDeliverable ? 'text-red-900' : 'text-slate-900'}>
+                      {activeAddress.label}:
+                    </strong>{' '}
+                    {!isDeliverable ? `Beyond ${maxDeliveryRadiusKm} km` : activeAddress.area_street?.split(',')[0] || 'Sagwara'}
                   </>
                 ) : (
                   <strong className="text-slate-900">Sagwara • Set Area</strong>

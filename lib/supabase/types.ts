@@ -117,6 +117,9 @@ export interface DeliveryAddressPayload {
   area_street?: string
   distance_km?: number
   label?: string
+  latitude?: number
+  longitude?: number
+  verification_method?: 'gps' | 'locality' | 'manual'
 }
 
 export interface UserAddress {
@@ -132,6 +135,9 @@ export interface UserAddress {
   city: string
   postal_code: string
   distance_km: number
+  latitude?: number
+  longitude?: number
+  verification_method?: 'gps' | 'locality' | 'manual'
   is_default: boolean
   created_at: string
 }

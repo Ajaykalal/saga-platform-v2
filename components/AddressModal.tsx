@@ -15,6 +15,9 @@ import {
   Navigation,
   AlertCircle,
   Sparkles,
+  LocateFixed,
+  ShieldCheck,
+  Loader2,
 } from 'lucide-react'
 import type { UserAddress } from '@/lib/supabase/types'
 import {
@@ -24,8 +27,15 @@ import {
   deleteUserAddress,
   setActiveAddress as persistActiveAddress,
   calculateDeliveryFee,
+  detectCurrentBrowserLocation,
+  getPresetDistanceFromHub,
+  SAGWARA_LOCALITIES,
+  SAGWARA_POSTAL_CODE,
+  MAX_DELIVERY_RANGE_KM,
   SAGA_ADDRESS_EVENT,
+  type GpsDetectionResult,
 } from '@/lib/services/addressService'
+import { getDynamicConfig } from '@/lib/services/configService'
 import { useAuth } from '@/lib/context/AuthContext'
 
 interface AddressModalProps {
@@ -33,15 +43,6 @@ interface AddressModalProps {
   onClose: () => void
   onSelectAddress?: (address: UserAddress) => void
 }
-
-const LOCALITY_PRESETS = [
-  { area: 'Nursery Mode (Near Reliance Smart)', distance: 1.2, landmark: 'Near Reliance Smart Mall' },
-  { area: 'Gamleshwar Talab Road', distance: 1.8, landmark: 'Near Bhawani Bhel' },
-  { area: 'Punarvas Colony', distance: 2.1, landmark: 'Near Keval Kirana' },
-  { area: 'Dungarpur Road (Opp. JMB)', distance: 2.5, landmark: 'Near Champ Saloon' },
-  { area: 'Banswara Road (Pal Par)', distance: 3.2, landmark: 'Near Devnarayan Chowk' },
-  { area: 'Gameriya Talab Chopati', distance: 2.8, landmark: 'Chopati Corner' },
-]
 
 export default function AddressModal({ isOpen, onClose, onSelectAddress }: AddressModalProps) {
   const { user } = useAuth()
@@ -60,10 +61,17 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
   const [areaStreet, setAreaStreet] = useState('')
   const [landmark, setLandmark] = useState('')
   const [city, setCity] = useState('Sagwara')
-  const [postalCode, setPostalCode] = useState('314025')
-  const [distanceKm, setDistanceKm] = useState<number>(2.8)
+  const [postalCode, setPostalCode] = useState(SAGWARA_POSTAL_CODE)
+  const [distanceKm, setDistanceKm] = useState<number>(0.6)
+  const [latitude, setLatitude] = useState<number | undefined>(23.6808)
+  const [longitude, setLongitude] = useState<number | undefined>(74.0246)
+  const [verificationMethod, setVerificationMethod] = useState<'gps' | 'locality' | 'manual'>('locality')
+  const [isDetectingGps, setIsDetectingGps] = useState(false)
+  const [gpsStatus, setGpsStatus] = useState<GpsDetectionResult | null>(null)
   const [isDefault, setIsDefault] = useState(false)
   const [formError, setFormError] = useState('')
+
+  const maxRangeKm = getDynamicConfig().maxDeliveryRadiusKm || MAX_DELIVERY_RANGE_KM
 
   // Sync addresses on mount, storage, and custom SAGA events
   useEffect(() => {
@@ -123,17 +131,22 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
   }
 
   const handleOpenAdd = () => {
+    const defaultPreset = SAGWARA_LOCALITIES[0]
     setEditingId(null)
     setLabel('Home')
     setRecipientName(user?.full_name || '')
     setPhone(user?.phone || '')
     setFlatHouseNo('')
     setBuildingName('')
-    setAreaStreet('Nursery Mode')
-    setLandmark('')
+    setAreaStreet(defaultPreset.area)
+    setLandmark(defaultPreset.landmark)
     setCity('Sagwara')
-    setPostalCode('314025')
-    setDistanceKm(2.8)
+    setPostalCode(SAGWARA_POSTAL_CODE)
+    setDistanceKm(getPresetDistanceFromHub(defaultPreset))
+    setLatitude(defaultPreset.lat)
+    setLongitude(defaultPreset.lng)
+    setVerificationMethod('locality')
+    setGpsStatus(null)
     setIsDefault(addresses.length === 0)
     setFormError('')
     setIsFormOpen(true)
@@ -152,9 +165,42 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
     setCity(addr.city)
     setPostalCode(addr.postal_code)
     setDistanceKm(addr.distance_km)
+    setLatitude(addr.latitude)
+    setLongitude(addr.longitude)
+    setVerificationMethod(addr.verification_method || 'locality')
+    setGpsStatus(null)
     setIsDefault(addr.is_default)
     setFormError('')
     setIsFormOpen(true)
+  }
+
+  const handleDetectGps = async () => {
+    setFormError('')
+    setIsDetectingGps(true)
+    const result = await detectCurrentBrowserLocation()
+    setIsDetectingGps(false)
+    setGpsStatus(result)
+
+    if (!result.success || !result.coords) {
+      setFormError(result.errorMessage || 'Could not detect GPS location.')
+      return
+    }
+
+    setLatitude(result.coords.lat)
+    setLongitude(result.coords.lng)
+    setVerificationMethod('gps')
+    setDistanceKm(result.distanceKm ?? 0.5)
+    if (result.formattedArea) setAreaStreet(result.formattedArea)
+    if (result.landmarkSuggestion && !landmark) setLandmark(result.landmarkSuggestion)
+    if (result.city) setCity(result.city)
+    if (result.postalCode) setPostalCode(result.postalCode)
+
+    if (!result.withinRange) {
+      setFormError(
+        result.errorMessage ||
+          `Location is ${result.distanceKm?.toFixed(1)} km away — outside our ${maxRangeKm} km Sagwara delivery zone.`
+      )
+    }
   }
 
   const handleSaveForm = (e: React.FormEvent) => {
@@ -172,7 +218,23 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
       return
     }
     if (!areaStreet.trim()) {
-      setFormError('Please enter Area / Locality')
+      setFormError('Please enter Area / Locality or use GPS Detect')
+      return
+    }
+    const cleanCity = city.trim() || 'Sagwara'
+    if (!/sagwara/i.test(cleanCity)) {
+      setFormError(`Sorry, FoodLo delivers only inside Sagwara (entered city: "${cleanCity}").`)
+      return
+    }
+    const cleanPin = postalCode.replace(/\D/g, '')
+    if (cleanPin !== SAGWARA_POSTAL_CODE) {
+      setFormError(`Delivery is currently restricted to Sagwara PIN ${SAGWARA_POSTAL_CODE}.`)
+      return
+    }
+    if (distanceKm > maxRangeKm) {
+      setFormError(
+        `This location is ${distanceKm.toFixed(1)} km from Sagwara cafes. Please choose a spot within ${maxRangeKm} km.`
+      )
       return
     }
 
@@ -185,9 +247,12 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
       building_name: buildingName.trim(),
       area_street: areaStreet.trim(),
       landmark: landmark.trim() || undefined,
-      city: city.trim() || 'Sagwara',
-      postal_code: postalCode.trim() || '314025',
-      distance_km: Number(distanceKm) || 2.8,
+      city: cleanCity,
+      postal_code: cleanPin,
+      distance_km: Number(distanceKm) || 1.5,
+      latitude,
+      longitude,
+      verification_method: verificationMethod,
       is_default: isDefault,
     })
 
@@ -254,8 +319,8 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
               </h3>
               <p className="text-xs text-gray-500 truncate">
                 {isFormOpen
-                  ? 'Sagwara 0–10 km delivery area'
-                  : 'Delivering from Sagwara local cafes & street spots'}
+                  ? `Sagwara 0–${maxRangeKm} km hyperlocal zone`
+                  : `Delivering within ${maxRangeKm} km of Sagwara cafes`}
               </p>
             </div>
           </div>
@@ -276,10 +341,10 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
           <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 flex items-start gap-2.5 text-xs text-emerald-900">
             <Sparkles className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold block text-emerald-950">Delivery Charges:</span>
+              <span className="font-bold block text-emerald-950">Delivery Coverage & Charges:</span>
               <p className="text-xs text-emerald-800 mt-0.5 leading-relaxed">
-                • <strong>Under 5 km</strong>: Flat ₹25 delivery fee
-                <br />• <strong>5 km to 10 km</strong>: ₹25 + ₹6/km extra
+                • <strong>0–{maxRangeKm} km in Sagwara (PIN 314025)</strong>: Eligible for delivery
+                <br />• <strong>Flat ₹{getDynamicConfig().baseDeliveryFeeInr || 25} delivery fee</strong> (Orders beyond {maxRangeKm} km are blocked)
               </p>
             </div>
           </div>
@@ -360,7 +425,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                                 </span>
                               ) : (
                                 <span className="text-xs font-bold bg-red-100 text-red-700 px-2 py-0.5 rounded-full">
-                                  {addr.distance_km} km • Beyond 10 km
+                                  {addr.distance_km} km • Beyond {maxRangeKm} km
                                 </span>
                               )}
                             </div>
@@ -505,27 +570,95 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                 </div>
               </div>
 
+              {/* Free GPS + OpenStreetMap Detection */}
+              <div className="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span>Verify {maxRangeKm} km Range via GPS</span>
+                    </span>
+                    <p className="text-xs text-emerald-800 mt-0.5">
+                      Uses device GPS & OpenStreetMap (no card/key required)
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleDetectGps}
+                    disabled={isDetectingGps}
+                    className="px-3.5 py-2 min-h-[40px] rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                  >
+                    {isDetectingGps ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Locating...</span>
+                      </>
+                    ) : (
+                      <>
+                        <LocateFixed className="w-3.5 h-3.5" />
+                        <span>Use GPS</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {gpsStatus?.success && (
+                  <div
+                    className={`rounded-xl px-3 py-2 text-xs font-semibold border ${
+                      gpsStatus.withinRange
+                        ? 'bg-white border-emerald-200 text-emerald-900'
+                        : 'bg-red-50 border-red-200 text-red-800'
+                    }`}
+                  >
+                    {gpsStatus.withinRange ? (
+                      <span>
+                        GPS Verified: {gpsStatus.distanceKm?.toFixed(1)} km from Sagwara Hub (within {maxRangeKm} km{gpsStatus.accuracyMeters ? ` • ±${gpsStatus.accuracyMeters}m` : ''})
+                      </span>
+                    ) : (
+                      <span>
+                        Out of Range: {gpsStatus.distanceKm?.toFixed(1)} km away (exceeds {maxRangeKm} km Sagwara limit)
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+
               {/* Quick Area / Locality Presets */}
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center gap-2">
-                  <label className="text-xs font-bold text-gray-700">Quick Sagwara Localities</label>
+                  <label className="text-xs font-bold text-gray-700">Verified Sagwara Zones</label>
                   <span className="text-xs text-gray-500">Tap to auto-fill zone</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {LOCALITY_PRESETS.map((item) => (
-                    <button
-                      key={item.area}
-                      type="button"
-                      onClick={() => {
-                        setAreaStreet(item.area)
-                        setDistanceKm(item.distance)
-                        if (item.landmark && !landmark) setLandmark(item.landmark)
-                      }}
-                      className="px-3 py-2 min-h-[36px] bg-gray-100 hover:bg-emerald-50 hover:text-emerald-800 text-xs font-medium text-gray-700 rounded-xl border border-gray-200 transition-colors cursor-pointer"
-                    >
-                      {item.area.split(',')[0]} ({item.distance} km)
-                    </button>
-                  ))}
+                  {SAGWARA_LOCALITIES.map((item) => {
+                    const zoneKm = getPresetDistanceFromHub(item)
+                    const isZoneSelected = areaStreet === item.area && verificationMethod === 'locality'
+                    return (
+                      <button
+                        key={item.area}
+                        type="button"
+                        onClick={() => {
+                          setAreaStreet(item.area)
+                          setDistanceKm(zoneKm)
+                          setLatitude(item.lat)
+                          setLongitude(item.lng)
+                          setVerificationMethod('locality')
+                          setCity('Sagwara')
+                          setPostalCode(item.postalCode)
+                          setGpsStatus(null)
+                          setFormError('')
+                          if (item.landmark && !landmark) setLandmark(item.landmark)
+                        }}
+                        className={`px-3 py-2 min-h-[38px] text-xs font-semibold rounded-xl border transition-colors cursor-pointer ${
+                          isZoneSelected
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-gray-100 hover:bg-emerald-50 hover:text-emerald-800 text-gray-700 border-gray-200'
+                        }`}
+                      >
+                        {item.area.split('(')[0].trim()} ({zoneKm} km)
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
 
@@ -541,22 +674,34 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                 />
               </div>
 
-              {/* Landmark & Pincode */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Landmark, City & Pincode */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-gray-700">Landmark (Optional)</label>
                   <input
                     type="text"
                     value={landmark}
                     onChange={(e) => setLandmark(e.target.value)}
-                    placeholder="e.g. Near Reliance Smart Mall"
+                    placeholder="e.g. Near Reliance Smart"
                     className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-gray-700">City / Postal PIN</label>
+                  <label className="text-xs font-bold text-gray-700">City</label>
                   <input
                     type="text"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    placeholder="Sagwara"
+                    className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-bold text-gray-700">Postal PIN</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
                     value={postalCode}
                     onChange={(e) => setPostalCode(e.target.value)}
                     placeholder="314025"
@@ -569,21 +714,29 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
                 <div className="flex justify-between items-center gap-2">
                   <span className="text-xs font-bold text-slate-800">
-                    Calculated Sagwara Zone Distance
+                    {verificationMethod === 'gps'
+                      ? 'GPS Road Distance (Sagwara Hub)'
+                      : 'Calculated Sagwara Zone Distance'}
                   </span>
-                  <span className="text-xs font-black text-emerald-700 font-mono bg-white px-2.5 py-1 rounded-md border border-slate-200">
-                    {distanceKm.toFixed(1)} km
+                  <span
+                    className={`text-xs font-black font-mono bg-white px-2.5 py-1 rounded-md border ${
+                      distanceKm <= maxRangeKm
+                        ? 'text-emerald-700 border-slate-200'
+                        : 'text-red-700 border-red-300'
+                    }`}
+                  >
+                    {distanceKm.toFixed(1)} km / {maxRangeKm} km max
                   </span>
                 </div>
                 <p className="text-xs text-slate-500">
-                  Distance is assigned automatically from your selected Sagwara locality preset above.
+                  Distance is locked by GPS verification or verified Sagwara zone coordinates.
                 </p>
 
                 {/* Calculation breakdown */}
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs gap-2">
                   <span className="text-slate-600">{deliveryCalc.breakdown}</span>
-                  <span className="font-extrabold text-emerald-700 shrink-0">
-                    {deliveryCalc.isDeliverable ? `₹${deliveryCalc.fee}` : 'Unavailable'}
+                  <span className={`font-extrabold shrink-0 ${deliveryCalc.isDeliverable ? 'text-emerald-700' : 'text-red-600'}`}>
+                    {deliveryCalc.isDeliverable ? `₹${deliveryCalc.fee}` : 'Out of Range'}
                   </span>
                 </div>
               </div>

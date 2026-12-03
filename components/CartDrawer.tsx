@@ -54,6 +54,8 @@ export default function CartDrawer() {
     activeCafe,
     activeAddress,
     deliveryInfo,
+    locationCheck,
+    maxDeliveryRadiusKm,
     isDeliverable,
     isBelowMinimumOrder,
     amountNeededForMinimum,
@@ -237,7 +239,10 @@ export default function CartDrawer() {
           flat_house_no: activeAddress.flat_house_no,
           building_name: activeAddress.building_name,
           area_street: activeAddress.area_street,
-          distance_km: activeAddress.distance_km,
+          distance_km: deliveryInfo.distanceKm,
+          latitude: activeAddress.latitude,
+          longitude: activeAddress.longitude,
+          verification_method: activeAddress.verification_method,
           label: activeAddress.label,
           type: activeAddress.label.toLowerCase() as 'home' | 'work' | 'hostel' | 'other',
         },
@@ -272,6 +277,7 @@ export default function CartDrawer() {
 
   const isCheckoutDisabled =
     isPlacingOrder ||
+    !activeAddress ||
     isBelowMinimumOrder ||
     !isDeliverable ||
     isStoreClosed ||
@@ -454,10 +460,12 @@ export default function CartDrawer() {
                 <div className="pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-1.5 text-xs">
                   <span className="text-slate-600 flex items-center gap-1 font-medium">
                     <Navigation className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                    <span>{activeAddress.distance_km} km from kitchen</span>
+                    <span>
+                      {deliveryInfo.distanceKm.toFixed(1)} km from {activeCafe?.name || 'kitchen'} • Max {maxDeliveryRadiusKm} km
+                    </span>
                   </span>
                   <span className="font-bold text-emerald-800">
-                    ₹{deliveryFee} delivery fee
+                    {isDeliverable ? `₹${deliveryFee} delivery fee` : 'Out of Range'}
                   </span>
                 </div>
               </div>
@@ -525,16 +533,19 @@ export default function CartDrawer() {
               </div>
             )}
 
-            {/* Out of Delivery Range Alert */}
+            {/* Out of Delivery Range / Zone Validation Alert */}
             {!isDeliverable && (
               <div className="bg-red-50 border border-red-300 rounded-2xl p-3.5 flex items-start gap-2.5 text-xs text-red-900">
                 <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-extrabold text-red-950">
-                    Location Beyond 10 km ({deliveryInfo.distanceKm} km)
+                    {locationCheck.code === 'beyond_radius'
+                      ? `Location Beyond ${maxDeliveryRadiusKm} km (${deliveryInfo.distanceKm.toFixed(1)} km)`
+                      : 'Delivery Unavailable for Selected Address'}
                   </span>
                   <p className="text-[11px] text-red-800 mt-1">
-                    We deliver within 10 km to keep your food hot and fresh. Please tap <strong>Change</strong> above to pick a delivery address within 10 km.
+                    {locationCheck.reason ||
+                      `We deliver within ${maxDeliveryRadiusKm} km in Sagwara to keep your food hot and fresh. Tap Change above to pick an eligible address.`}
                   </p>
                 </div>
               </div>
@@ -1144,7 +1155,7 @@ export default function CartDrawer() {
                     : isBelowMinimumOrder
                     ? `Add ₹${amountNeededForMinimum.toFixed(0)} More`
                     : !isDeliverable
-                    ? 'Max 10 km Range'
+                    ? `Max ${maxDeliveryRadiusKm} km Range`
                     : 'Place Order'}
                 </span>
                 <ArrowRight className="w-4 h-4 shrink-0" />

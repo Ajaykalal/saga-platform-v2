@@ -694,7 +694,10 @@ export default function OrderTrackingView({ orderId }: OrderTrackingViewProps) {
             lng: cafe?.longitude ? Number(cafe.longitude) : 74.0242,
           }}
           customerAddress={`${order.delivery_address.building}, ${order.delivery_address.street}`}
-          customerCoordinates={{ lat: 23.6821, lng: 74.0215 }}
+          customerCoordinates={{
+            lat: order.delivery_address.latitude ? Number(order.delivery_address.latitude) : 23.6821,
+            lng: order.delivery_address.longitude ? Number(order.delivery_address.longitude) : 74.0215,
+          }}
           orderStatus={order.status}
           riderName="Vikram Singh"
           distanceKm={order.delivery_address.distance_km || 1.8}

@@ -435,7 +435,7 @@ function AdminDashboard() {
       baseDeliveryFeeInr: Number(cfgBaseFee) || 25,
       baseDeliveryRadiusKm: Number(cfgBaseKm) || 5,
       extraFeePerKmInr: Number(cfgExtraRate) || 6,
-      maxDeliveryRadiusKm: Number(cfgMaxRadius) || 10,
+      maxDeliveryRadiusKm: Number(cfgMaxRadius) || 5,
       riderPayoutPerOrderInr: Number(cfgRiderFee) || 55,
       riderCashLimitInr: Number(cfgCashLimit) || 1500,
       defaultCommissionRate: Number(cfgCommission) || 15,
@@ -2049,7 +2049,7 @@ function AdminDashboard() {
                       onChange={(e) => setCfgMaxRadius(Number(e.target.value))}
                       className="w-full px-3 py-2 border border-slate-200 rounded-xl text-base sm:text-xs font-extrabold text-slate-900 focus:ring-2 focus:ring-emerald-500 outline-none"
                     />
-                    <span className="text-xs text-slate-400 mt-1 block">Drops beyond this are blocked (Default: 10 km)</span>
+                    <span className="text-xs text-slate-400 mt-1 block">Drops beyond this are blocked (Default: 5 km)</span>
                   </div>
 
                   <div>

@@ -3224,6 +3224,9 @@
     .hover\:bg-red-50:hover {
       background-color: var(--color-red-50);
     }
+    .hover\:bg-red-100:hover {
+      background-color: var(--color-red-100);
+    }
     .hover\:bg-rose-50:hover {
       background-color: var(--color-rose-50);
     }
