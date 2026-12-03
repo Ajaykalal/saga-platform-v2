@@ -138,9 +138,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (typeof window === 'undefined') return
     const handleAddressEvent = (event: Event) => {
-      const custom = event as CustomEvent<{ activeAddress?: UserAddress }>
-      if (custom.detail?.activeAddress) {
-        setActiveAddressState(custom.detail.activeAddress)
+      const custom = event as CustomEvent<{ activeAddress?: UserAddress | null }>
+      if (custom.detail && 'activeAddress' in custom.detail) {
+        setActiveAddressState(custom.detail.activeAddress ?? null)
       } else {
         refreshAddress()
       }
@@ -448,21 +448,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
             {/* Cart comparison snapshot */}
             <div className="my-4 p-3 bg-slate-50 rounded-2xl border border-slate-200/70 text-left space-y-1.5 text-xs">
-              <div className="flex items-center justify-between text-slate-500">
-                <span className="flex items-center gap-1.5">
+              <div className="flex items-center justify-between gap-2 text-slate-500">
+                <span className="flex items-center gap-1.5 shrink-0">
                   <span className="w-2 h-2 rounded-full bg-amber-500" />
-                  Current cart:
+                  Replace cart ({totalItems} {totalItems === 1 ? 'item' : 'items'} • ₹{subtotal}):
                 </span>
-                <span className="font-bold text-slate-800 truncate max-w-[130px]">
+                <span className="font-bold text-slate-800 truncate">
                   {conflictModalData.currentCafeName}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-slate-500">
-                <span className="flex items-center gap-1.5">
+              <div className="flex items-center justify-between gap-2 text-slate-500">
+                <span className="flex items-center gap-1.5 shrink-0">
                   <span className="w-2 h-2 rounded-full bg-emerald-500" />
                   {conflictModalData.pendingItems.length > 1 ? 'New order:' : 'New dish:'}
                 </span>
-                <span className="font-bold text-emerald-700 truncate max-w-[160px]">
+                <span className="font-bold text-emerald-700 truncate">
                   {conflictModalData.pendingItems.length > 1
                     ? `${conflictModalData.pendingItems.reduce((s, e) => s + e.quantity, 0)} items (${conflictModalData.pendingItems[0].item.name} +${conflictModalData.pendingItems.length - 1})`
                     : conflictModalData.pendingItems[0]?.item.name}
@@ -470,21 +470,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
               </div>
             </div>
 
-            {/* Action Buttons matching user Option C */}
+            {/* Action Buttons */}
             <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={handleCancelSwitch}
-                className="py-3 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer tap-feedback"
+                className="min-h-[44px] py-3 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer tap-feedback"
               >
-                Go Back
+                Keep Current Cart
               </button>
               <button
                 type="button"
                 onClick={handleConfirmSwitch}
-                className="py-3 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-md transition-colors cursor-pointer tap-feedback"
+                className="min-h-[44px] py-3 px-3 bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-extrabold rounded-xl shadow-md transition-colors cursor-pointer tap-feedback"
               >
-                Clear Cart &amp; Add
+                Clear &amp; Switch
               </button>
             </div>
           </div>

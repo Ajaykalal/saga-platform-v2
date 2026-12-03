@@ -29,10 +29,13 @@ import {
   Eye,
   EyeOff,
   CreditCard,
+  Download,
+  RotateCw,
 } from 'lucide-react'
 import { useAuth, recordSupportRequest } from '@/lib/context/AuthContext'
 import { useCart } from '@/lib/context/CartContext'
 import { getPaymentConfig } from '@/lib/config/paymentConfig'
+import { getStoredCafes, getStoredMenuItems } from '@/lib/services/cafeService'
 import { getOrdersForUser, SAGA_ORDERS_EVENT } from '@/lib/services/orderService'
 import {
   getStoredAddresses,
@@ -47,7 +50,7 @@ import Navbar from '@/components/Navbar'
 
 export default function ProfilePage() {
   const { user, loginWithPhonePin, registerWithPhonePin, logout, isPhoneRegistered } = useAuth()
-  const { activeAddress: cartAddress } = useCart()
+  const { activeAddress: cartAddress, addItem, openCart } = useCart()
 
   // Authentication State for Logged Out users
   const [isRegisterMode, setIsRegisterMode] = useState(false)
@@ -127,7 +130,34 @@ export default function ProfilePage() {
       window.removeEventListener(SAGA_ADDRESS_EVENT, loadData)
       window.removeEventListener('storage', loadData)
     }
-  }, [loadData])
+  }, [loadData, activeSection])
+
+  const handleRepeatOrder = (order: Order) => {
+    const cafes = getStoredCafes()
+    const menuItems = getStoredMenuItems()
+    const cafe = cafes.find((c) => c.id === order.cafe_id) || cafes[0]
+    order.items.forEach((orderItem) => {
+      const menuItem = menuItems.find((m) => m.id === orderItem.menu_item_id) || {
+        id: orderItem.menu_item_id,
+        cafe_id: order.cafe_id,
+        name: orderItem.name,
+        description: '',
+        price_inr: orderItem.price_inr,
+        category: 'Meals',
+        image_url: orderItem.image_url || cafe.banner_url || '',
+        is_veg: orderItem.is_veg ?? true,
+        is_available: true,
+        preparation_time_min: 15,
+        tags: [],
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      }
+      for (let i = 0; i < orderItem.quantity; i++) {
+        addItem(menuItem, { id: cafe.id, name: cafe.name, slug: cafe.slug })
+      }
+    })
+    openCart()
+  }
 
   // Handle Log In / Register Submit
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -193,7 +223,7 @@ export default function ProfilePage() {
       recipient_name: addrRecipient.trim(),
       phone: addrPhone.trim(),
       flat_house_no: addrFlat.trim(),
-      building_name: addrBuilding.trim() || 'Residential',
+      building_name: addrBuilding.trim(),
       area_street: addrStreet.trim(),
       landmark: addrLandmark.trim(),
       city: 'Sagwara',
@@ -365,11 +395,16 @@ export default function ProfilePage() {
                       )}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={() => {
+                      onClick={(e) => {
                         const cleanNum = phoneNumber.replace(/\D/g, '')
-                        if (cleanNum) recordSupportRequest(cleanNum, 'forgot_pin')
+                        if (cleanNum.length < 10) {
+                          e.preventDefault()
+                          setAuthError('Enter your 10-digit mobile number above before requesting a PIN reset.')
+                          return
+                        }
+                        recordSupportRequest(cleanNum, 'forgot_pin')
                       }}
-                      className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1"
+                      className="text-xs font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 min-h-[40px] px-2 -mr-2"
                     >
                       <MessageCircle className="w-3.5 h-3.5 text-emerald-500" />
                       Forgot PIN?
@@ -384,9 +419,9 @@ export default function ProfilePage() {
                     inputMode="numeric"
                     value={pin}
                     onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                    placeholder="••••"
+                    placeholder="Enter 4-digit PIN"
                     maxLength={4}
-                    className="w-full h-12 pl-10 pr-12 bg-gray-50 border border-gray-200 rounded-2xl text-center text-lg font-black tracking-widest focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-mono"
+                    className="w-full h-12 pl-10 pr-12 bg-gray-50 border border-gray-200 rounded-2xl text-left text-base font-black tracking-widest focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all font-mono placeholder:tracking-normal placeholder:font-sans placeholder:font-medium placeholder:text-sm"
                   />
                   <button
                     type="button"
@@ -414,7 +449,7 @@ export default function ProfilePage() {
                   {authLoading
                     ? 'Verifying...'
                     : isRegisterMode
-                    ? 'Sign Up & Start Ordering'
+                    ? 'Create Account'
                     : 'Sign In to FoodLo'}
                 </span>
                 <ArrowRight className="w-4 h-4" />
@@ -588,42 +623,54 @@ export default function ProfilePage() {
                     </div>
                     <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new CustomEvent('foodlo:open-install-prompt'))}
+                    className="w-full p-4 sm:px-5 min-h-[72px] flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors text-left cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-11 h-11 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center shrink-0 group-hover:bg-teal-100 transition-colors">
+                        <Download className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-sm font-extrabold text-gray-900 block">
+                          Install FoodLo App
+                        </span>
+                        <span className="text-xs text-gray-500 block truncate">
+                          Add shortcut to Home Screen for 1-tap ordering
+                        </span>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+                  </button>
                 </div>
               </>
             ) : (
               /* Focused Drill-Down Sub-View Back Header */
-              <div className="bg-white rounded-2xl px-4 py-3 border border-gray-100 shadow-xs flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => setActiveSection(null)}
-                    aria-label="Back to Account"
-                    className="min-w-[44px] min-h-[44px] rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                  </button>
-                  <div className="min-w-0">
-                    <h1 className="text-base font-black text-gray-900 truncate">
-                      {activeSection === 'orders'
-                        ? 'Your Orders'
-                        : activeSection === 'payments'
-                        ? 'Payments & History'
-                        : activeSection === 'addresses'
-                        ? 'Saved Addresses'
-                        : 'Help & Support'}
-                    </h1>
-                    <p className="text-xs text-gray-500 truncate">
-                      {user.full_name} • Account
-                    </p>
-                  </div>
-                </div>
+              <div className="bg-white rounded-2xl px-4 py-3 border border-gray-100 shadow-xs flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => setActiveSection(null)}
-                  className="text-xs font-bold text-emerald-700 hover:text-emerald-800 px-3 py-2 min-h-[40px] rounded-xl hover:bg-emerald-50 cursor-pointer shrink-0"
+                  aria-label="Back to Account"
+                  className="min-w-[44px] min-h-[44px] rounded-xl bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 border border-slate-200 flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 >
-                  All Sections
+                  <ArrowLeft className="w-4 h-4" />
                 </button>
+                <div className="min-w-0">
+                  <h1 className="text-base font-black text-gray-900 truncate">
+                    {activeSection === 'orders'
+                      ? 'Your Orders'
+                      : activeSection === 'payments'
+                      ? 'Payments & History'
+                      : activeSection === 'addresses'
+                      ? 'Saved Addresses'
+                      : 'Help & Support'}
+                  </h1>
+                  <p className="text-xs text-gray-500 truncate">
+                    {user.full_name} • Account
+                  </p>
+                </div>
               </div>
             )}
 
@@ -669,7 +716,7 @@ export default function ProfilePage() {
                                   ? 'bg-emerald-100 text-emerald-800'
                                   : order.status === 'cancelled'
                                   ? 'bg-rose-100 text-rose-800'
-                                  : 'bg-amber-100 text-amber-800 animate-pulse'
+                                  : 'bg-amber-100 text-amber-800'
                               }`}
                             >
                               {order.status.replace(/_/g, ' ')}
@@ -692,16 +739,26 @@ export default function ProfilePage() {
                           ))}
                         </div>
 
-                        {/* Date and Track Action */}
-                        <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
+                        {/* Date, Reorder & Track Action */}
+                        <div className="pt-2 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
                           <span>{new Date(order.created_at).toLocaleDateString()}</span>
-                          <Link
-                            href={`/orders/${order.id}`}
-                            className="font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1 py-1"
-                          >
-                            <span>{order.status === 'delivered' ? 'View Receipt & Rate' : 'Track Live'}</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
-                          </Link>
+                          <div className="flex items-center gap-2">
+                            <Link
+                              href={`/orders/${order.id}`}
+                              className="font-bold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 py-2 px-2 min-h-[40px]"
+                            >
+                              <span>{order.status === 'delivered' ? 'View Receipt & Rate' : 'Track Live'}</span>
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => handleRepeatOrder(order)}
+                              className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                            >
+                              <RotateCw className="w-3.5 h-3.5" />
+                              <span>Reorder</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -739,8 +796,12 @@ export default function ProfilePage() {
                               Order #{order.order_number}
                             </h4>
                             <p className="text-xs text-gray-500">
-                              {order.payment_method?.toUpperCase() || 'UPI'} •{' '}
-                              {new Date(order.created_at).toLocaleDateString()}
+                              {order.payment_method === 'upi_direct' || order.payment_method === 'upi'
+                                ? 'Direct UPI'
+                                : order.payment_method === 'cod'
+                                ? 'Cash on Delivery'
+                                : order.payment_method?.toUpperCase() || 'Direct UPI'}{' '}
+                              • {new Date(order.created_at).toLocaleDateString()}
                             </p>
                           </div>
                         </div>
@@ -749,7 +810,13 @@ export default function ProfilePage() {
                           <span className="text-xs font-black text-gray-900 block">
                             ₹{order.total_amount_inr}
                           </span>
-                          <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full inline-block mt-0.5">
+                          <span
+                            className={`text-xs font-bold px-2.5 py-0.5 rounded-full inline-block mt-0.5 border ${
+                              order.payment_status === 'paid'
+                                ? 'text-emerald-700 bg-emerald-50 border-emerald-200'
+                                : 'text-amber-800 bg-amber-50 border-amber-200'
+                            }`}
+                          >
                             {order.payment_status === 'paid' ? 'PAID' : 'PENDING'}
                           </span>
                         </div>
@@ -975,7 +1042,15 @@ export default function ProfilePage() {
 
                 {/* Addresses List */}
                 <div className="space-y-3">
-                  {addresses.map((addr) => {
+                  {addresses.length === 0 ? (
+                    <div className="bg-white rounded-3xl p-8 text-center border border-gray-100 space-y-3">
+                      <MapPin className="w-8 h-8 text-gray-300 mx-auto" />
+                      <p className="text-sm font-bold text-gray-800">No saved addresses yet</p>
+                      <p className="text-xs text-gray-500">
+                        Add your Sagwara delivery drop address to speed up checkout.
+                      </p>
+                    </div>
+                  ) : addresses.map((addr) => {
                     const isSelected = selectedAddressId === addr.id
                     return (
                       <div
@@ -1013,7 +1088,12 @@ export default function ProfilePage() {
                           </div>
 
                           {/* Actions */}
-                          <div className="flex items-center gap-0.5 shrink-0">
+                          <div className="flex items-center gap-1 shrink-0">
+                            {addresses.length <= 1 && (
+                              <span className="text-xs text-gray-400 mr-1 hidden sm:inline">
+                                Primary (kept)
+                              </span>
+                            )}
                             <button
                               onClick={() => handleStartEdit(addr)}
                               className="w-10 h-10 text-gray-400 hover:text-emerald-600 rounded-xl hover:bg-gray-50 flex items-center justify-center transition-colors cursor-pointer"
@@ -1097,10 +1177,18 @@ export default function ProfilePage() {
                   <span>Chat on WhatsApp (+91 {paymentConfig.supportWhatsApp?.slice(-10)})</span>
                 </a>
 
-                <div className="bg-gray-50 rounded-2xl p-3.5 text-xs text-gray-600 space-y-1">
+                <div className="bg-gray-50 rounded-2xl p-3.5 text-xs text-gray-600 space-y-1.5">
                   <p className="font-bold text-gray-900">Support Hours:</p>
                   <p>Daily: 10:00 AM – 11:00 PM (Matching Sagwara cafe kitchen hours)</p>
-                  <p>Helpline: {paymentConfig.supportPhone || '+91 9351956481'}</p>
+                  <p>
+                    Helpline:{' '}
+                    <a
+                      href={`tel:${paymentConfig.supportPhone || '+919351956481'}`}
+                      className="font-bold text-emerald-700 hover:underline"
+                    >
+                      {paymentConfig.supportPhone || '+91 9351956481'}
+                    </a>
+                  </p>
                 </div>
               </div>
             )}

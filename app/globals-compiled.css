@@ -3,9 +3,7 @@
 @layer theme, base, components, utilities;
 @layer theme {
   :root, :host {
-    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
-      "Noto Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
-      "Segoe UI Symbol", "Noto Color Emoji";
+    --font-sans: var(--font-roboto), var(--font-noto-sans), -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
       "Courier New", monospace;
     --color-red-50: oklch(97.1% 0.013 17.38);
@@ -18,6 +16,7 @@
     --color-red-800: oklch(44.4% 0.177 26.899);
     --color-red-900: oklch(39.6% 0.141 25.723);
     --color-red-950: oklch(25.8% 0.092 26.042);
+    --color-orange-500: oklch(70.5% 0.213 47.604);
     --color-orange-700: oklch(55.3% 0.195 38.402);
     --color-amber-50: oklch(98.7% 0.022 95.277);
     --color-amber-100: oklch(96.2% 0.059 95.617);
@@ -356,12 +355,6 @@
   .sticky {
     position: sticky;
   }
-  .-inset-1\.5 {
-    inset: calc(var(--spacing) * -1.5);
-  }
-  .-inset-3 {
-    inset: calc(var(--spacing) * -3);
-  }
   .inset-0 {
     inset: 0px;
   }
@@ -394,9 +387,6 @@
   }
   .top-4 {
     top: calc(var(--spacing) * 4);
-  }
-  .top-6 {
-    top: calc(var(--spacing) * 6);
   }
   .top-14 {
     top: calc(var(--spacing) * 14);
@@ -437,9 +427,6 @@
   .right-\[-10\%\] {
     right: -10%;
   }
-  .-bottom-6 {
-    bottom: calc(var(--spacing) * -6);
-  }
   .bottom-0 {
     bottom: 0px;
   }
@@ -469,9 +456,6 @@
   }
   .left-1\.5 {
     left: calc(var(--spacing) * 1.5);
-  }
-  .left-1\/2 {
-    left: calc(1 / 2 * 100%);
   }
   .left-2 {
     left: calc(var(--spacing) * 2);
@@ -511,6 +495,9 @@
   }
   .z-\[70\] {
     z-index: 70;
+  }
+  .z-\[80\] {
+    z-index: 80;
   }
   .z-\[100\] {
     z-index: 100;
@@ -569,6 +556,9 @@
   .mt-8 {
     margin-top: calc(var(--spacing) * 8);
   }
+  .-mr-2 {
+    margin-right: calc(var(--spacing) * -2);
+  }
   .-mr-6 {
     margin-right: calc(var(--spacing) * -6);
   }
@@ -604,9 +594,6 @@
   }
   .mb-6 {
     margin-bottom: calc(var(--spacing) * 6);
-  }
-  .-ml-\[1px\] {
-    margin-left: calc(1px * -1);
   }
   .ml-1 {
     margin-left: var(--spacing);
@@ -764,11 +751,11 @@
   .h-full {
     height: 100%;
   }
+  .max-h-48 {
+    max-height: calc(var(--spacing) * 48);
+  }
   .max-h-56 {
     max-height: calc(var(--spacing) * 56);
-  }
-  .max-h-64 {
-    max-height: calc(var(--spacing) * 64);
   }
   .max-h-\[88dvh\] {
     max-height: 88dvh;
@@ -805,6 +792,9 @@
   }
   .min-h-\[46px\] {
     min-height: 46px;
+  }
+  .min-h-\[56px\] {
+    min-height: 56px;
   }
   .min-h-\[72px\] {
     min-height: 72px;
@@ -896,8 +886,8 @@
   .w-44 {
     width: calc(var(--spacing) * 44);
   }
-  .w-52 {
-    width: calc(var(--spacing) * 52);
+  .w-48 {
+    width: calc(var(--spacing) * 48);
   }
   .w-64 {
     width: calc(var(--spacing) * 64);
@@ -940,9 +930,6 @@
   }
   .max-w-\[115px\] {
     max-width: 115px;
-  }
-  .max-w-\[120px\] {
-    max-width: 120px;
   }
   .max-w-\[130px\] {
     max-width: 130px;
@@ -1013,10 +1000,6 @@
   .shrink-0 {
     flex-shrink: 0;
   }
-  .-translate-x-1\/2 {
-    --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
-    translate: var(--tw-translate-x) var(--tw-translate-y);
-  }
   .translate-x-16 {
     --tw-translate-x: calc(var(--spacing) * 16);
     translate: var(--tw-translate-x) var(--tw-translate-y);
@@ -1070,6 +1053,9 @@
   }
   .cursor-pointer {
     cursor: pointer;
+  }
+  .resize-y {
+    resize: vertical;
   }
   .grid-cols-1 {
     grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -1545,9 +1531,6 @@
   .bg-\[\#25D366\] {
     background-color: #25D366;
   }
-  .bg-\[\#F2F4F8\] {
-    background-color: #F2F4F8;
-  }
   .bg-\[\#F9FAFB\] {
     background-color: #F9FAFB;
   }
@@ -1665,9 +1648,6 @@
   .bg-blue-600 {
     background-color: var(--color-blue-600);
   }
-  .bg-blue-700 {
-    background-color: var(--color-blue-700);
-  }
   .bg-emerald-50 {
     background-color: var(--color-emerald-50);
   }
@@ -1716,6 +1696,9 @@
       background-color: color-mix(in oklab, var(--color-emerald-100) 70%, transparent);
     }
   }
+  .bg-emerald-300 {
+    background-color: var(--color-emerald-300);
+  }
   .bg-emerald-400 {
     background-color: var(--color-emerald-400);
   }
@@ -1732,12 +1715,6 @@
     background-color: color-mix(in srgb, oklch(69.6% 0.17 162.48) 20%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-emerald-500) 20%, transparent);
-    }
-  }
-  .bg-emerald-500\/30 {
-    background-color: color-mix(in srgb, oklch(69.6% 0.17 162.48) 30%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-emerald-500) 30%, transparent);
     }
   }
   .bg-emerald-600 {
@@ -1905,12 +1882,6 @@
   .bg-slate-900 {
     background-color: var(--color-slate-900);
   }
-  .bg-slate-900\/90 {
-    background-color: color-mix(in srgb, oklch(20.8% 0.042 265.755) 90%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in oklab, var(--color-slate-900) 90%, transparent);
-    }
-  }
   .bg-slate-950\/60 {
     background-color: color-mix(in srgb, oklch(12.9% 0.042 264.695) 60%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1923,11 +1894,20 @@
       background-color: color-mix(in oklab, var(--color-slate-950) 70%, transparent);
     }
   }
+  .bg-slate-950\/75 {
+    background-color: color-mix(in srgb, oklch(12.9% 0.042 264.695) 75%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-slate-950) 75%, transparent);
+    }
+  }
   .bg-slate-950\/90 {
     background-color: color-mix(in srgb, oklch(12.9% 0.042 264.695) 90%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
       background-color: color-mix(in oklab, var(--color-slate-950) 90%, transparent);
     }
+  }
+  .bg-teal-50 {
+    background-color: var(--color-teal-50);
   }
   .bg-teal-100 {
     background-color: var(--color-teal-100);
@@ -2319,6 +2299,9 @@
   .py-16 {
     padding-block: calc(var(--spacing) * 16);
   }
+  .pt-0\.5 {
+    padding-top: calc(var(--spacing) * 0.5);
+  }
   .pt-1 {
     padding-top: var(--spacing);
   }
@@ -2336,9 +2319,6 @@
   }
   .pt-4 {
     padding-top: calc(var(--spacing) * 4);
-  }
-  .pt-5 {
-    padding-top: calc(var(--spacing) * 5);
   }
   .pt-6 {
     padding-top: calc(var(--spacing) * 6);
@@ -2384,6 +2364,9 @@
   }
   .pb-4 {
     padding-bottom: calc(var(--spacing) * 4);
+  }
+  .pb-6 {
+    padding-bottom: calc(var(--spacing) * 6);
   }
   .pb-8 {
     padding-bottom: calc(var(--spacing) * 8);
@@ -2463,6 +2446,10 @@
   }
   .text-\[11px\] {
     font-size: 11px;
+  }
+  .leading-none {
+    --tw-leading: 1;
+    line-height: 1;
   }
   .leading-relaxed {
     --tw-leading: var(--leading-relaxed);
@@ -2649,6 +2636,9 @@
   .text-indigo-800 {
     color: var(--color-indigo-800);
   }
+  .text-orange-500 {
+    color: var(--color-orange-500);
+  }
   .text-purple-600 {
     color: var(--color-purple-600);
   }
@@ -2730,6 +2720,9 @@
   .text-slate-950 {
     color: var(--color-slate-950);
   }
+  .text-teal-700 {
+    color: var(--color-teal-700);
+  }
   .text-teal-800 {
     color: var(--color-teal-800);
   }
@@ -2764,14 +2757,8 @@
   .accent-emerald-500 {
     accent-color: var(--color-emerald-500);
   }
-  .accent-emerald-600 {
-    accent-color: var(--color-emerald-600);
-  }
   .opacity-25 {
     opacity: 25%;
-  }
-  .opacity-60 {
-    opacity: 60%;
   }
   .opacity-75 {
     opacity: 75%;
@@ -2839,12 +2826,6 @@
       --tw-shadow-color: color-mix(in oklab, color-mix(in oklab, var(--color-emerald-600) 30%, transparent) var(--tw-shadow-alpha), transparent);
     }
   }
-  .ring-blue-500\/40 {
-    --tw-ring-color: color-mix(in srgb, oklch(62.3% 0.214 259.815) 40%, transparent);
-    @supports (color: color-mix(in lab, red, red)) {
-      --tw-ring-color: color-mix(in oklab, var(--color-blue-500) 40%, transparent);
-    }
-  }
   .ring-emerald-100 {
     --tw-ring-color: var(--color-emerald-100);
   }
@@ -2863,10 +2844,10 @@
       --tw-ring-color: color-mix(in oklab, var(--color-emerald-500) 30%, transparent);
     }
   }
-  .ring-emerald-500\/40 {
-    --tw-ring-color: color-mix(in srgb, oklch(69.6% 0.17 162.48) 40%, transparent);
+  .ring-emerald-500\/50 {
+    --tw-ring-color: color-mix(in srgb, oklch(69.6% 0.17 162.48) 50%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
-      --tw-ring-color: color-mix(in oklab, var(--color-emerald-500) 40%, transparent);
+      --tw-ring-color: color-mix(in oklab, var(--color-emerald-500) 50%, transparent);
     }
   }
   .blur-2xl {
@@ -2940,10 +2921,6 @@
     --tw-duration: 500ms;
     transition-duration: 500ms;
   }
-  .duration-700 {
-    --tw-duration: 700ms;
-    transition-duration: 700ms;
-  }
   .outline-none {
     --tw-outline-style: none;
     outline-style: none;
@@ -2990,6 +2967,9 @@
     .group-hover\:bg-purple-100:is(:where(.group):hover *) {
       background-color: var(--color-purple-100);
     }
+    .group-hover\:bg-teal-100:is(:where(.group):hover *) {
+      background-color: var(--color-teal-100);
+    }
     .group-hover\:text-blue-600:is(:where(.group):hover *) {
       color: var(--color-blue-600);
     }
@@ -3019,9 +2999,17 @@
   .placeholder\:font-sans::placeholder {
     font-family: var(--font-sans);
   }
+  .placeholder\:text-sm::placeholder {
+    font-size: var(--text-sm);
+    line-height: var(--tw-leading, var(--text-sm--line-height));
+  }
   .placeholder\:text-xs::placeholder {
     font-size: var(--text-xs);
     line-height: var(--tw-leading, var(--text-xs--line-height));
+  }
+  .placeholder\:font-medium::placeholder {
+    --tw-font-weight: var(--font-weight-medium);
+    font-weight: var(--font-weight-medium);
   }
   .placeholder\:font-normal::placeholder {
     --tw-font-weight: var(--font-weight-normal);
@@ -3284,6 +3272,14 @@
     .hover\:bg-slate-800:hover {
       background-color: var(--color-slate-800);
     }
+    .hover\:bg-slate-800\/70:hover {
+      background-color: color-mix(in srgb, oklch(27.9% 0.041 260.031) 70%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-slate-800\/70:hover {
+        background-color: color-mix(in oklab, var(--color-slate-800) 70%, transparent);
+      }
+    }
     .hover\:bg-slate-900:hover {
       background-color: var(--color-slate-900);
     }
@@ -3315,12 +3311,6 @@
     .hover\:text-emerald-800:hover {
       color: var(--color-emerald-800);
     }
-    .hover\:text-emerald-900:hover {
-      color: var(--color-emerald-900);
-    }
-    .hover\:text-gray-600:hover {
-      color: var(--color-gray-600);
-    }
     .hover\:text-gray-700:hover {
       color: var(--color-gray-700);
     }
@@ -3341,9 +3331,6 @@
     }
     .hover\:text-rose-600:hover {
       color: var(--color-rose-600);
-    }
-    .hover\:text-slate-200:hover {
-      color: var(--color-slate-200);
     }
     .hover\:text-slate-400:hover {
       color: var(--color-slate-400);
@@ -3503,8 +3490,14 @@
     .sm\:h-6 {
       height: calc(var(--spacing) * 6);
     }
+    .sm\:h-7 {
+      height: calc(var(--spacing) * 7);
+    }
     .sm\:h-10 {
       height: calc(var(--spacing) * 10);
+    }
+    .sm\:h-14 {
+      height: calc(var(--spacing) * 14);
     }
     .sm\:h-16 {
       height: calc(var(--spacing) * 16);
@@ -3527,8 +3520,14 @@
     .sm\:w-6 {
       width: calc(var(--spacing) * 6);
     }
+    .sm\:w-7 {
+      width: calc(var(--spacing) * 7);
+    }
     .sm\:w-10 {
       width: calc(var(--spacing) * 10);
+    }
+    .sm\:w-14 {
+      width: calc(var(--spacing) * 14);
     }
     .sm\:w-64 {
       width: calc(var(--spacing) * 64);
@@ -3596,6 +3595,11 @@
     .sm\:gap-4 {
       gap: calc(var(--spacing) * 4);
     }
+    :where(.sm\:space-y-6 > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 6) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 6) * calc(1 - var(--tw-space-y-reverse)));
+    }
     .sm\:self-auto {
       align-self: auto;
     }
@@ -3649,6 +3653,9 @@
     }
     .sm\:py-6 {
       padding-block: calc(var(--spacing) * 6);
+    }
+    .sm\:pt-5 {
+      padding-top: calc(var(--spacing) * 5);
     }
     .sm\:pt-6 {
       padding-top: calc(var(--spacing) * 6);

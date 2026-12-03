@@ -56,6 +56,7 @@ export interface Cafe {
   description?: string | null
   address: string
   city: string
+  phone?: string | null
   latitude?: number | null
   longitude?: number | null
   banner_url?: string | null

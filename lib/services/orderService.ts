@@ -47,10 +47,25 @@ export function normalizeOrderForFoodLo(order: Order): Order {
       }
     : addr
 
+  const fakeProofUrls = [
+    'photo-1526367790999-0150786686a2',
+    'photo-1549465220-1a8b9238cd48',
+  ]
+  const pickupPhoto =
+    order.pickup_photo_url && fakeProofUrls.some((id) => order.pickup_photo_url?.includes(id))
+      ? null
+      : order.pickup_photo_url || null
+  const deliveryPhoto =
+    order.delivery_photo_url && fakeProofUrls.some((id) => order.delivery_photo_url?.includes(id))
+      ? null
+      : order.delivery_photo_url || null
+
   return {
     ...order,
     order_number: normalizedNum,
     delivery_address: normalizedAddress,
+    pickup_photo_url: pickupPhoto,
+    delivery_photo_url: deliveryPhoto,
   }
 }
 

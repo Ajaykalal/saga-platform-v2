@@ -18,6 +18,7 @@ import {
   QrCode,
   Copy,
   Check,
+  Download,
   ExternalLink,
   AlertCircle,
   MapPin,
@@ -333,7 +334,7 @@ export default function CartDrawer() {
               Order #{createdOrder.order_number}
             </h3>
             <p className="text-xs text-gray-500 max-w-xs mb-5">
-              Your meal is now being freshly prepared in the kitchen. Estimated arrival in 20–25 minutes.
+              Sent to {createdOrder.cafe_id ? 'the kitchen' : 'cafe'} • Awaiting quick kitchen confirmation (est. 20–25 mins).
             </p>
 
             {/* Handover OTP card */}
@@ -351,11 +352,11 @@ export default function CartDrawer() {
               </span>
             </div>
 
-            {/* Non-Cancellable Fresh Order Alert */}
+            {/* Order Dispatch & Payment Status Pill */}
             <div className="w-full bg-slate-50 rounded-xl p-2.5 border border-slate-200 mb-5 text-left text-xs text-slate-600 flex items-center justify-between gap-2">
               <span className="flex items-center gap-1.5 font-medium">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                <span>Fresh Cooking Active • Non-cancellable</span>
+                <span>Sent to kitchen • Confirming shortly</span>
               </span>
               <span className="font-mono font-bold text-xs text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded whitespace-nowrap shrink-0">
                 {createdOrder.payment_method === 'cod'
@@ -369,16 +370,27 @@ export default function CartDrawer() {
             {/* Actions */}
             <div className="w-full space-y-2.5">
               <button
+                type="button"
                 onClick={handleNavigateToTracking}
-                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full min-h-[44px] py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Navigation className="w-4 h-4" />
                 <span>Track Live Order &amp; Rider</span>
               </button>
 
               <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('foodlo:open-install-prompt'))}
+                className="w-full min-h-[44px] py-3 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-xs rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span>Add FoodLo to Home Screen (Live Updates)</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={handleCloseSuccess}
-                className="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
+                className="w-full min-h-[44px] py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-all cursor-pointer"
               >
                 Back to Storefront
               </button>
@@ -883,16 +895,16 @@ export default function CartDrawer() {
                 </button>
               </div>
 
-              {/* Instant UPI Details Card */}
+              {/* Instant UPI Details Card with Clean Tab Switch */}
               {paymentMethod === 'upi_direct' ? (
                 <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="min-w-0">
                       <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 block">
-                        Direct Merchant UPI
+                        FoodLo Sagwara Official UPI
                       </span>
                       <span className="text-xs font-black text-slate-900 block truncate">
-                        FoodLo ({SAGA_PAYMENT_CONFIG.upiId})
+                        {SAGA_PAYMENT_CONFIG.upiId}
                       </span>
                     </div>
                     <button
@@ -902,56 +914,81 @@ export default function CartDrawer() {
                     >
                       {copiedUpi ? (
                         <>
-                          <Check className="w-3 h-3 text-emerald-600" />
+                          <Check className="w-3.5 h-3.5 text-emerald-600" />
                           <span>Copied!</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3 h-3 text-emerald-600" />
+                          <Copy className="w-3.5 h-3.5 text-emerald-600" />
                           <span>Copy UPI</span>
                         </>
                       )}
                     </button>
                   </div>
 
-                  {/* 1-Tap Mobile UPI Intent */}
-                  <a
-                    href={createUpiPaymentIntent({
-                      amountInr: grandTotal,
-                      orderNumber: 'NEW',
-                    })}
-                    className="w-full min-h-[44px] py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors"
-                  >
-                    <span>Tap to Pay ₹{grandTotal.toFixed(2)} in GPay / PhonePe / Paytm</span>
-                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                  </a>
-
-                  {/* Standee QR Toggle */}
-                  <div className="pt-2 border-t border-emerald-200/60">
+                  {/* Clean Toggle: UPI Intent vs Scan/Save QR */}
+                  <div className="grid grid-cols-2 gap-1.5 bg-white p-1 rounded-xl border border-emerald-200">
                     <button
                       type="button"
-                      onClick={() => setShowQrStandee(!showQrStandee)}
-                      className="w-full min-h-[44px] py-2 text-center text-xs font-bold text-emerald-700 hover:text-emerald-900 flex items-center justify-center gap-1.5 cursor-pointer"
+                      onClick={() => setShowQrStandee(false)}
+                      className={`min-h-[40px] px-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        !showQrStandee
+                          ? 'bg-emerald-600 text-white shadow-2xs'
+                          : 'text-slate-600 hover:bg-slate-50'
+                      }`}
                     >
-                      <QrCode className="w-4 h-4" />
-                      <span>{showQrStandee ? 'Hide Paytm Standee QR' : 'Scan Paytm Standee QR Code'}</span>
+                      Pay via UPI App
                     </button>
-
-                    {showQrStandee && (
-                      <div className="mt-2 p-3 bg-white rounded-xl border border-emerald-200 text-center space-y-2">
-                        <div className="relative w-52 max-h-64 p-2 mx-auto rounded-xl overflow-hidden border border-slate-200 shadow-sm flex items-center justify-center bg-white">
-                          <img
-                            src={SAGA_PAYMENT_CONFIG.qrImageUrl}
-                            alt="Paytm UPI Standee QR - Ajay Kalal"
-                            className="w-full h-auto max-h-56 object-contain"
-                          />
-                        </div>
-                        <p className="text-xs text-slate-600">
-                          Scan using <strong>Paytm, PhonePe, GPay</strong> or any UPI App to pay <strong>₹{grandTotal.toFixed(2)}</strong> directly.
-                        </p>
-                      </div>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowQrStandee(true)}
+                      className={`min-h-[40px] px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+                        showQrStandee
+                          ? 'bg-emerald-600 text-white shadow-2xs'
+                          : 'text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      <QrCode className="w-3.5 h-3.5" />
+                      <span>Scan / Save QR</span>
+                    </button>
                   </div>
+
+                  {!showQrStandee ? (
+                    <a
+                      href={createUpiPaymentIntent({
+                        amountInr: grandTotal,
+                        orderNumber: 'NEW',
+                      })}
+                      className="w-full min-h-[44px] py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+                    >
+                      <span>Pay ₹{grandTotal.toFixed(2)} in GPay / PhonePe / Paytm</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    </a>
+                  ) : (
+                    <div className="p-3 bg-white rounded-xl border border-emerald-200 text-center space-y-2.5">
+                      <p className="text-xs font-bold text-slate-900">
+                        FoodLo Sagwara Merchant QR
+                      </p>
+                      <div className="relative w-44 mx-auto rounded-xl overflow-hidden border border-slate-200 shadow-sm bg-white p-2">
+                        <img
+                          src={SAGA_PAYMENT_CONFIG.qrImageUrl}
+                          alt="FoodLo Sagwara Paytm UPI Standee QR"
+                          className="w-full h-auto max-h-48 object-contain"
+                        />
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        Pay <strong>₹{grandTotal.toFixed(2)}</strong> • Bank statement may show proprietor name <strong>{SAGA_PAYMENT_CONFIG.merchantName}</strong>.
+                      </p>
+                      <a
+                        href={SAGA_PAYMENT_CONFIG.qrImageUrl}
+                        download="foodlo-sagwara-upi-qr.jpg"
+                        className="w-full min-h-[40px] py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download QR to Pay from Gallery</span>
+                      </a>
+                    </div>
+                  )}
 
                   {/* Optional UTR Ref Field */}
                   <div className="pt-2 border-t border-emerald-200/60 space-y-1.5">
@@ -974,8 +1011,8 @@ export default function CartDrawer() {
                     <Banknote className="w-4 h-4 text-emerald-600" />
                     <span>Pay at Doorstep Options:</span>
                   </div>
-                  <p className="text-[11px] text-slate-500">
-                    You can pay the rider in physical cash or scan the FoodLo Doorstep UPI QR on arrival.
+                  <p className="text-xs text-slate-500">
+                    Pay the rider in physical cash or scan the FoodLo Doorstep UPI QR on arrival.
                   </p>
                 </div>
               )}
@@ -1023,7 +1060,7 @@ export default function CartDrawer() {
                 </div>
               )}
               <div className="flex justify-between items-center text-xs text-gray-600">
-                <span>Platform Fee</span>
+                <span>Platform Fee (Same menu price)</span>
                 <span>₹{platformFee.toFixed(2)}</span>
               </div>
 
@@ -1035,13 +1072,13 @@ export default function CartDrawer() {
               </div>
             </div>
 
-            {/* Strict No-Cancellation Notice */}
+            {/* Fresh Cooking & Cancellation Policy */}
             <div className="bg-amber-50 border border-amber-200/80 rounded-xl p-3 flex items-start gap-2.5 text-xs text-amber-900">
               <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <span className="font-bold block text-amber-950">Fresh Cooking Notice:</span>
+                <span className="font-bold block text-amber-950">Kitchen Preparation Policy:</span>
                 <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
-                  The cafe starts preparing your food fresh as soon as your order is placed. Orders cannot be cancelled once cooking starts.
+                  Once the kitchen confirms and begins fresh cooking, orders cannot be cancelled.
                 </p>
               </div>
             </div>

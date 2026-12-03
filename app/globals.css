@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @theme {
+  --font-sans: var(--font-roboto), var(--font-noto-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: var(--font-noto-sans), var(--font-roboto), sans-serif;
   --breakpoint-xs: 25rem;
   --animate-fadeIn: fadeIn 0.2s ease-out;
   --animate-slideUp: slideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);

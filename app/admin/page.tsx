@@ -633,93 +633,99 @@ function AdminDashboard() {
           </div>
         </div>
 
-        {/* Navigation Tabs — wraps cleanly on mobile so zero words slice mid-character */}
+        {/* Navigation Tabs — Compact single-row horizontal scroll pill bar on mobile */}
         <div className="bg-slate-950/90 border-t border-slate-800 w-full">
-          <div className="max-w-7xl mx-auto px-2 sm:px-6 py-1 flex flex-wrap gap-1 sm:gap-2 w-full">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto hide-scrollbar w-full">
             <button
+              type="button"
               onClick={() => setActiveTab('cafes')}
-              className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'cafes'
-                  ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
+                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
               }`}
             >
               <Building2 className="w-4 h-4 shrink-0" />
               <span>Cafes</span>
-              <span className="text-[11px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded-full font-bold">
+              <span className="text-xs bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded-full font-bold">
                 {cafes.length}
               </span>
             </button>
 
             <button
+              type="button"
               onClick={() => setActiveTab('orders')}
-              className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'orders'
-                  ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
+                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
               }`}
             >
               <ShoppingBag className="w-4 h-4 shrink-0" />
-              <span>Live Orders</span>
-              <span className="text-[11px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded-full font-bold">
+              <span>Orders</span>
+              <span className="text-xs bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded-full font-bold">
                 {orders.length}
               </span>
             </button>
 
             <button
+              type="button"
               onClick={() => setActiveTab('riders')}
-              className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'riders'
-                  ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
+                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
               }`}
             >
               <Bike className="w-4 h-4 shrink-0" />
-              <span>Delivery Riders</span>
-              <span className="text-[11px] bg-emerald-900/60 text-emerald-300 px-1.5 py-0.5 rounded-full font-bold">
-                {riders.filter((r) => r.status !== 'offline').length} online
+              <span>Riders</span>
+              <span className="text-xs bg-emerald-900/60 text-emerald-300 px-1.5 py-0.5 rounded-full font-bold">
+                {riders.filter((r) => r.status !== 'offline').length}
               </span>
             </button>
 
             <button
+              type="button"
               onClick={() => setActiveTab('dynamic_settings')}
-              className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'dynamic_settings'
-                  ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
+                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
               }`}
             >
               <Sliders className="w-4 h-4 shrink-0" />
               <span>Controls</span>
-              <span className="text-[11px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded-full font-black">
+              <span className="text-xs bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded-full font-black">
                 PROD
               </span>
             </button>
 
             <button
+              type="button"
               onClick={() => setActiveTab('escrow')}
-              className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'escrow'
-                  ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
+                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
               }`}
             >
               <Zap className="w-4 h-4 shrink-0" />
-              <span>Cafe Payouts</span>
+              <span>Payouts</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setActiveTab('users')}
-              className={`py-3 px-3 text-xs sm:text-sm font-bold flex items-center gap-1.5 border-b-2 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[40px] py-2 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                 activeTab === 'users'
-                  ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
+                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-500/50'
+                  : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
               }`}
             >
               <Users className="w-4 h-4 shrink-0" />
-              <span>Users &amp; Support</span>
+              <span>Support</span>
               {supportRequests.length > 0 && (
-                <span className="text-[11px] bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded-full font-black animate-pulse">
+                <span className="text-xs bg-amber-500 text-slate-950 px-1.5 py-0.5 rounded-full font-black">
                   {supportRequests.length}
                 </span>
               )}
@@ -729,7 +735,7 @@ function AdminDashboard() {
       </header>
 
       {/* Main Container */}
-      <main className="w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6 overflow-x-hidden">
+      <main className="w-full max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6 overflow-x-clip">
         {/* Toast Alert */}
         {toastMessage && (
           <div className="p-4 rounded-xl bg-slate-900 text-white shadow-xl border border-emerald-500/40 flex items-center gap-3 animate-slideIn">
@@ -2277,7 +2283,7 @@ function AdminDashboard() {
                             onClick={() =>
                               handleUpdateHeroBanner(banner.id, { enabled: !banner.enabled })
                             }
-                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
+                            className="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer"
                           >
                             {banner.enabled ? 'Hide' : 'Enable'}
                           </button>
@@ -2285,7 +2291,7 @@ function AdminDashboard() {
                             <button
                               type="button"
                               onClick={() => handleRemoveHeroBanner(banner.id)}
-                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
+                              className="min-w-[40px] min-h-[40px] p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center cursor-pointer"
                               aria-label={`Remove banner ${banner.title}`}
                             >
                               <Trash2 className="w-4 h-4" />
@@ -2305,20 +2311,20 @@ function AdminDashboard() {
                             onChange={(e) =>
                               handleUpdateHeroBanner(banner.id, { badge: e.target.value })
                             }
-                            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-medium text-slate-900"
+                            className="w-full h-11 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-medium text-slate-900"
                           />
                         </div>
                         <div className="sm:col-span-2">
                           <label className="text-xs font-bold text-slate-700 block mb-1">
                             Headline Title
                           </label>
-                          <input
-                            type="text"
+                          <textarea
+                            rows={2}
                             value={banner.title}
                             onChange={(e) =>
                               handleUpdateHeroBanner(banner.id, { title: e.target.value })
                             }
-                            className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900"
+                            className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-base sm:text-xs font-bold text-slate-900 leading-snug resize-y"
                           />
                         </div>
                       </div>
@@ -2327,13 +2333,13 @@ function AdminDashboard() {
                         <label className="text-xs font-bold text-slate-700 block mb-1">
                           Subtitle / Feature Description
                         </label>
-                        <input
-                          type="text"
+                        <textarea
+                          rows={2}
                           value={banner.subtitle}
                           onChange={(e) =>
                             handleUpdateHeroBanner(banner.id, { subtitle: e.target.value })
                           }
-                          className="w-full h-10 px-3 bg-white border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900"
+                          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-base sm:text-xs text-slate-900 leading-snug resize-y"
                         />
                       </div>
 
@@ -2517,17 +2523,17 @@ function AdminDashboard() {
 
                       <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/70">
                         <div>
-                          <span className="text-[11px] text-slate-500 block">Discount</span>
+                          <span className="text-xs text-slate-500 block">Discount</span>
                           <span className="font-bold text-slate-900">
                             {cpn.discountType === 'flat' ? `Flat ₹${cpn.discountValue}` : `${cpn.discountValue}%`}
                           </span>
                         </div>
                         <div>
-                          <span className="text-[11px] text-slate-500 block">Min Order</span>
+                          <span className="text-xs text-slate-500 block">Min Order</span>
                           <span className="font-bold text-slate-900">₹{cpn.minOrderAmount}</span>
                         </div>
                         <div>
-                          <span className="text-[11px] text-slate-500 block">Usage</span>
+                          <span className="text-xs text-slate-500 block">Usage</span>
                           <span className="font-mono font-bold text-emerald-700">{cpn.usageCount}</span>
                         </div>
                       </div>
@@ -2643,7 +2649,7 @@ function AdminDashboard() {
                   </div>
                   <div>
                     <h3 className="text-sm font-extrabold text-slate-900">Primary Merchant UPI &amp; WhatsApp Customer Support</h3>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-xs text-slate-500">
                       Update your UPI ID and WhatsApp support phone without touching code. Live synced with customer checkout and login.
                     </p>
                   </div>
@@ -2719,7 +2725,7 @@ function AdminDashboard() {
                   </div>
                 </div>
 
-                <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 text-[11px] text-emerald-950 flex items-center gap-2">
+                <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                   <span>
                     <strong>Zero Redeploy:</strong> Whenever you change your UPI ID or WhatsApp number above and click Save, the change takes effect immediately on live production.
@@ -2727,12 +2733,15 @@ function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Submit CTA */}
-              <div className="flex items-center justify-end gap-3 pt-2">
+              {/* Sticky Submit Action Bar on Mobile & Desktop */}
+              <div className="sticky bottom-3 z-30 bg-white/95 backdrop-blur-md p-3.5 rounded-2xl border border-slate-200 shadow-lg flex items-center justify-between gap-3">
+                <span className="text-xs text-slate-600 font-medium hidden sm:inline">
+                  Changes sync across Customer Storefront &amp; Merchant POS immediately.
+                </span>
                 <button
                   type="submit"
                   disabled={isSavingConfig}
-                  className="px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-md flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                  className="w-full sm:w-auto min-h-[44px] px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 ml-auto"
                 >
                   <Save className="w-4 h-4" />
                   <span>{isSavingConfig ? 'Saving to Production...' : 'Save & Sync to Live App'}</span>

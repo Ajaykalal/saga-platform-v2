@@ -167,6 +167,10 @@ export default function CafeMenuView({ cafe, menuItems }: CafeMenuViewProps) {
               <div className="text-gray-600 font-semibold">
                 Min ₹{minOrderValue}
               </div>
+              <span className="text-gray-300">•</span>
+              <div className="text-emerald-700 font-semibold">
+                Same menu price • ₹5 platform fee
+              </div>
             </div>
 
             <div className="text-gray-500 flex items-center gap-1 text-xs truncate max-w-full sm:max-w-xs">

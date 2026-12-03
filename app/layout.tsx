@@ -64,8 +64,8 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${notoSans.variable} ${roboto.variable} h-full antialiased overflow-x-hidden`}>
-      <body className="min-h-full flex flex-col font-sans bg-[#F9FAFB] text-[#151C27] overflow-x-hidden w-full max-w-full">
+    <html lang="en" className={`${notoSans.variable} ${roboto.variable} h-full antialiased overflow-x-clip`}>
+      <body className="min-h-full flex flex-col font-sans bg-[#F9FAFB] text-[#151C27] overflow-x-clip w-full max-w-full">
         <Providers>{children}</Providers>
       </body>
     </html>

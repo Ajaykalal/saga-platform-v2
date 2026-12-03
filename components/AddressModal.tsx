@@ -182,7 +182,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
       recipient_name: recipientName.trim(),
       phone: phone.trim(),
       flat_house_no: flatHouseNo.trim(),
-      building_name: buildingName.trim() || 'Residential',
+      building_name: buildingName.trim(),
       area_street: areaStreet.trim(),
       landmark: landmark.trim() || undefined,
       city: city.trim() || 'Sagwara',
@@ -210,6 +210,8 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
         return <Briefcase className="w-4 h-4 text-sky-600" />
       case 'Hostel':
         return <GraduationCap className="w-4 h-4 text-purple-600" />
+      case 'Other':
+        return <MapPin className="w-4 h-4 text-amber-600" />
       case 'Home':
       default:
         return <Home className="w-4 h-4 text-emerald-600" />
@@ -289,14 +291,16 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                 <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
                   Saved Addresses ({addresses.length})
                 </span>
-                <button
-                  type="button"
-                  onClick={handleOpenAdd}
-                  className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 px-3.5 py-2 min-h-[40px] rounded-full border border-emerald-200 transition-colors tap-feedback cursor-pointer whitespace-nowrap"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Add New Address</span>
-                </button>
+                {addresses.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleOpenAdd}
+                    className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 px-3.5 py-2 min-h-[40px] rounded-full border border-emerald-200 transition-colors tap-feedback cursor-pointer whitespace-nowrap"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add New Address</span>
+                  </button>
+                )}
               </div>
 
               <div className="space-y-2.5">
@@ -366,7 +370,8 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                             </p>
 
                             <p className="text-xs text-gray-600 leading-relaxed">
-                              {addr.flat_house_no}, {addr.building_name}, {addr.area_street}
+                              {addr.flat_house_no}
+                              {addr.building_name ? `, ${addr.building_name}` : ''}, {addr.area_street}
                               {addr.landmark ? `, Landmark: ${addr.landmark}` : ''}
                             </p>
                           </div>
@@ -422,7 +427,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
             </div>
           ) : (
             /* ADD / EDIT ADDRESS FORM */
-            <form onSubmit={handleSaveForm} className="space-y-4">
+            <form onSubmit={handleSaveForm} noValidate className="space-y-4">
               {formError && (
                 <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-600 font-medium flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
@@ -462,7 +467,6 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                     onChange={(e) => setRecipientName(e.target.value)}
                     placeholder="e.g. Ajay Kalal"
                     className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    required
                   />
                 </div>
                 <div className="space-y-1">
@@ -473,7 +477,6 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="e.g. +91 99000 12345"
                     className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    required
                   />
                 </div>
               </div>
@@ -488,7 +491,6 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                     onChange={(e) => setFlatHouseNo(e.target.value)}
                     placeholder="e.g. House No. 42"
                     className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                    required
                   />
                 </div>
                 <div className="space-y-1">
@@ -507,7 +509,7 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center gap-2">
                   <label className="text-xs font-bold text-gray-700">Quick Sagwara Localities</label>
-                  <span className="text-[11px] text-gray-500">Tap to auto-fill</span>
+                  <span className="text-xs text-gray-500">Tap to auto-fill zone</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {LOCALITY_PRESETS.map((item) => (
@@ -536,7 +538,6 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                   onChange={(e) => setAreaStreet(e.target.value)}
                   placeholder="e.g. Near Keval Kirana, Dungarpur Road"
                   className="w-full h-11 text-base sm:text-sm bg-gray-50 border border-gray-200 rounded-xl px-3 focus:bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                  required
                 />
               </div>
 
@@ -564,33 +565,19 @@ export default function AddressModal({ isOpen, onClose, onSelectAddress }: Addre
                 </div>
               </div>
 
-              {/* Distance Slider & Realtime Fee Preview */}
+              {/* Read-Only Zone Distance & Delivery Fee Preview */}
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center gap-2">
                   <span className="text-xs font-bold text-slate-800">
-                    Distance from Cafe:
+                    Calculated Sagwara Zone Distance
                   </span>
                   <span className="text-xs font-black text-emerald-700 font-mono bg-white px-2.5 py-1 rounded-md border border-slate-200">
                     {distanceKm.toFixed(1)} km
                   </span>
                 </div>
-
-                <input
-                  type="range"
-                  min="0.5"
-                  max="10"
-                  step="0.1"
-                  value={Math.min(10, distanceKm)}
-                  onChange={(e) => setDistanceKm(parseFloat(e.target.value))}
-                  aria-label="Distance from cafe in kilometers"
-                  className="w-full accent-emerald-600 cursor-pointer h-6"
-                />
-
-                <div className="flex justify-between text-xs text-gray-500">
-                  <span>0.5 km</span>
-                  <span>5 km (Flat ₹25)</span>
-                  <span>10 km (Max)</span>
-                </div>
+                <p className="text-xs text-slate-500">
+                  Distance is assigned automatically from your selected Sagwara locality preset above.
+                </p>
 
                 {/* Calculation breakdown */}
                 <div className="pt-2 border-t border-slate-200 flex items-center justify-between text-xs gap-2">

@@ -1,8 +1,10 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import Navbar from '@/components/Navbar'
 import PortalAuthGate from '@/components/PortalAuthGate'
+import { useAuth } from '@/lib/context/AuthContext'
 import {
   Store,
   Clock,
@@ -40,6 +42,7 @@ import {
   type PromoCoupon,
 } from '@/lib/services/promoService'
 import {
+  CATEGORIES,
   SEED_CAFES,
   SEED_MENU_ITEMS,
   SEED_ORDERS,
@@ -86,12 +89,15 @@ export default function MerchantPage() {
 }
 
 function MerchantDashboard() {
-  // Target cafe: SSR-safe default, hydrated from localStorage on mount
+  const { user } = useAuth()
+  const isNetworkAdmin = user?.role === 'admin' || user?.role === 'platform'
+
+  // Target cafe: SSR-safe default, hydrated from localStorage / assigned owner cafe on mount
   const [cafe, setCafe] = useState<Cafe>(
     () => SEED_CAFES.find((c) => c.slug === 'meesaavi-cafe') || SEED_CAFES[0]
   )
 
-  // Filter Scope: 'this_cafe' (default cafe isolation) or 'all'
+  // Filter Scope: 'this_cafe' (strict cafe isolation for cafe_owner) or 'all' (admin only)
   const [filterScope, setFilterScope] = useState<'this_cafe' | 'all'>('this_cafe')
 
   // Active Tab with SSR-safe initialization
@@ -110,11 +116,18 @@ function MerchantDashboard() {
   useEffect(() => {
     const stored = getStoredCafes()
     setAllCafes(stored)
-    let activeCafeObj = SEED_CAFES.find((c) => c.slug === 'meesaavi-cafe') || SEED_CAFES[0]
-    const savedCafeId = localStorage.getItem('foodlo_merchant_active_cafe_id')
-    if (savedCafeId) {
-      const found = stored.find((c) => c.id === savedCafeId)
-      if (found) activeCafeObj = found
+    let activeCafeObj =
+      (user?.cafe_id && stored.find((c) => c.id === user.cafe_id)) ||
+      stored.find((c) => c.slug === 'meesaavi-cafe') ||
+      stored[0]
+    if (isNetworkAdmin) {
+      const savedCafeId = localStorage.getItem('foodlo_merchant_active_cafe_id')
+      if (savedCafeId) {
+        const found = stored.find((c) => c.id === savedCafeId)
+        if (found) activeCafeObj = found
+      }
+    } else {
+      setFilterScope('this_cafe')
     }
     setCafe(activeCafeObj)
     const liveCafeState = getCafeById(activeCafeObj.id)
@@ -132,7 +145,7 @@ function MerchantDashboard() {
     setDynamicConfig(getDynamicConfig())
     setCoupons(getStoredCoupons())
     setHasHydratedTab(true)
-  }, [])
+  }, [user?.cafe_id, isNetworkAdmin])
 
   useEffect(() => {
     if (!hasHydratedTab) return
@@ -249,7 +262,8 @@ function MerchantDashboard() {
     )
   }
 
-  const displayOrders = filterScope === 'this_cafe'
+  const effectiveScope = isNetworkAdmin ? filterScope : 'this_cafe'
+  const displayOrders = effectiveScope === 'this_cafe'
     ? orders.filter((o) => o.cafe_id === cafe.id)
     : orders
   const activePlacedOrders = displayOrders.filter((o) => o.status === 'placed')
@@ -545,7 +559,7 @@ function MerchantDashboard() {
       {/* Top App Bar */}
       <Navbar cafeName={cafe.name} deliveryTime={cafe.delivery_time_min} isOpen={isOpen} />
 
-      <main className="w-full max-w-5xl mx-auto px-3 sm:px-6 pt-5 space-y-6 overflow-x-hidden">
+      <main className="w-full max-w-5xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 space-y-4 sm:space-y-6 overflow-x-clip">
         {/* Toast Alert */}
         {toastNotice && (
           <div className="p-3.5 rounded-2xl bg-slate-900 text-white text-xs font-bold flex items-center justify-between shadow-lg animate-scaleIn">
@@ -555,7 +569,8 @@ function MerchantDashboard() {
             </div>
             <button
               onClick={() => setToastNotice(null)}
-              className="text-slate-400 hover:text-white cursor-pointer"
+              aria-label="Dismiss toast"
+              className="text-slate-400 hover:text-white cursor-pointer min-w-[36px] min-h-[36px] flex items-center justify-center"
             >
               <X className="w-4 h-4" />
             </button>
@@ -563,30 +578,36 @@ function MerchantDashboard() {
         )}
 
         {/* Merchant Banner Header */}
-        <div className="bg-white rounded-3xl p-5 sm:p-6 border border-gray-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md">
-              <Store className="w-7 h-7" />
+        <div className="bg-white rounded-3xl p-4 sm:p-6 border border-gray-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div className="w-11 h-11 sm:w-14 sm:h-14 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md shrink-0">
+              <Store className="w-6 h-6 sm:w-7 sm:h-7" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <select
-                  value={cafe.id}
-                  onChange={(e) => {
-                    const selected = allCafes.find((c) => c.id === e.target.value) || SEED_CAFES.find((c) => c.id === e.target.value)
-                    if (selected) handleSwitchCafe(selected)
-                  }}
-                  aria-label="Select Active Kitchen"
-                  className="text-lg sm:text-xl font-extrabold text-gray-900 bg-transparent border-b-2 border-emerald-500/40 hover:border-emerald-600 focus:outline-none cursor-pointer py-0.5 pr-2"
-                >
-                  {allCafes.map((c) => (
-                    <option key={c.id} value={c.id} className="text-sm font-semibold text-gray-900">
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                {isNetworkAdmin ? (
+                  <select
+                    value={cafe.id}
+                    onChange={(e) => {
+                      const selected = allCafes.find((c) => c.id === e.target.value) || SEED_CAFES.find((c) => c.id === e.target.value)
+                      if (selected) handleSwitchCafe(selected)
+                    }}
+                    aria-label="Select Active Kitchen"
+                    className="text-base sm:text-xl font-extrabold text-gray-900 bg-transparent border-b-2 border-emerald-500/40 hover:border-emerald-600 focus:outline-none cursor-pointer py-0.5 pr-2 max-w-full"
+                  >
+                    {allCafes.map((c) => (
+                      <option key={c.id} value={c.id} className="text-sm font-semibold text-gray-900">
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <h1 className="text-base sm:text-xl font-extrabold text-gray-900 truncate">
+                    {cafe.name}
+                  </h1>
+                )}
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-bold shrink-0 ${
                     cafe.kyc_status === 'approved'
                       ? 'bg-emerald-100 text-emerald-800'
                       : 'bg-amber-100 text-amber-800'
@@ -595,8 +616,8 @@ function MerchantDashboard() {
                   KYC: {cafe.kyc_status.toUpperCase()}
                 </span>
               </div>
-              <p className="text-base sm:text-xs text-gray-500 mt-0.5">
-                Merchant POS &amp; Kitchen Display • Commission Rate: {cafe.commission_rate}%
+              <p className="text-xs text-gray-500 mt-0.5">
+                Kitchen Display POS • Commission: {cafe.commission_rate}%
               </p>
             </div>
           </div>
@@ -608,7 +629,8 @@ function MerchantDashboard() {
                 setSoundAlertEnabled(!soundAlertEnabled)
                 if (!soundAlertEnabled) sounds.playKitchenBellAlert()
               }}
-              className={`p-2.5 rounded-xl border transition-colors tap-feedback cursor-pointer ${
+              aria-label={soundAlertEnabled ? 'Mute Kitchen Bell Sound' : 'Enable Kitchen Bell Sound'}
+              className={`min-w-[44px] min-h-[44px] p-2.5 rounded-xl border transition-colors tap-feedback cursor-pointer flex items-center justify-center ${
                 soundAlertEnabled
                   ? 'bg-emerald-50 border-emerald-300 text-emerald-700 ring-2 ring-emerald-500/20'
                   : 'bg-gray-100 border-gray-200 text-gray-400'
@@ -621,7 +643,7 @@ function MerchantDashboard() {
             <button
               type="button"
               onClick={() => sounds.playKitchenBellAlert()}
-              className="px-3.5 py-2 min-h-[40px] rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 min-h-[44px] rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Test Kitchen POS Alert Sound"
             >
               <Bell className="w-3.5 h-3.5 text-emerald-600" />
@@ -712,35 +734,37 @@ function MerchantDashboard() {
         {/* TAB 1: LIVE ORDERS POS & KDS */}
         {activeTab === 'pos' && (
           <div className="space-y-4">
-            {/* Filter scope switcher: This Cafe vs All Network */}
+            {/* Filter scope switcher: Own Cafe (always) + Network View (admin/platform only) */}
             <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-2xl border border-gray-200/80 shadow-2xs">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setFilterScope('this_cafe')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    filterScope === 'this_cafe'
+                  className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                    effectiveScope === 'this_cafe'
                       ? 'bg-emerald-600 text-white shadow-xs'
                       : 'text-gray-600 hover:text-emerald-700 bg-gray-100 hover:bg-gray-200'
                   }`}
                 >
                   {cafe.name} ({orders.filter((o) => o.cafe_id === cafe.id).length} total • {orders.filter((o) => o.cafe_id === cafe.id && o.status !== 'delivered').length} active)
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setFilterScope('all')}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                    filterScope === 'all'
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-gray-600 hover:text-emerald-700 bg-gray-100 hover:bg-gray-200'
-                  }`}
-                >
-                  All Network Cafes ({orders.length} total)
-                </button>
+                {isNetworkAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setFilterScope('all')}
+                    className={`min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                      effectiveScope === 'all'
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'text-gray-600 hover:text-emerald-700 bg-gray-100 hover:bg-gray-200'
+                    }`}
+                  >
+                    All Network Cafes ({orders.length} total)
+                  </button>
+                )}
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-gray-500 font-semibold px-2 hidden sm:inline">
+                <span className="text-xs text-gray-500 font-semibold px-2 hidden sm:inline">
                   Showing {displayOrders.length} orders
                 </span>
 
@@ -795,12 +819,12 @@ function MerchantDashboard() {
                       Order #{activePlacedOrders[0].order_number}
                     </span>
                     <span className="text-emerald-100 ml-1.5">
-                      ({activePlacedOrders[0].items.reduce((s, i) => s + i.quantity, 0)} items • ₹{activePlacedOrders[0].total_amount_inr})
+                      ({activePlacedOrders[0].items.reduce((s, i) => s + i.quantity, 0)} items • Items ₹{activePlacedOrders[0].subtotal_inr} • Order Total ₹{activePlacedOrders[0].total_amount_inr})
                     </span>
-                    <span className="block text-[11px] text-emerald-200 mt-0.5">
+                    <span className="block text-xs text-emerald-100 mt-0.5">
                       {activePlacedOrders[0].payment_method === 'cod'
-                        ? 'Cash on Delivery (Collect on Drop)'
-                        : 'Paid Directly via Paytm UPI'} • Non-Cancellable Fresh Prep
+                        ? `Cash on Delivery (Rider collects ₹${activePlacedOrders[0].total_amount_inr})`
+                        : `Paid via UPI (₹${activePlacedOrders[0].total_amount_inr})`} • Fresh Prep
                     </span>
                   </div>
 
@@ -811,7 +835,7 @@ function MerchantDashboard() {
                         'preparing'
                       )
                     }
-                    className="w-full sm:w-auto px-6 py-2.5 bg-white hover:bg-emerald-50 text-emerald-800 font-black text-xs rounded-xl shadow-md transition-transform active:scale-95 cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full sm:w-auto min-h-[44px] px-6 py-2.5 bg-white hover:bg-emerald-50 text-emerald-800 font-black text-xs rounded-xl shadow-md transition-transform active:scale-95 cursor-pointer flex items-center justify-center gap-2"
                   >
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                     <span>Accept #{activePlacedOrders[0].order_number} &amp; Cook</span>
@@ -903,12 +927,12 @@ function MerchantDashboard() {
                             </span>
                           </div>
                           <span className="font-extrabold text-emerald-700">
-                            ₹{order.subtotal_inr}
+                            Items ₹{order.subtotal_inr}
                           </span>
                         </div>
 
                         {/* Payment Mode Badge */}
-                        <div className="pt-1.5 border-t border-gray-200/60 flex items-center justify-between text-[11px]">
+                        <div className="pt-1.5 border-t border-gray-200/60 flex items-center justify-between text-xs gap-2">
                           <span className="text-gray-500 font-medium">Payment:</span>
                           {order.payment_method === 'cod' ? (
                             <span className="font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded flex items-center gap-1">
@@ -917,7 +941,7 @@ function MerchantDashboard() {
                           ) : (
                             <span className="font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded flex items-center gap-1">
                               <ShieldCheck className="w-3 h-3 text-emerald-600" />
-                              <span>Paid to Ajay Kalal (Paytm)</span>
+                              <span>UPI Paid ₹{order.total_amount_inr}</span>
                               {order.payment_utr && (
                                 <span className="font-mono text-xs bg-white px-1 rounded text-emerald-900">
                                   UTR: {order.payment_utr}
@@ -930,7 +954,7 @@ function MerchantDashboard() {
 
                       {/* Items List */}
                       <div className="space-y-1.5 mb-3">
-                        <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider">
+                        <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">
                           Kitchen Items
                         </span>
                         {order.items.map((item, idx) => (
@@ -1640,13 +1664,11 @@ function MerchantDashboard() {
                     onChange={(e) => setNewItemCat(e.target.value)}
                     className="w-full h-11 px-3 border border-gray-200 rounded-xl text-base sm:text-xs font-medium focus:ring-1 focus:ring-emerald-500 bg-white"
                   >
-                    <option value="Pizza">Pizza</option>
-                    <option value="Burger">Burger</option>
-                    <option value="Fries">Fries</option>
-                    <option value="Coffee">Coffee</option>
-                    <option value="Sandwich">Sandwich</option>
-                    <option value="Desserts">Desserts</option>
-                    <option value="Pasta">Pasta</option>
+                    {CATEGORIES.filter((c) => c !== 'All').map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -2101,10 +2123,10 @@ function MerchantDashboard() {
         </div>
       )}
 
-      {/* MERCHANT CREATE CAFE OFFER MODAL */}
-      {showMerchantCouponModal && (
+      {/* MERCHANT CREATE CAFE OFFER MODAL (Opaque Portal above all sticky layers) */}
+      {showMerchantCouponModal && typeof document !== 'undefined' && createPortal(
         <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/60 backdrop-blur-xs animate-fadeIn"
+          className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/75 backdrop-blur-xs animate-fadeIn"
           role="dialog"
           aria-modal="true"
           aria-label="Create Cafe Exclusive Offer"
@@ -2278,7 +2300,8 @@ function MerchantDashboard() {
               </div>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

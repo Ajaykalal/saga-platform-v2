@@ -93,12 +93,16 @@ export default function LoginPage() {
       setErrorMsg('Please enter a valid email address')
       return
     }
+    if (!password || password.trim().length < 4) {
+      setErrorMsg('Please enter your password (at least 4 characters)')
+      return
+    }
     setErrorMsg('')
     setIsLoading(true)
-    const success = await loginWithEmail(email)
+    const success = await loginWithEmail(email, password)
     setIsLoading(false)
     if (!success) {
-      setErrorMsg('Unable to sign in. Please verify your credentials.')
+      setErrorMsg('Invalid partner email or password. Please check your credentials.')
     }
   }
 
@@ -220,7 +224,7 @@ export default function LoginPage() {
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
-                  New Account
+                  Create Account
                 </button>
               </div>
 

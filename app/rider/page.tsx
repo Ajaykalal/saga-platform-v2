@@ -14,7 +14,7 @@ import {
   Power,
   RotateCw,
   ShoppingBag,
-  Sparkles,
+  Image as ImageIcon,
   Award,
   Wallet,
   Camera,
@@ -228,7 +228,9 @@ function RiderDashboard() {
 
   // Live Camera / Proof Photos & Verification State
   const pickupInputRef = useRef<HTMLInputElement>(null)
+  const pickupGalleryRef = useRef<HTMLInputElement>(null)
   const deliveryInputRef = useRef<HTMLInputElement>(null)
+  const deliveryGalleryRef = useRef<HTMLInputElement>(null)
   const [localPickupPhoto, setLocalPickupPhoto] = useState<string | null>(null)
   const [localDeliveryPhoto, setLocalDeliveryPhoto] = useState<string | null>(null)
   const [enteredOtp, setEnteredOtp] = useState<string>('')
@@ -267,22 +269,6 @@ function RiderDashboard() {
     reader.readAsDataURL(file)
   }
 
-  // Quick simulated photo snapshot helper for desktop / testing
-  const handleQuickSimulatePhoto = (type: 'pickup' | 'delivery') => {
-    sounds.playCameraShutter()
-    triggerHaptic()
-    const sampleUrl =
-      type === 'pickup'
-        ? 'https://images.unsplash.com/photo-1526367790999-0150786686a2?w=800'
-        : 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=800'
-
-    if (type === 'pickup') {
-      setLocalPickupPhoto(sampleUrl)
-    } else {
-      setLocalDeliveryPhoto(sampleUrl)
-    }
-  }
-
   // Accept an order from the live broadcast
   const handleAcceptOrder = (orderId: string) => {
     updateOrderStatusAndAutomate(orderId, 'ready_for_pickup', {
@@ -302,11 +288,8 @@ function RiderDashboard() {
 
   // Step 1: Mark Picked Up from Cafe
   const handleMarkPickedUp = (orderId: string) => {
-    const finalPickupPhoto =
-      pickupPhoto || 'https://images.unsplash.com/photo-1526367790999-0150786686a2?w=800'
-
     updateOrderStatusAndAutomate(orderId, 'out_for_delivery', {
-      pickupPhotoUrl: finalPickupPhoto,
+      pickupPhotoUrl: pickupPhoto || undefined,
     })
     sounds.playNotificationChime()
     setOrders(getStoredOrders())
@@ -328,8 +311,6 @@ function RiderDashboard() {
     }
 
     setOtpError(null)
-    const finalDeliveryPhoto =
-      deliveryPhoto || 'https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=800'
 
     const isCod = currentActiveOrder.payment_method === 'cod'
     if (isCod && codPaymentType === 'cash') {
@@ -337,7 +318,7 @@ function RiderDashboard() {
     }
 
     updateOrderStatusAndAutomate(orderId, 'delivered', {
-      deliveryPhotoUrl: finalDeliveryPhoto,
+      deliveryPhotoUrl: deliveryPhoto || undefined,
       paymentCollectedBy: isCod ? (codPaymentType === 'cash' ? 'rider_cash' : 'rider_upi') : 'online',
     })
     sounds.playSuccessCelebration()
@@ -500,8 +481,8 @@ function RiderDashboard() {
                 <span className="font-bold text-slate-900 text-sm md:text-base leading-tight">
                   Vikram Singh
                 </span>
-                <span className="text-xs font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-0.5">
-                  <Sparkles className="w-2.5 h-2.5" /> Student Rider
+                <span className="text-xs font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full flex items-center gap-1">
+                  <Award className="w-3 h-3" /> Student Rider
                 </span>
               </div>
               <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
@@ -517,7 +498,7 @@ function RiderDashboard() {
                 setIsOnline(!isOnline)
                 triggerHaptic()
               }}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs cursor-pointer ${
+              className={`flex items-center gap-2 px-3.5 py-2 min-h-[40px] rounded-full text-xs font-bold transition-all shadow-xs cursor-pointer ${
                 isOnline
                   ? 'bg-emerald-600 text-white hover:bg-emerald-700'
                   : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
@@ -853,6 +834,14 @@ function RiderDashboard() {
                           onChange={(e) => handleFileSelected(e, 'pickup')}
                         />
 
+                        <input
+                          ref={pickupGalleryRef}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleFileSelected(e, 'pickup')}
+                        />
+
                         {pickupPhoto ? (
                           <div className="relative rounded-xl overflow-hidden border border-emerald-300 aspect-video bg-black/5">
                             <Image
@@ -862,14 +851,14 @@ function RiderDashboard() {
                               className="object-cover"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                            <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-white text-[11px]">
+                            <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-white text-xs">
                               <div className="flex items-center gap-1 font-semibold">
                                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                                <span>Parcel Sealed & Verified</span>
+                                <span>Parcel Sealed &amp; Verified</span>
                               </div>
                               <button
                                 onClick={() => pickupInputRef.current?.click()}
-                                className="bg-black/60 hover:bg-black/80 px-2.5 py-1 rounded-md text-base sm:text-xs font-bold text-white transition-colors cursor-pointer"
+                                className="bg-black/60 hover:bg-black/80 px-3 py-1.5 min-h-[36px] rounded-md text-xs font-bold text-white transition-colors cursor-pointer"
                               >
                                 Retake
                               </button>
@@ -878,18 +867,20 @@ function RiderDashboard() {
                         ) : (
                           <div className="grid grid-cols-2 gap-2">
                             <button
+                              type="button"
                               onClick={() => pickupInputRef.current?.click()}
-                              className="py-3 px-2 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-800 text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all active:scale-[0.98]"
+                              className="min-h-[56px] py-3 px-2 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-800 text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all active:scale-[0.98]"
                             >
                               <Camera className="w-5 h-5 text-emerald-600" />
                               <span>Open Camera</span>
                             </button>
                             <button
-                              onClick={() => handleQuickSimulatePhoto('pickup')}
-                              className="py-3 px-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all active:scale-[0.98]"
+                              type="button"
+                              onClick={() => pickupGalleryRef.current?.click()}
+                              className="min-h-[56px] py-3 px-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all active:scale-[0.98]"
                             >
-                              <Sparkles className="w-5 h-5 text-amber-500" />
-                              <span>Auto-Snap Proof</span>
+                              <ImageIcon className="w-5 h-5 text-emerald-600" />
+                              <span>Upload Gallery</span>
                             </button>
                           </div>
                         )}
@@ -900,14 +891,14 @@ function RiderDashboard() {
                       </div>
 
                       {/* WhatsApp Customer Alert */}
-                      <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3 flex items-center justify-between">
+                      <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3 flex items-center justify-between gap-2">
                         <div>
                           <span className="text-xs font-black text-emerald-950 flex items-center gap-1">
                             <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
                             WhatsApp Customer Update
                           </span>
-                          <p className="text-[11px] text-emerald-800 mt-0.5">
-                            Send Handover OTP & live GPS tracking link to recipient
+                          <p className="text-xs text-emerald-800 mt-0.5">
+                            Send Handover OTP &amp; live route link to recipient
                           </p>
                         </div>
                         <a
@@ -921,7 +912,7 @@ function RiderDashboard() {
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shadow-xs transition-colors shrink-0"
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shadow-xs transition-colors shrink-0"
                         >
                           <span>Send</span>
                           <ExternalLink className="w-3 h-3" />
@@ -956,7 +947,7 @@ function RiderDashboard() {
                         </div>
                         <a
                           href={`tel:${currentActiveOrder.delivery_address.phone}`}
-                          className="w-10 h-10 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center hover:bg-blue-100 transition-colors"
+                          className="w-11 h-11 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center hover:bg-blue-100 transition-colors shrink-0"
                           aria-label="Call Customer"
                         >
                           <Phone className="w-5 h-5" />
@@ -1141,6 +1132,14 @@ function RiderDashboard() {
                           onChange={(e) => handleFileSelected(e, 'delivery')}
                         />
 
+                        <input
+                          ref={deliveryGalleryRef}
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleFileSelected(e, 'delivery')}
+                        />
+
                         {deliveryPhoto ? (
                           <div className="relative rounded-xl overflow-hidden border border-emerald-300 aspect-video bg-black/5">
                             <Image
@@ -1150,14 +1149,14 @@ function RiderDashboard() {
                               className="object-cover"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                            <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-white text-[11px]">
+                            <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-white text-xs">
                               <div className="flex items-center gap-1 font-semibold">
                                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                                 <span>Handover Proof Captured</span>
                               </div>
                               <button
                                 onClick={() => deliveryInputRef.current?.click()}
-                                className="bg-black/60 hover:bg-black/80 px-2.5 py-1 rounded-md text-base sm:text-xs font-bold text-white transition-colors cursor-pointer"
+                                className="bg-black/60 hover:bg-black/80 px-3 py-1.5 min-h-[36px] rounded-md text-xs font-bold text-white transition-colors cursor-pointer"
                               >
                                 Retake
                               </button>
@@ -1166,18 +1165,20 @@ function RiderDashboard() {
                         ) : (
                           <div className="grid grid-cols-2 gap-2">
                             <button
+                              type="button"
                               onClick={() => deliveryInputRef.current?.click()}
-                              className="py-3 px-2 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-800 text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all active:scale-[0.98]"
+                              className="min-h-[56px] py-3 px-2 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/50 hover:bg-emerald-50 text-emerald-800 text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all active:scale-[0.98]"
                             >
                               <Camera className="w-5 h-5 text-emerald-600" />
                               <span>Snap Drop Photo</span>
                             </button>
                             <button
-                              onClick={() => handleQuickSimulatePhoto('delivery')}
-                              className="py-3 px-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all active:scale-[0.98]"
+                              type="button"
+                              onClick={() => deliveryGalleryRef.current?.click()}
+                              className="min-h-[56px] py-3 px-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex flex-col items-center justify-center gap-1 cursor-pointer transition-all active:scale-[0.98]"
                             >
-                              <Sparkles className="w-5 h-5 text-amber-500" />
-                              <span>Auto-Snap Proof</span>
+                              <ImageIcon className="w-5 h-5 text-emerald-600" />
+                              <span>Upload Gallery</span>
                             </button>
                           </div>
                         )}
@@ -1188,14 +1189,14 @@ function RiderDashboard() {
                       </div>
 
                       {/* WhatsApp Delivered Proof Alert */}
-                      <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3 flex items-center justify-between">
+                      <div className="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3 flex items-center justify-between gap-2">
                         <div>
                           <span className="text-xs font-black text-emerald-950 flex items-center gap-1">
                             <MessageCircle className="w-3.5 h-3.5 text-emerald-600" />
                             Notify Customer on WhatsApp
                           </span>
-                          <p className="text-[11px] text-emerald-800 mt-0.5">
-                            Send delivery confirmation & receipt note
+                          <p className="text-xs text-emerald-800 mt-0.5">
+                            Send delivery confirmation &amp; receipt note
                           </p>
                         </div>
                         <a
@@ -1205,7 +1206,7 @@ function RiderDashboard() {
                           )}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shadow-xs transition-colors shrink-0"
+                          className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1 shadow-xs transition-colors shrink-0"
                         >
                           <span>Send</span>
                           <ExternalLink className="w-3 h-3" />
@@ -1787,8 +1788,10 @@ function RiderDashboard() {
                 Remit Floating Cash
               </h3>
               <button
+                type="button"
                 onClick={() => setShowRemitModal(false)}
-                className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-200"
+                aria-label="Close Remit Cash modal"
+                className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 hover:bg-slate-200 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1798,28 +1801,29 @@ function RiderDashboard() {
               You are remitting <strong>₹{floatingCashInHand}</strong> of collected COD physical cash directly to FoodLo central bank account.
             </p>
 
-            <div className="relative w-44 h-56 mx-auto rounded-xl overflow-hidden border border-slate-200 shadow-xs">
-              <Image
+            <div className="w-48 mx-auto p-2 rounded-xl overflow-hidden border border-slate-200 bg-white shadow-xs flex items-center justify-center">
+              <img
                 src={SAGA_PAYMENT_CONFIG.qrImageUrl}
-                alt="Paytm Standee QR"
-                fill
-                className="object-contain"
+                alt="FoodLo Sagwara Paytm Standee QR"
+                className="w-full h-auto max-h-56 object-contain"
               />
             </div>
 
             <div className="p-2.5 bg-slate-50 rounded-xl text-center text-xs">
-              <span className="text-slate-500 block text-[11px]">Payee:</span>
-              <span className="font-extrabold text-slate-900">{SAGA_PAYMENT_CONFIG.merchantName} ({SAGA_PAYMENT_CONFIG.upiId})</span>
+              <span className="text-slate-500 block text-xs">Payee:</span>
+              <span className="font-extrabold text-slate-900">FoodLo Sagwara ({SAGA_PAYMENT_CONFIG.merchantName} • {SAGA_PAYMENT_CONFIG.upiId})</span>
             </div>
 
             <div className="flex items-center gap-2 pt-2">
               <button
+                type="button"
                 onClick={() => setShowRemitModal(false)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50"
+                className="flex-1 min-h-[44px] py-2.5 rounded-xl border border-slate-200 text-slate-700 font-bold text-xs hover:bg-slate-50 cursor-pointer"
               >
                 Close
               </button>
               <button
+                type="button"
                 onClick={() => {
                   const remitted = floatingCashInHand
                   setFloatingCashInHand(0)
@@ -1828,7 +1832,7 @@ function RiderDashboard() {
                   sounds.playSuccessCelebration()
                   setTimeout(() => setCelebrationMessage(null), 5000)
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md"
+                className="flex-1 min-h-[44px] py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md cursor-pointer"
               >
                 Confirm Remitted
               </button>

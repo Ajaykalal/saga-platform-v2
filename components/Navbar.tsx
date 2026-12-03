@@ -37,14 +37,11 @@ export default function Navbar({
   const { user } = useAuth()
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false)
 
-  // Determine customer profile or staff portal link
+  // Keep customer storefront navigation strictly decoupled from internal staff portals
   const portalInfo = React.useMemo(() => {
-    if (!user) return { href: '/profile', label: 'Account', icon: User }
-    if (user.role === 'cafe_owner') return { href: '/merchant', label: 'Merchant POS', icon: Store }
-    if (user.role === 'rider') return { href: '/rider', label: 'Rider App', icon: Bike }
-    if (user.role === 'admin') return { href: '/admin', label: 'Admin Panel', icon: Shield }
+    if (isMerchantPortal) return { href: '/merchant', label: 'Merchant POS', icon: Store }
     return { href: '/profile', label: 'Account', icon: User }
-  }, [user])
+  }, [isMerchantPortal])
 
   const PortalIcon = portalInfo.icon
 
@@ -147,7 +144,7 @@ export default function Navbar({
                     {activeAddress.area_street?.split(',')[0] || 'Sagwara'}
                   </>
                 ) : (
-                  <strong className="text-slate-900">Set Location</strong>
+                  <strong className="text-slate-900">Sagwara • Set Area</strong>
                 )}
               </span>
               <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />

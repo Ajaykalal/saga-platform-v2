@@ -47,14 +47,9 @@ export default function InstallPwaPrompt() {
     const isIosDevice = /iphone|ipad|ipod/.test(userAgent) && !(window as unknown as { MSStream?: boolean }).MSStream
     setIsIOS(isIosDevice)
 
-    // 3. Check if user dismissed recently
-    const dismissedAt = localStorage.getItem(DISMISS_KEY)
-    if (dismissedAt) {
-      const timeSinceDismiss = Date.now() - parseInt(dismissedAt, 10)
-      if (timeSinceDismiss < DISMISS_DURATION_MS) {
-        return
-      }
-    }
+    // 3. Always listen for explicit user clicks from Profile / Order Confirmation
+    const handleManualOpen = () => setShowPrompt(true)
+    window.addEventListener('foodlo:open-install-prompt', handleManualOpen)
 
     // 4. Capture native Android / Chrome beforeinstallprompt event cleanly (shown after user engages / orders)
     const handleBeforeInstall = (e: Event) => {
@@ -63,10 +58,6 @@ export default function InstallPwaPrompt() {
     }
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall)
-
-    // Custom event listener so Profile / Order Success buttons open the install prompt on user intent
-    const handleManualOpen = () => setShowPrompt(true)
-    window.addEventListener('foodlo:open-install-prompt', handleManualOpen)
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
@@ -145,8 +136,8 @@ export default function InstallPwaPrompt() {
                   <h3 className="text-base font-black text-gray-900 leading-tight">
                     Install FoodLo App
                   </h3>
-                  <span className="bg-emerald-100 text-emerald-800 text-[11px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-0.5">
-                    <Sparkles className="w-3 h-3" /> PWA
+                  <span className="bg-emerald-100 text-emerald-800 text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1">
+                    App
                   </span>
                 </div>
                 <p className="text-xs text-gray-500 mt-0.5">
@@ -173,19 +164,43 @@ export default function InstallPwaPrompt() {
 
             {/* Android / Desktop Install Action */}
             {!isIOS ? (
-              <div className="space-y-2 pt-1">
-                <button
-                  onClick={handleInstallClick}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 tap-feedback transition-all cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Add to Home Screen (Free)</span>
-                </button>
+              <div className="space-y-2.5 pt-1">
+                {deferredPrompt ? (
+                  <button
+                    onClick={handleInstallClick}
+                    className="w-full min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-3 px-4 rounded-xl shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 tap-feedback transition-all cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Add to Home Screen (Free)</span>
+                  </button>
+                ) : (
+                  <div className="bg-gray-50 border border-gray-200 rounded-2xl p-3 text-left space-y-2">
+                    <p className="text-xs font-bold text-gray-800">
+                      Quick 2-step Chrome / Browser Install:
+                    </p>
+                    <div className="flex items-start gap-2.5 text-xs text-gray-600">
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-black flex items-center justify-center shrink-0 text-xs">
+                        1
+                      </span>
+                      <span className="flex-1">
+                        Open your browser menu (<strong className="text-gray-900">⋮</strong> or Share icon).
+                      </span>
+                    </div>
+                    <div className="flex items-start gap-2.5 text-xs text-gray-600">
+                      <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-black flex items-center justify-center shrink-0 text-xs">
+                        2
+                      </span>
+                      <span className="flex-1">
+                        Tap <strong className="text-gray-900">Add to Home screen</strong> or <strong className="text-gray-900">Install app</strong>.
+                      </span>
+                    </div>
+                  </div>
+                )}
                 <button
                   onClick={handleDismiss}
-                  className="w-full text-center text-xs font-semibold text-gray-400 hover:text-gray-600 py-1 transition-colors"
+                  className="w-full min-h-[44px] text-center text-xs font-semibold text-gray-500 hover:text-gray-700 py-2 transition-colors cursor-pointer"
                 >
-                  Maybe later
+                  {deferredPrompt ? 'Maybe later' : 'Got It'}
                 </button>
               </div>
             ) : (
@@ -196,7 +211,7 @@ export default function InstallPwaPrompt() {
                     <span>📲</span> Follow these 2 steps in Safari:
                   </p>
                   <div className="flex items-start gap-2.5 text-xs text-gray-600">
-                    <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-black flex items-center justify-center shrink-0 text-[11px]">
+                    <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-black flex items-center justify-center shrink-0 text-xs">
                       1
                     </span>
                     <span className="flex-1">
@@ -204,7 +219,7 @@ export default function InstallPwaPrompt() {
                     </span>
                   </div>
                   <div className="flex items-start gap-2.5 text-xs text-gray-600">
-                    <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-black flex items-center justify-center shrink-0 text-[11px]">
+                    <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-black flex items-center justify-center shrink-0 text-xs">
                       2
                     </span>
                     <span className="flex-1">
@@ -215,7 +230,7 @@ export default function InstallPwaPrompt() {
 
                 <button
                   onClick={handleDismiss}
-                  className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-2.5 px-4 rounded-xl shadow-md tap-feedback transition-all cursor-pointer"
+                  className="w-full min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm py-2.5 px-4 rounded-xl shadow-md tap-feedback transition-all cursor-pointer"
                 >
                   Got It!
                 </button>

@@ -26,6 +26,7 @@ export default function PortalAuthGate({
   const [pin, setPin] = useState('')
   const [showPin, setShowPin] = useState(false)
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -68,11 +69,15 @@ export default function PortalAuthGate({
       setErrorMsg('Please enter your partner email address.')
       return
     }
+    if (password.trim().length < 4) {
+      setErrorMsg('Please enter your password (at least 4 characters).')
+      return
+    }
     setIsSubmitting(true)
-    const ok = await loginWithEmail(email.trim())
+    const ok = await loginWithEmail(email.trim(), password)
     setIsSubmitting(false)
     if (!ok) {
-      setErrorMsg('Unable to sign in with this partner email.')
+      setErrorMsg('Invalid partner email or password.')
     }
   }
 
@@ -208,6 +213,19 @@ export default function PortalAuthGate({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@foodlo.in"
+                className="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:bg-white"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                Password
+              </label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
                 className="w-full h-11 px-3.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:border-emerald-500 focus:bg-white"
               />
             </div>

@@ -14,7 +14,8 @@ import {
   ChevronLeft,
   Plus,
   Minus,
-  Sparkles,
+  Megaphone,
+  Store,
   Flame,
   Copy,
   Check,
@@ -24,6 +25,8 @@ import {
   Zap,
   ArrowRight,
   SlidersHorizontal,
+  IndianRupee,
+  Phone,
 } from 'lucide-react'
 import { SEED_CAFES, SEED_MENU_ITEMS, CATEGORIES } from '@/lib/data/mockData'
 import { useCart } from '@/lib/context/CartContext'
@@ -57,7 +60,8 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState('All')
   const [vegOnly, setVegOnly] = useState(false)
   const [fastDeliveryOnly, setFastDeliveryOnly] = useState(false)
-  const [topRatedOnly, setTopRatedOnly] = useState(false)
+  const [combosOnly, setCombosOnly] = useState(false)
+  const [budgetOnly, setBudgetOnly] = useState(false)
 
   const { addItem, getItemQuantity, updateQuantity } = useCart()
   const [platformConfig, setPlatformConfig] = useState<DynamicPlatformConfig>(DEFAULT_PLATFORM_CONFIG)
@@ -135,9 +139,10 @@ export default function Home() {
     selectedCategory !== 'All' ||
     vegOnly ||
     fastDeliveryOnly ||
-    topRatedOnly
+    combosOnly ||
+    budgetOnly
 
-  // Filter menu items by search, category, veg toggle & restaurant rating/ETA pills
+  // Filter menu items by search, category, veg toggle & differentiating delivery/price/combo pills
   const filteredMenuItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
     return menuItems.filter((item) => {
@@ -146,16 +151,29 @@ export default function Home() {
         selectedCategory === 'All' || item.category.toLowerCase() === selectedCategory.toLowerCase()
       const matchesVeg = !vegOnly || item.is_veg
       const matchesFast = !fastDeliveryOnly || (parentCafe ? parentCafe.delivery_time_min <= 15 : true)
-      const matchesRating = !topRatedOnly || (parentCafe ? parentCafe.rating >= 4.4 : true)
+      const matchesCombo =
+        !combosOnly ||
+        item.category.toLowerCase() === 'combos' ||
+        item.category.toLowerCase() === 'thali' ||
+        item.name.toLowerCase().includes('combo') ||
+        item.name.toLowerCase().includes('meal')
+      const matchesBudget = !budgetOnly || item.price_inr <= 150
       const matchesSearch =
         !q ||
         item.name.toLowerCase().includes(q) ||
         (item.description || '').toLowerCase().includes(q) ||
         item.category.toLowerCase().includes(q) ||
         (parentCafe?.name || '').toLowerCase().includes(q)
-      return matchesCategory && matchesVeg && matchesFast && matchesRating && matchesSearch
+      return (
+        matchesCategory &&
+        matchesVeg &&
+        matchesFast &&
+        matchesCombo &&
+        matchesBudget &&
+        matchesSearch
+      )
     })
-  }, [menuItems, cafes, selectedCategory, vegOnly, fastDeliveryOnly, topRatedOnly, searchQuery])
+  }, [menuItems, cafes, selectedCategory, vegOnly, fastDeliveryOnly, combosOnly, budgetOnly, searchQuery])
 
   // Filter cafes by search query + category + veg + quick filter pills
   const filteredCafes = useMemo(() => {
@@ -167,16 +185,31 @@ export default function Home() {
         cafeDishes.some((item) => item.category.toLowerCase() === selectedCategory.toLowerCase())
       const matchesVeg = !vegOnly || cafeDishes.some((item) => item.is_veg)
       const matchesFast = !fastDeliveryOnly || cafe.delivery_time_min <= 15
-      const matchesRating = !topRatedOnly || cafe.rating >= 4.4
+      const matchesCombo =
+        !combosOnly ||
+        cafeDishes.some(
+          (item) =>
+            item.category.toLowerCase() === 'combos' ||
+            item.category.toLowerCase() === 'thali' ||
+            item.name.toLowerCase().includes('combo')
+        )
+      const matchesBudget = !budgetOnly || cafeDishes.some((item) => item.price_inr <= 150)
       const matchesSearch =
         !q ||
         cafe.name.toLowerCase().includes(q) ||
         cafe.tagline?.toLowerCase().includes(q) ||
         cafe.address.toLowerCase().includes(q) ||
         cafeDishes.some((item) => item.name.toLowerCase().includes(q))
-      return matchesCategory && matchesVeg && matchesFast && matchesRating && matchesSearch
+      return (
+        matchesCategory &&
+        matchesVeg &&
+        matchesFast &&
+        matchesCombo &&
+        matchesBudget &&
+        matchesSearch
+      )
     })
-  }, [cafes, menuItems, searchQuery, selectedCategory, vegOnly, fastDeliveryOnly, topRatedOnly])
+  }, [cafes, menuItems, searchQuery, selectedCategory, vegOnly, fastDeliveryOnly, combosOnly, budgetOnly])
 
   // Best Sellers (only shown cleanly on unfiltered Home or filtered matching set)
   const bestSellers = useMemo(() => {
@@ -194,7 +227,8 @@ export default function Home() {
     setSelectedCategory('All')
     setVegOnly(false)
     setFastDeliveryOnly(false)
-    setTopRatedOnly(false)
+    setCombosOnly(false)
+    setBudgetOnly(false)
   }
 
   const renderDishesSection = () => (
@@ -460,7 +494,7 @@ export default function Home() {
       {/* Top Navbar */}
       <Navbar />
 
-      <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-48 md:pb-16 space-y-5 overflow-x-hidden">
+      <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 pb-48 md:pb-16 space-y-5 overflow-x-clip">
         {/* Dynamic Admin Announcement Banner */}
         {platformConfig.announcementBanner?.enabled && (
           <div
@@ -475,7 +509,7 @@ export default function Home() {
             }`}
           >
             <div className="flex items-center gap-2 min-w-0">
-              <Sparkles className="w-4 h-4 shrink-0 text-current animate-pulse" />
+              <Megaphone className="w-4 h-4 shrink-0 text-current" />
               <span className="text-xs sm:text-sm font-bold leading-snug">
                 {platformConfig.announcementBanner.message}
               </span>
@@ -509,7 +543,7 @@ export default function Home() {
               {currentHero.promoCode ? (
                 <BadgePercent className="w-3.5 h-3.5 text-amber-300 shrink-0" />
               ) : (
-                <Sparkles className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
+                <Store className="w-3.5 h-3.5 text-emerald-200 shrink-0" />
               )}
               <span className="truncate">{currentHero.badge}</span>
             </span>
@@ -658,16 +692,29 @@ export default function Home() {
             </button>
             <button
               type="button"
-              onClick={() => setTopRatedOnly(!topRatedOnly)}
-              aria-pressed={topRatedOnly}
+              onClick={() => setBudgetOnly(!budgetOnly)}
+              aria-pressed={budgetOnly}
               className={`px-3 py-2 min-h-[40px] rounded-xl border text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                topRatedOnly
+                budgetOnly
                   ? 'bg-slate-900 text-white border-slate-900'
                   : 'bg-white text-gray-700 border-gray-200 hover:border-emerald-400'
               }`}
             >
-              <Star className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600" />
-              <span>Rated 4.4+</span>
+              <IndianRupee className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Under ₹150</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCombosOnly(!combosOnly)}
+              aria-pressed={combosOnly}
+              className={`px-3 py-2 min-h-[40px] rounded-xl border text-xs font-bold flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                combosOnly
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-gray-700 border-gray-200 hover:border-emerald-400'
+              }`}
+            >
+              <Flame className="w-3.5 h-3.5 text-orange-500" />
+              <span>Combos &amp; Thalis</span>
             </button>
           </div>
         </section>
@@ -815,9 +862,56 @@ export default function Home() {
               </section>
             )}
 
-            {renderDishesSection()}
+            {/* Curated CTA to Full Menu instead of dumping 33 duplicate rows on Home */}
+            <section className="bg-white rounded-2xl p-4 sm:p-5 border border-emerald-100 shadow-xs flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-bold text-gray-900">
+                  Craving something specific?
+                </h2>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Browse all {menuItems.length} fresh dishes with price sort &amp; kitchen filters.
+                </p>
+              </div>
+              <Link
+                href="/menu"
+                className="min-h-[44px] px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-xs"
+              >
+                <span>Browse All</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </section>
           </>
         )}
+
+        {/* Storefront Footer */}
+        <footer className="pt-4 border-t border-gray-200/80 text-xs text-gray-500 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span className="font-bold text-gray-800">FoodLo Sagwara</span> • Same dine-in prices
+            </div>
+            <a
+              href={`tel:${platformConfig.supportPhone}`}
+              className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline min-h-[36px]"
+            >
+              <Phone className="w-3.5 h-3.5" />
+              <span>{platformConfig.supportPhone}</span>
+            </a>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 font-semibold text-gray-600">
+            <Link href="/menu" className="hover:text-emerald-700 py-1">
+              Full Menu
+            </Link>
+            <Link href="/orders" className="hover:text-emerald-700 py-1">
+              Track Order
+            </Link>
+            <Link href="/profile" className="hover:text-emerald-700 py-1">
+              Account
+            </Link>
+            <Link href="/login" className="hover:text-emerald-700 py-1">
+              Partner Login
+            </Link>
+          </div>
+        </footer>
       </main>
     </div>
   )

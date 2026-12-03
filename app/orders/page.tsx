@@ -122,13 +122,13 @@ export default function OrdersPage() {
         )
       case 'delivered':
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 flex items-center gap-1">
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3 text-emerald-600" /> Delivered
           </span>
         )
       default:
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">
+          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
             {status}
           </span>
         )
@@ -249,8 +249,11 @@ export default function OrdersPage() {
                       <span className="text-lg font-black text-emerald-700">
                         ₹{order.total_amount_inr}
                       </span>
-                      <span className="text-[11px] text-slate-400 block">
-                        {order.items.reduce((s, i) => s + i.quantity, 0)} items
+                      <span className="text-xs text-slate-500 block">
+                        {(() => {
+                          const qty = order.items.reduce((s, i) => s + i.quantity, 0)
+                          return `${qty} ${qty === 1 ? 'item' : 'items'}`
+                        })()}
                       </span>
                     </div>
                   </div>

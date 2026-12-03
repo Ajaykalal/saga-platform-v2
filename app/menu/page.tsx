@@ -86,7 +86,7 @@ export default function MenuExplorerPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F9FAFB] pb-48 md:pb-16">
+    <div className="min-h-screen bg-[#F9FAFB] pb-48 md:pb-16 overflow-x-clip">
       <Navbar />
 
       <main className="w-full max-w-4xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 space-y-4">
@@ -150,7 +150,7 @@ export default function MenuExplorerPage() {
               value={selectedCafeId}
               onChange={(e) => setSelectedCafeId(e.target.value)}
               aria-label="Filter by cafe or kitchen"
-              className="h-10 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer truncate"
+              className="h-11 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 leading-none focus:outline-none focus:border-emerald-500 cursor-pointer truncate"
             >
               <option value="all">All Kitchens ({cafes.filter((c) => c.is_open).length} Open)</option>
               {cafes.map((cafe) => (
@@ -164,7 +164,7 @@ export default function MenuExplorerPage() {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'recommended' | 'price_asc' | 'price_desc')}
               aria-label="Sort dishes"
-              className="h-10 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 focus:outline-none focus:border-emerald-500 cursor-pointer"
+              className="h-11 px-3 bg-white border border-gray-200 rounded-xl text-xs font-bold text-slate-700 leading-none focus:outline-none focus:border-emerald-500 cursor-pointer"
             >
               <option value="recommended">Sort: Recommended</option>
               <option value="price_asc">Price: Low to High</option>

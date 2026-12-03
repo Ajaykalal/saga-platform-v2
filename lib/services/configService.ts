@@ -43,24 +43,24 @@ export interface DynamicPlatformConfig {
 
 export const DEFAULT_HERO_BANNERS: HeroFeatureBanner[] = [
   {
+    id: 'hero-foodlo50-offer',
+    enabled: true,
+    badge: 'Student Deal • FOODLO50',
+    title: 'Flat ₹50 OFF on Orders ₹250+',
+    subtitle: 'Menu prices match dine-in. Apply FOODLO50 at checkout.',
+    ctaLabel: 'Order with FOODLO50',
+    ctaHref: '/menu',
+    promoCode: 'FOODLO50',
+    theme: 'emerald',
+  },
+  {
     id: 'hero-sagwara-express',
     enabled: true,
     badge: 'Sagwara Express',
     title: "Sagwara's Top Cafes & Street Bites",
-    subtitle: 'Fresh pizzas, thalis & snacks at dine-in prices.',
+    subtitle: 'Fresh pizzas, thalis & snacks delivered fast to your door.',
     ctaLabel: 'Explore Menu',
     ctaHref: '/menu',
-    theme: 'emerald',
-  },
-  {
-    id: 'hero-foodlo50-offer',
-    enabled: true,
-    badge: 'Student Deal',
-    title: 'Flat ₹50 OFF on Orders ₹250+',
-    subtitle: 'Apply code FOODLO50 in Cart for instant savings.',
-    ctaLabel: 'Order with FOODLO50',
-    ctaHref: '/menu',
-    promoCode: 'FOODLO50',
     theme: 'amber',
   },
 ]

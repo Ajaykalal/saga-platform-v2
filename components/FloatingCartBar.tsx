@@ -27,7 +27,7 @@ export default function FloatingCartBar() {
       >
         {/* Left item details */}
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="relative w-10 h-10 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center shrink-0">
+          <div className="relative w-10 h-10 rounded-xl bg-emerald-700 flex items-center justify-center shrink-0">
             <ShoppingBag className="w-5 h-5 text-white" />
             <span className="absolute -top-1.5 -right-1.5 bg-white text-emerald-700 text-[11px] font-extrabold min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow-xs">
               {totalItems}

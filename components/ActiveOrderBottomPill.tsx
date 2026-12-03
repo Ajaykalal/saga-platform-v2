@@ -15,12 +15,13 @@ export default function ActiveOrderBottomPill() {
   const { totalItems } = useCart()
   const [activeOrder, setActiveOrder] = useState<Order | null>(null)
 
-  // Hide on portals, full-page tracking screen, and login
+  // Hide cleanly on portals, /orders views, /profile (where orders live), and /login
   const isHidden =
     pathname.startsWith('/merchant') ||
     pathname.startsWith('/rider') ||
     pathname.startsWith('/admin') ||
-    pathname.startsWith('/orders/') ||
+    pathname.startsWith('/orders') ||
+    pathname.startsWith('/profile') ||
     pathname.startsWith('/login')
 
   useEffect(() => {

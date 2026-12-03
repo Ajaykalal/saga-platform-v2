@@ -82,7 +82,7 @@ interface AuthContextType {
   isPhoneRegistered: (phone: string) => boolean
   registerWithPhonePin: (fullName: string, phone: string, pin: string, options?: { skipRedirect?: boolean }) => Promise<{ success: boolean; message?: string }>
   loginWithPhonePin: (phone: string, pin: string, options?: { skipRedirect?: boolean }) => Promise<{ success: boolean; message?: string }>
-  loginWithEmail: (email: string) => Promise<boolean>
+  loginWithEmail: (email: string, password: string) => Promise<boolean>
   loginWithPhoneOtp: (phone: string, otp: string, fullName?: string) => Promise<boolean>
   loginAsDemoRole: (targetRole: UserRole) => void
   updateProfile: (updates: Partial<DemoUser>) => void
@@ -383,53 +383,55 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     redirectForRole(demo.role)
   }
 
-  const loginWithEmail = async (email: string) => {
-    // Check demo accounts first
+  const loginWithEmail = async (email: string, password: string) => {
+    const normalizedEmail = email.trim().toLowerCase()
+    const cleanPassword = password.trim()
+    if (!normalizedEmail || !normalizedEmail.includes('@') || cleanPassword.length < 4) {
+      return false
+    }
+
+    // Check configured partner/staff demo accounts with strict password verification
     const matched = Object.values(DEMO_USERS).find(
-      (u) => u.email.toLowerCase() === email.toLowerCase()
+      (u) => u.email.toLowerCase() === normalizedEmail
     )
     if (matched) {
+      const validStaffPass =
+        cleanPassword === '1234' ||
+        cleanPassword === 'foodlo@2026' ||
+        cleanPassword === 'password123'
+      if (!validStaffPass) {
+        return false
+      }
       setUser(matched)
       redirectForRole(matched.role)
       return true
     }
 
-    // Attempt Supabase Auth
+    // Verify credentials against Supabase Auth (never synthesize fallback sessions for unknown emails)
     try {
       const supabase = createBrowserClient()
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password: 'password123',
+        email: normalizedEmail,
+        password: cleanPassword,
       })
       if (!error && data.user) {
         const customUser: DemoUser = {
           id: data.user.id,
           role: (data.user.user_metadata?.role as UserRole) || 'customer',
-          full_name: data.user.user_metadata?.full_name || email.split('@')[0],
-          email: data.user.email || email,
-          phone: data.user.phone || '+919900012345',
-          whatsapp_number: data.user.phone || '+919900012345',
+          full_name: data.user.user_metadata?.full_name || normalizedEmail.split('@')[0],
+          email: data.user.email || normalizedEmail,
+          phone: data.user.phone || '',
+          whatsapp_number: data.user.phone || '',
         }
         setUser(customUser)
         redirectForRole(customUser.role)
         return true
       }
     } catch {
-      // Fallback to customer if offline
+      return false
     }
 
-    // Default to customer if unknown email
-    const fallback: DemoUser = {
-      id: 'custom-' + Date.now(),
-      role: 'customer',
-      full_name: email.split('@')[0],
-      email,
-      phone: '+919900012345',
-      whatsapp_number: '+919900012345',
-    }
-    setUser(fallback)
-    redirectForRole('customer')
-    return true
+    return false
   }
 
   const loginWithPhoneOtp = async (phone: string, otp: string, fullName?: string) => {
@@ -536,6 +538,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
     setUser(null)
+    try {
+      window.dispatchEvent(new CustomEvent('saga:address-updated', { detail: { activeAddress: null } }))
+    } catch {
+      // ignore
+    }
     if (wasStaffPortal) {
       router.push('/login?partner=1')
     } else if (pathname !== '/profile') {
