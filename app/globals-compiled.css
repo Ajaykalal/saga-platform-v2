@@ -45,7 +45,10 @@
     --color-teal-400: oklch(77.7% 0.152 181.912);
     --color-teal-700: oklch(51.1% 0.096 186.391);
     --color-teal-800: oklch(43.7% 0.078 188.216);
+    --color-sky-50: oklch(97.7% 0.013 236.62);
+    --color-sky-300: oklch(82.8% 0.111 230.318);
     --color-sky-600: oklch(58.8% 0.158 241.966);
+    --color-sky-700: oklch(50% 0.134 242.749);
     --color-blue-50: oklch(97% 0.014 254.604);
     --color-blue-100: oklch(93.2% 0.032 255.585);
     --color-blue-200: oklch(88.2% 0.059 254.128);
@@ -64,6 +67,7 @@
     --color-purple-50: oklch(97.7% 0.014 308.299);
     --color-purple-100: oklch(94.6% 0.033 307.174);
     --color-purple-200: oklch(90.2% 0.063 306.703);
+    --color-purple-300: oklch(82.7% 0.119 306.383);
     --color-purple-400: oklch(71.4% 0.203 305.504);
     --color-purple-500: oklch(62.7% 0.265 303.9);
     --color-purple-600: oklch(55.8% 0.288 302.321);
@@ -793,6 +797,9 @@
   .min-h-\[46px\] {
     min-height: 46px;
   }
+  .min-h-\[48px\] {
+    min-height: 48px;
+  }
   .min-h-\[56px\] {
     min-height: 56px;
   }
@@ -1441,6 +1448,9 @@
   .border-gray-300 {
     border-color: var(--color-gray-300);
   }
+  .border-purple-300 {
+    border-color: var(--color-purple-300);
+  }
   .border-red-200 {
     border-color: var(--color-red-200);
   }
@@ -1464,6 +1474,9 @@
   }
   .border-rose-700 {
     border-color: var(--color-rose-700);
+  }
+  .border-sky-300 {
+    border-color: var(--color-sky-300);
   }
   .border-slate-100 {
     border-color: var(--color-slate-100);
@@ -2693,6 +2706,9 @@
   .text-sky-600 {
     color: var(--color-sky-600);
   }
+  .text-sky-700 {
+    color: var(--color-sky-700);
+  }
   .text-slate-100 {
     color: var(--color-slate-100);
   }
@@ -3213,6 +3229,9 @@
     .hover\:bg-gray-200:hover {
       background-color: var(--color-gray-200);
     }
+    .hover\:bg-purple-50:hover {
+      background-color: var(--color-purple-50);
+    }
     .hover\:bg-purple-50\/50:hover {
       background-color: color-mix(in srgb, oklch(97.7% 0.014 308.299) 50%, transparent);
     }
@@ -3235,6 +3254,9 @@
     }
     .hover\:bg-rose-700:hover {
       background-color: var(--color-rose-700);
+    }
+    .hover\:bg-sky-50:hover {
+      background-color: var(--color-sky-50);
     }
     .hover\:bg-slate-50:hover {
       background-color: var(--color-slate-50);

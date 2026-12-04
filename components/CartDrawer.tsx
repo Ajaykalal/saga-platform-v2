@@ -29,7 +29,7 @@ import {
 import { useCart } from '@/lib/context/CartContext'
 import { useAuth } from '@/lib/context/AuthContext'
 import { createNewOrder } from '@/lib/services/orderService'
-import { SAGA_PAYMENT_CONFIG, createUpiPaymentIntent } from '@/lib/config/paymentConfig'
+import { SAGA_PAYMENT_CONFIG, getUpiAppLinks, isIosDevice } from '@/lib/config/paymentConfig'
 import { getStoredCoupons, recordCouponUsage, SAGA_PROMO_EVENT } from '@/lib/services/promoService'
 import { getCafeById, getStoredMenuItems, FOODLO_CAFE_EVENT, FOODLO_MENU_EVENT } from '@/lib/services/cafeService'
 import type { Order } from '@/lib/supabase/types'
@@ -69,6 +69,8 @@ export default function CartDrawer() {
   const [paymentMethod, setPaymentMethod] = useState<'upi_direct' | 'cod'>('upi_direct')
   const [enteredUtr, setEnteredUtr] = useState('')
   const [showQrStandee, setShowQrStandee] = useState(false)
+  const [isIos, setIsIos] = useState(false)
+  const [showIosFallback, setShowIosFallback] = useState(false)
   const [copiedUpi, setCopiedUpi] = useState(false)
   const [isPlacingOrder, setIsPlacingOrder] = useState(false)
   const [createdOrder, setCreatedOrder] = useState<Order | null>(null)
@@ -78,6 +80,10 @@ export default function CartDrawer() {
   const [guestPhone, setGuestPhone] = useState('')
   const [guestPin, setGuestPin] = useState('')
   const [guestAuthError, setGuestAuthError] = useState('')
+
+  React.useEffect(() => {
+    setIsIos(isIosDevice())
+  }, [])
 
   // Lock body scroll & close on Escape while CartDrawer is open
   React.useEffect(() => {
@@ -967,16 +973,107 @@ export default function CartDrawer() {
                   </div>
 
                   {!showQrStandee ? (
-                    <a
-                      href={createUpiPaymentIntent({
+                    (() => {
+                      const upiLinks = getUpiAppLinks({
                         amountInr: grandTotal,
                         orderNumber: 'NEW',
-                      })}
-                      className="w-full min-h-[44px] py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors"
-                    >
-                      <span>Pay ₹{grandTotal.toFixed(2)} in GPay / PhonePe / Paytm</span>
-                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                    </a>
+                        isIos,
+                      })
+                      const handleUpiLaunch = () => {
+                        setTimeout(() => {
+                          if (typeof document !== 'undefined' && !document.hidden) {
+                            setShowIosFallback(true)
+                          }
+                        }, 1500)
+                      }
+
+                      return (
+                        <div className="space-y-2.5">
+                          <span className="text-xs font-bold text-slate-700 block">
+                            Choose UPI App to Pay ₹{grandTotal.toFixed(2)}:
+                          </span>
+
+                          {/* Direct App-Specific Schemes (prevents iOS WhatsApp Pay hijack) */}
+                          <div className="grid grid-cols-3 gap-2">
+                            <a
+                              href={upiLinks.gpay}
+                              onClick={handleUpiLaunch}
+                              className="min-h-[48px] px-2 py-2 bg-white hover:bg-emerald-50 border border-emerald-300 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-900 shadow-2xs transition-colors"
+                            >
+                              <span className="text-xs font-black text-emerald-800">GPay</span>
+                              <span className="text-xs font-medium text-slate-500">Direct</span>
+                            </a>
+
+                            <a
+                              href={upiLinks.phonepe}
+                              onClick={handleUpiLaunch}
+                              className="min-h-[48px] px-2 py-2 bg-white hover:bg-purple-50 border border-purple-300 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-900 shadow-2xs transition-colors"
+                            >
+                              <span className="text-xs font-black text-purple-800">PhonePe</span>
+                              <span className="text-xs font-medium text-slate-500">Direct</span>
+                            </a>
+
+                            <a
+                              href={upiLinks.paytm}
+                              onClick={handleUpiLaunch}
+                              className="min-h-[48px] px-2 py-2 bg-white hover:bg-sky-50 border border-sky-300 rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-900 shadow-2xs transition-colors"
+                            >
+                              <span className="text-xs font-black text-sky-700">Paytm</span>
+                              <span className="text-xs font-medium text-slate-500">Direct</span>
+                            </a>
+                          </div>
+
+                          {!isIos ? (
+                            <a
+                              href={upiLinks.generic}
+                              className="w-full min-h-[42px] py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-colors"
+                            >
+                              <span>Other UPI Apps (BHIM / CRED / Any)</span>
+                              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                            </a>
+                          ) : (
+                            <div className="bg-white/90 border border-emerald-200 rounded-xl p-2.5 space-y-2">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs text-slate-600">
+                                  App didn&apos;t open on iPhone?
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setShowIosFallback((prev) => !prev)}
+                                  className="text-xs font-bold text-emerald-700 hover:underline cursor-pointer shrink-0"
+                                >
+                                  {showIosFallback ? 'Hide Options' : 'More Options'}
+                                </button>
+                              </div>
+
+                              {showIosFallback && (
+                                <div className="pt-1.5 border-t border-emerald-100 flex flex-wrap gap-1.5">
+                                  <a
+                                    href={upiLinks.gpayLegacy}
+                                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800"
+                                  >
+                                    GPay (Alt)
+                                  </a>
+                                  <a
+                                    href={upiLinks.phonepeAlt}
+                                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800"
+                                  >
+                                    PhonePe (Alt)
+                                  </a>
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowQrStandee(true)}
+                                    className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                                  >
+                                    Scan QR Instead
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })()
                   ) : (
                     <div className="p-3 bg-white rounded-xl border border-emerald-200 text-center space-y-2.5">
                       <p className="text-xs font-bold text-slate-900">
